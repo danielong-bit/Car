@@ -175,21 +175,31 @@ async function bundleStylesheets(html) {
     matches.push({tag, relPath, index: match.index});
   }
   if (matches.length <= 1) return html;
-  const cacheKey = matches.map(m => m.relPath).join('|');
+  const dedupedMatches = [];
+  const seenRel = new Map();
+  for (const item of matches) {
+    if (seenRel.has(item.relPath)) {
+      dedupedMatches[seenRel.get(item.relPath)] = null;
+    }
+    seenRel.set(item.relPath, dedupedMatches.length);
+    dedupedMatches.push(item);
+  }
+  const uniqueMatches = dedupedMatches.filter(Boolean);
+  const cacheKey = uniqueMatches.map(m => m.relPath).join('|');
   let bundleHref = cssBundleCache.get(cacheKey);
   if (!bundleHref) {
     const chunks = [];
-    for (const item of matches) {
+    for (const item of uniqueMatches) {
       const filePath = path.join(outputDirectory, item.relPath);
       const css = await readFile(filePath, 'utf8').catch(() => null);
       if (css == null) return html;
       const normalized = normalizeBundleCssUrls(css, path.posix.dirname(item.relPath));
-      const {code: minCss, warnings} = await transform(normalized, {loader: 'css', minify: true});
+      const {code: minCss, warnings} = await transform(normalized, {loader: 'css', minify: true, legalComments: 'none'});
       if (warnings.length) {
         const detail = warnings.map(w => `${w.location?.line ?? '?'}:${w.text}`).join('; ');
         throw new Error(`CSS syntax warning in ${item.relPath}: ${detail}`);
       }
-      chunks.push(minCss);
+      if (minCss) chunks.push(minCss);
     }
     const code = chunks.join('\n');
     const hash = createHash('sha1').update(code).digest('hex').slice(0, 10);
@@ -329,6 +339,11 @@ if (process.env.KEEP_OUTPUT !== '1' && (outputDirectory !== path.resolve(project
   await rm(outputDirectory, {recursive: true, force: true});
 }
 await mkdir(outputDirectory, {recursive: true});
+for (const entry of await readdir(outputDirectory)) {
+  if (/^bundle-[a-f0-9]+\.css$/.test(entry)) {
+    await unlink(path.join(outputDirectory, entry)).catch(() => {});
+  }
+}
 await prepareExhibition();
 await copyPublicAssets();
 await buildUiIslands(outputDirectory, {includeOwner: process.env.OWNER_WORKER_BUILD==='1'||previewEditor});

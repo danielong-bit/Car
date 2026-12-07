@@ -1,4 +1,4 @@
-/* Apple x Porsche Showroom Craft — preserves original header/logo, map, footer & colors */
+/* Apple x Porsche Showroom Craft (Project Omega) — preserves logo, map, footer & tested colors */
 
 :root {
  --apple-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -50,7 +50,9 @@ html body :is(
  .compact-meta strong,
  .gallery-stage-counter,
  .inventory-count-value,
- .tools-result
+ .tools-result,
+ .flagship-spec-price,
+ .spotlight-item-price
 ) {
  font-variant-numeric: tabular-nums;
 }
@@ -95,23 +97,7 @@ html:not([data-theme=dark]) body #top nav a[aria-current=page] {
  color: var(--apple-obsidian);
 }
 
-/* 3. Hero keynote entrance, Night vignette, CTA contrast & Dynamic Island stock pill */
-.mountain-scene picture {
- display: block;
- width: 100%;
- height: 100%;
-}
-
-html[data-theme=dark] body .mountain-hero .mountain-scene::before {
- content: '';
- position: absolute;
- inset: 0 0 auto 0;
- height: 48%;
- z-index: 1;
- pointer-events: none;
- background: linear-gradient(180deg, rgba(11, 12, 14, 0.78) 0%, rgba(11, 12, 14, 0.34) 48%, transparent 100%);
-}
-
+/* 3. Reborn Apple Keynote x Porsche Flagship Showcase Hero */
 @keyframes appleHeroRise {
  from {
   opacity: 0;
@@ -132,39 +118,139 @@ html[data-theme=dark] body .mountain-hero .mountain-scene::before {
  }
 }
 
-html body .mountain-hero .mountain-copy .eyebrow {
- animation: appleHeroRise 0.55s var(--apple-ease) 0.03s both;
+html body main > section.showroom-hero.flagship-hero {
+ position: relative;
+ display: block;
+ height: auto;
+ min-height: 0;
+ padding: 108px 0 42px;
+ background: radial-gradient(1200px 560px at 82% 24%, color-mix(in srgb, var(--surface-2) 72%, transparent) 0%, transparent 72%), var(--page);
+ color: var(--ink);
+ border-bottom: 1px solid var(--apple-glass-border);
+ overflow: clip;
 }
 
-html body .mountain-hero .mountain-copy h1 {
- letter-spacing: -0.04em;
- animation: appleHeroRise 0.62s var(--apple-ease) 0.1s both;
+html body main > section.showroom-hero.flagship-hero::before,
+html body main > section.showroom-hero.flagship-hero::after {
+ content: none;
 }
 
-@media (min-width: 701px) {
- html body .mountain-hero .mountain-copy h1 {
-  font-size: clamp(42px, 4vw, 56px);
-  max-width: 520px;
-  line-height: 1.03;
- }
+html body .flagship-hero .flagship-shell {
+ display: grid;
+ grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+ gap: clamp(24px, 3.6vw, 52px);
+ align-items: center;
 }
 
-html body .mountain-hero .mountain-copy .actions {
+html body .flagship-hero .flagship-copy {
+ min-width: 0;
+}
+
+html body .flagship-hero .flagship-copy .eyebrow {
+ animation: appleHeroRise 0.55s var(--apple-ease) 0.02s both;
+}
+
+html body .flagship-hero .flagship-copy h1 {
+ font-size: clamp(36px, 3.9vw, 54px);
+ line-height: 1.03;
+ letter-spacing: -0.042em;
+ max-width: 14ch;
+ margin: 0;
+ color: var(--ink);
+ animation: appleHeroRise 0.62s var(--apple-ease) 0.08s both;
+}
+
+html body .flagship-hero .flagship-lede {
+ font-size: 15.5px;
+ line-height: 1.5;
+ color: var(--muted);
+ max-width: 40ch;
+ margin: 14px 0 18px;
+ animation: appleHeroRise 0.62s var(--apple-ease) 0.14s both;
+}
+
+html body .flagship-hero .flagship-search-pill {
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ width: min(100%, 420px);
+ min-height: 46px;
+ padding: 8px 10px 8px 14px;
+ border-radius: 14px;
+ border: 1px solid var(--apple-glass-border);
+ background: var(--apple-glass-bg);
+ color: var(--muted);
+ backdrop-filter: saturate(180%) blur(18px);
+ -webkit-backdrop-filter: saturate(180%) blur(18px);
+ box-shadow: var(--apple-card-shadow), inset 0 1px 0 var(--apple-glass-highlight);
+ cursor: pointer;
  animation: appleHeroRise 0.62s var(--apple-ease) 0.18s both;
+ transition: transform 0.24s var(--apple-ease), border-color 0.24s ease, box-shadow 0.24s ease, color 0.2s ease;
 }
 
+html body .flagship-hero .flagship-search-pill:hover {
+ border-color: color-mix(in srgb, var(--ink) 26%, transparent);
+ color: var(--ink);
+ transform: translateY(-1px);
+}
+
+html body .flagship-hero .flagship-search-icon {
+ flex: 0 0 auto;
+ color: var(--muted);
+}
+
+html body .flagship-hero .flagship-search-text {
+ flex: 1;
+ min-width: 0;
+ text-align: left;
+ font-size: 13.5px;
+ font-weight: 500;
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+
+html body .flagship-hero .flagship-search-kbd {
+ flex: 0 0 auto;
+ padding: 3px 8px;
+ border-radius: 7px;
+ border: 1px solid var(--line);
+ background: var(--surface-2);
+ color: var(--ink);
+ font-family: inherit;
+ font-size: 11px;
+ font-weight: 650;
+ letter-spacing: 0.04em;
+}
+
+html body .flagship-hero .actions {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 10px;
+ margin-top: 16px;
+ animation: appleHeroRise 0.62s var(--apple-ease) 0.22s both;
+}
+
+html body .flagship-hero .actions .button {
+ min-height: 46px;
+ box-shadow: 0 6px 18px rgba(17, 19, 23, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+html:not([data-theme=dark]) body .flagship-hero .actions .showroom-browse,
 html:not([data-theme=dark]) body .mountain-hero .actions .showroom-browse {
  background: var(--apple-obsidian);
  border-color: var(--apple-obsidian);
  color: #ffffff;
 }
 
+html:not([data-theme=dark]) body .flagship-hero .actions .showroom-browse:hover,
 html:not([data-theme=dark]) body .mountain-hero .actions .showroom-browse:hover {
  background: var(--apple-obsidian-hover);
  border-color: var(--apple-obsidian-hover);
  color: #ffffff;
 }
 
+html[data-theme=dark] body .flagship-hero .actions .showroom-browse,
 html[data-theme=dark] body .mountain-hero .actions .showroom-browse {
  background: #f4f5f7;
  border-color: #f4f5f7;
@@ -172,14 +258,32 @@ html[data-theme=dark] body .mountain-hero .actions .showroom-browse {
  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
+html[data-theme=dark] body .flagship-hero .actions .showroom-browse:hover,
 html[data-theme=dark] body .mountain-hero .actions .showroom-browse:hover {
  background: #ffffff;
  border-color: #ffffff;
  color: #0b0c0e;
 }
 
-html body .mountain-hero #heroStock.hero-stock-pill {
- animation: appleHeroRise 0.62s var(--apple-ease) 0.25s both;
+@media (hover: hover) and (pointer: fine) {
+ html body .flagship-hero .actions .button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(17, 19, 23, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+ }
+}
+
+html body .flagship-hero #heroStock.hero-stock-pill {
+ display: inline-flex;
+ align-items: center;
+ gap: 9px;
+ margin-top: 16px;
+ padding: 7px 14px;
+ border-radius: 999px;
+ background: var(--apple-glass-bg);
+ color: var(--ink);
+ font-size: 13px;
+ cursor: pointer;
+ animation: appleHeroRise 0.62s var(--apple-ease) 0.28s both;
  backdrop-filter: saturate(180%) blur(18px);
  -webkit-backdrop-filter: saturate(180%) blur(18px);
  border: 1px solid var(--apple-glass-border);
@@ -187,42 +291,229 @@ html body .mountain-hero #heroStock.hero-stock-pill {
  transition: transform 0.25s var(--apple-ease), box-shadow 0.25s var(--apple-ease);
 }
 
-html[data-theme=dark] body .mountain-hero #heroStock.hero-stock-pill {
+html[data-theme=dark] body .flagship-hero #heroStock.hero-stock-pill {
  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 var(--apple-glass-highlight);
 }
 
 @media (hover: hover) and (pointer: fine) {
- html body .mountain-hero #heroStock.hero-stock-pill:hover {
+ html body .flagship-hero #heroStock.hero-stock-pill:hover {
   transform: translateY(-2px);
  }
 }
 
-html body .mountain-hero #heroStock .status-dot {
+html body .flagship-hero #heroStock .status-dot {
+ width: 8px;
+ height: 8px;
+ border-radius: 50%;
+ background: #087f5b;
+ flex-shrink: 0;
  animation: appleStatusPulse 2.4s ease-out infinite;
 }
 
-html body .mountain-hero .actions .button {
- box-shadow: 0 6px 18px rgba(17, 19, 23, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+html body .flagship-hero .flagship-stage {
+ min-width: 0;
+ animation: appleHeroRise 0.68s var(--apple-ease) 0.12s both;
+}
+
+html body .flagship-hero .flagship-stage-link {
+ display: flex;
+ flex-direction: column;
+ border-radius: 22px;
+ overflow: hidden;
+ border: 1px solid var(--apple-glass-border);
+ background: var(--surface);
+ box-shadow: var(--apple-card-shadow-hover), inset 0 1px 0 var(--apple-glass-highlight);
+ text-decoration: none;
+ color: inherit;
+ transition: transform 0.42s var(--apple-ease), box-shadow 0.42s var(--apple-ease), border-color 0.28s ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
- html body .mountain-hero .actions .button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 26px rgba(17, 19, 23, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+ html body .flagship-hero .flagship-stage-link:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--ink) 20%, transparent);
+ }
+ html body .flagship-hero .flagship-stage-link:hover .flagship-stage-media img {
+  transform: scale(1.03);
+ }
+}
+
+html body .flagship-hero .flagship-stage-media {
+ position: relative;
+ aspect-ratio: 16 / 10;
+ background: #0d1015;
+ overflow: hidden;
+}
+
+html body .flagship-hero .flagship-stage-media img {
+ display: block;
+ width: 100%;
+ height: 100%;
+ object-fit: cover;
+ filter: none !important;
+ transition: transform 0.65s var(--apple-ease);
+}
+
+html body .flagship-hero .flagship-stage-top {
+ position: absolute;
+ top: 12px;
+ left: 12px;
+ right: 12px;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ z-index: 2;
+ pointer-events: none;
+}
+
+html body .flagship-hero .flagship-eyebrow-pill {
+ padding: 4px 10px;
+ border-radius: 999px;
+ background: rgba(11, 14, 20, 0.74);
+ color: #f8fafc;
+ border: 1px solid rgba(255, 255, 255, 0.18);
+ backdrop-filter: blur(10px);
+ -webkit-backdrop-filter: blur(10px);
+ font-size: 10px;
+ font-weight: 700;
+ letter-spacing: 0.08em;
+ text-transform: uppercase;
+}
+
+html body .flagship-stage-top .photo-status {
+ position: static;
+ display: inline-flex;
+ align-items: center;
+ padding: 4px 10px;
+ border-radius: 999px;
+ font-size: 10px;
+ font-weight: 750;
+ letter-spacing: 0.08em;
+ text-transform: uppercase;
+ background: #087f5b;
+ color: #ffffff;
+ border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+html body .flagship-stage-top .photo-status[data-status=reserved],
+html body .flagship-stage-top .photo-status[data-status=sold] {
+ background: #bd3138;
+ color: #ffffff;
+}
+
+html body .flagship-hero .flagship-spec-bar {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 14px;
+ padding: 14px 18px;
+ border-top: 1px solid var(--apple-glass-border);
+ background: var(--surface);
+}
+
+html body .flagship-hero .flagship-spec-title {
+ min-width: 0;
+ flex: 1 1 auto;
+}
+
+html body .flagship-hero .flagship-spec-title strong {
+ display: block;
+ font-size: 17px;
+ font-weight: 700;
+ letter-spacing: -0.02em;
+ color: var(--ink);
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+
+html body .flagship-hero .flagship-spec-title span {
+ display: block;
+ font-size: 12px;
+ color: var(--muted);
+ margin-top: 2px;
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+
+html body .flagship-hero .flagship-spec-price {
+ text-align: right;
+ flex-shrink: 0;
+}
+
+html body .flagship-hero .flagship-spec-price strong {
+ display: block;
+ font-size: 18px;
+ font-weight: 750;
+ color: var(--ink);
+}
+
+html body .flagship-hero .flagship-spec-price small {
+ display: block;
+ font-size: 11px;
+ color: var(--muted);
+}
+
+html body .flagship-hero .flagship-inspect-cta {
+ flex-shrink: 0;
+ display: inline-flex;
+ align-items: center;
+ min-height: 36px;
+ padding: 6px 13px;
+ border-radius: 999px;
+ background: var(--apple-obsidian);
+ color: #ffffff;
+ font-size: 12px;
+ font-weight: 650;
+ white-space: nowrap;
+}
+
+html[data-theme=dark] body .flagship-hero .flagship-inspect-cta {
+ background: #f4f5f7;
+ color: #0b0c0e;
+}
+
+@media (max-width: 900px) {
+ html body main > section.showroom-hero.flagship-hero {
+  padding: 94px 0 32px;
+ }
+ html body .flagship-hero .flagship-shell {
+  grid-template-columns: 1fr;
+  gap: 20px;
+ }
+ html body .flagship-hero .flagship-copy h1 {
+  max-width: none;
  }
 }
 
 @media (max-width: 700px) {
- html body .mountain-hero .mountain-copy {
-  padding-top: 84px !important;
+ html body main > section.showroom-hero.flagship-hero {
+  padding: 76px 0 26px;
  }
- html body .mountain-hero #heroStock.hero-stock-pill {
-  margin-top: 10px;
-  padding: 6px 12px;
+ html body .flagship-hero .flagship-copy h1 {
+  font-size: clamp(30px, 8vw, 38px);
+  line-height: 1.05;
+ }
+ html body .flagship-hero .flagship-lede {
+  font-size: 14px;
+  margin: 10px 0 14px;
+ }
+ html body .flagship-hero .flagship-search-pill {
+  width: 100%;
+ }
+ html body .flagship-hero .flagship-spec-bar {
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  gap: 10px;
+ }
+ html body .flagship-hero .flagship-spec-price {
+  text-align: left;
  }
 }
 
-/* 4. Frosted inventory controls, Obsidian Day parity & authentic car photography */
+/* 4. Frosted inventory controls, Obsidian Day parity, Card Scrub & Authentic Photos */
 html body #inventoryControls .inventory-controls {
  padding: 16px 18px;
  border-radius: 18px;
@@ -273,11 +564,17 @@ html:not([data-theme=dark]) body #inventory #viewToggle button[aria-pressed=true
 html:not([data-theme=dark]) body #inventory #viewToggle button.is-active,
 html:not([data-theme=dark]) body .view-toggle button[aria-pressed=true],
 html:not([data-theme=dark]) body .down-presets button[aria-pressed=true],
-html:not([data-theme=dark]) body .gallery-categories button[aria-pressed=true] {
+html:not([data-theme=dark]) body .gallery-categories button[aria-pressed=true],
+html:not([data-theme=dark]) body #galleryViewToggle .gallery-view-btn.is-active {
  background: var(--apple-obsidian);
  border-color: var(--apple-obsidian);
  color: #ffffff;
  box-shadow: 0 3px 10px rgba(17, 19, 23, 0.14);
+}
+
+html[data-theme=dark] body #galleryViewToggle .gallery-view-btn.is-active {
+ background: #79ba98;
+ color: #0b0c0e;
 }
 
 html:not([data-theme=dark]) body .gallery-categories button[aria-pressed=true] span {
@@ -306,9 +603,115 @@ html body #inventoryGrid .stock-card .spec-row {
  margin-bottom: 10px;
 }
 
+/* Card multi-photo scrub bar & dots */
+html body #inventoryGrid .card-scrub-ui {
+ position: absolute;
+ left: 10px;
+ right: 10px;
+ bottom: 9px;
+ z-index: 3;
+ display: flex;
+ flex-direction: column;
+ gap: 6px;
+ pointer-events: none;
+ opacity: 0;
+ transition: opacity 0.22s var(--apple-ease);
+}
+
+@media (hover: hover) {
+ html body #inventoryGrid .stock-photo:hover .card-scrub-ui,
+ html body #inventoryGrid .stock-photo:focus-within .card-scrub-ui,
+ html body #inventoryGrid .stock-photo[data-scrub-pinned="true"] .card-scrub-ui {
+  opacity: 1;
+ }
+}
+
+@media (hover: none), (max-width: 768px) {
+ html body #inventoryGrid .card-scrub-ui {
+  opacity: 1;
+  right: 58px;
+ }
+ html body #inventoryGrid .card-scrub-dots {
+  display: none;
+ }
+}
+
+html body #inventoryGrid .card-scrub-bar {
+ display: block;
+ width: 100%;
+ height: 3px;
+ border-radius: 999px;
+ background: rgba(255, 255, 255, 0.34);
+ overflow: hidden;
+ backdrop-filter: blur(6px);
+}
+
+html body #inventoryGrid .card-scrub-fill {
+ display: block;
+ height: 100%;
+ border-radius: inherit;
+ background: #ffffff;
+ transition: width 0.14s var(--apple-ease);
+}
+
+html body #inventoryGrid .card-scrub-dots {
+ display: flex;
+ align-items: center;
+ gap: 5px;
+ pointer-events: auto;
+}
+
+html body #inventoryGrid .card-scrub-dot {
+ width: 6px;
+ height: 6px;
+ min-width: 6px;
+ min-height: 6px;
+ padding: 0;
+ border: 0;
+ border-radius: 999px;
+ background: rgba(255, 255, 255, 0.54);
+ cursor: pointer;
+ transition: width 0.18s var(--apple-ease), background-color 0.18s ease;
+}
+
+html body #inventoryGrid .card-scrub-dot.is-active {
+ width: 16px;
+ background: #ffffff;
+}
+
+html body #inventoryGrid .card-scrub-next {
+ display: none;
+}
+
+@media (hover: none), (max-width: 768px) {
+ html body #inventoryGrid .card-scrub-next {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(11, 14, 20, 0.78);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  cursor: pointer;
+ }
+}
+
 /* Available vehicle photos retain 100% original colour; reserved/sold keep grayscale(1) */
 html body #inventoryGrid article:not([data-status=reserved]):not([data-status=sold]) .stock-photo img,
-html body .gallery-stage #activePhoto {
+html body .gallery-stage #activePhoto,
+html body #galleryBento .gallery-bento-item img {
  filter: none;
 }
 
@@ -330,16 +733,16 @@ html body .gallery-stage #activePhoto {
 }
 
 /* 5. Tactile button & chip press physics */
-html body :is(.button, .circle-button, .share-car-btn, .gallery-arrow, .down-presets button, .pill-group button, .pill-reset, .view-toggle button) {
+html body :is(.button, .circle-button, .share-car-btn, .gallery-arrow, .down-presets button, .pill-group button, .pill-reset, .view-toggle button, .detail-quick-chip, .tool-chip) {
  transition: transform 0.2s var(--apple-ease), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease, color 0.2s ease;
  touch-action: manipulation;
 }
 
-html body :is(.button, .circle-button, .share-car-btn, .gallery-arrow, .down-presets button, .pill-group button, .pill-reset, .view-toggle button):active {
+html body :is(.button, .circle-button, .share-car-btn, .gallery-arrow, .down-presets button, .pill-group button, .pill-reset, .view-toggle button, .detail-quick-chip, .tool-chip):active {
  transform: scale(0.975);
 }
 
-/* 6. Smooth Apple modal, sticky reading column, frosted nav & Porsche calculator instrument */
+/* 6. Smooth Apple modal, Bento editorial gallery, sticky reading column & calculator */
 @keyframes appleDialogIn {
  from {
   opacity: 0;
@@ -420,6 +823,127 @@ html body .vehicle-gallery[data-photo-loading="true"] .gallery-stage #activePhot
  opacity: 0.72;
 }
 
+/* Bento Editorial Contact Sheet */
+html body .vehicle-gallery .gallery-caption {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 10px;
+ flex-wrap: wrap;
+}
+
+html body .vehicle-gallery .gallery-caption-right {
+ display: inline-flex;
+ align-items: center;
+ gap: 10px;
+ margin-left: auto;
+}
+
+html body #galleryViewToggle.gallery-view-toggle {
+ display: inline-flex;
+ align-items: center;
+ padding: 3px;
+ border-radius: 999px;
+ background: var(--surface-2);
+ border: 1px solid var(--apple-glass-border);
+ gap: 2px;
+}
+
+html body #galleryViewToggle .gallery-view-btn {
+ min-height: 32px;
+ padding: 5px 12px;
+ border: 0;
+ border-radius: 999px;
+ background: transparent;
+ color: var(--muted);
+ font-size: 12px;
+ font-weight: 600;
+ cursor: pointer;
+ transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+html body #galleryBento.gallery-bento {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 10px;
+ margin-top: 2px;
+}
+
+html body #galleryBento.gallery-bento[hidden] {
+ display: none !important;
+}
+
+html body #galleryBento.gallery-bento[data-layout="cinematic-hero"] {
+ grid-template-columns: 1fr;
+}
+
+html body #galleryBento.gallery-bento[data-layout="golden-split"] {
+ grid-template-columns: 1.55fr 1fr;
+}
+
+html body #galleryBento .gallery-bento-item {
+ position: relative;
+ display: block;
+ width: 100%;
+ padding: 0;
+ border: 1px solid var(--apple-glass-border);
+ border-radius: 14px;
+ overflow: hidden;
+ background: #0d1015;
+ cursor: pointer;
+}
+
+html body #galleryBento .gallery-bento-item[data-span="full"] {
+ grid-column: 1 / -1;
+}
+
+html body #galleryBento .gallery-bento-item img {
+ display: block;
+ width: 100%;
+ height: 100%;
+ transition: transform 0.48s var(--apple-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+ html body #galleryBento .gallery-bento-item:hover img {
+  transform: scale(1.03);
+ }
+}
+
+html body #galleryBento .gallery-bento-meta {
+ position: absolute;
+ left: 10px;
+ right: 10px;
+ bottom: 10px;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ pointer-events: none;
+}
+
+html body #galleryBento :is(.gallery-bento-cat, .gallery-bento-num) {
+ padding: 3px 9px;
+ border-radius: 999px;
+ background: rgba(11, 14, 20, 0.76);
+ color: #f8fafc;
+ border: 1px solid rgba(255, 255, 255, 0.18);
+ backdrop-filter: blur(8px);
+ -webkit-backdrop-filter: blur(8px);
+ font-size: 10.5px;
+ font-weight: 650;
+ font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+ html body #galleryBento.gallery-bento[data-layout="golden-split"] {
+  grid-template-columns: 1fr;
+ }
+ html body #galleryBento.gallery-bento {
+  gap: 8px;
+ }
+}
+
 html body .detail-purchase > :is(.purchase-heading, .purchase-summary, .vehicle-contact, .vehicle-calculator),
 html body .vehicle-reading-column > .detail-info {
  border-radius: 16px;
@@ -453,6 +977,52 @@ html:not([data-theme=dark]) body :is(.vehicle-calculator, #buyingLoan) input[typ
 
 html[data-theme=dark] body :is(.vehicle-calculator, #buyingLoan) input[type=range] {
  accent-color: #79ba98;
+}
+
+/* Detail Quick-Question Chips & Share to Family */
+html body .detail-quick-chips {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 8px;
+ margin: 10px 0 0;
+}
+
+html body .detail-quick-chip {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ text-align: center;
+ min-height: 44px;
+ padding: 8px 10px;
+ border-radius: 10px;
+ border: 1px solid var(--apple-glass-border);
+ background: var(--surface-2);
+ color: var(--ink);
+ font-size: 12px;
+ font-weight: 600;
+ line-height: 1.25;
+ text-decoration: none;
+}
+
+html:not([data-theme=dark]) body .detail-quick-chip:hover {
+ border-color: var(--apple-obsidian);
+ background: var(--surface);
+}
+
+html[data-theme=dark] body .detail-quick-chip:hover {
+ border-color: #79ba98;
+ background: color-mix(in srgb, #79ba98 10%, var(--surface-2));
+}
+
+html body .purchase-stock-actions {
+ display: flex;
+ align-items: center;
+ gap: 6px;
+ flex-wrap: wrap;
+}
+
+html body .share-family-btn .icon {
+ color: #087f5b;
 }
 
 /* 7. Personal Brand Trust Strip inside Vehicle Detail */
@@ -510,7 +1080,890 @@ html[data-theme=dark] body :is(.vehicle-calculator, #buyingLoan) input[type=rang
  }
 }
 
-/* 8. Deliveries & contact card polish (preserves contact-map & footer layout) */
+/* 8. Cmd+K Spotlight Search Modal */
+html body dialog#spotlightModal.spotlight-dialog {
+ position: fixed;
+ inset: 10vh auto auto 50%;
+ transform: translateX(-50%);
+ width: min(640px, calc(100vw - 24px));
+ max-width: none;
+ max-height: min(76dvh, 620px);
+ margin: 0;
+ padding: 0;
+ border-radius: 20px;
+ border: 1px solid var(--apple-glass-border);
+ background: color-mix(in srgb, var(--surface) 92%, transparent);
+ color: var(--ink);
+ backdrop-filter: saturate(190%) blur(28px);
+ -webkit-backdrop-filter: saturate(190%) blur(28px);
+ box-shadow: 0 32px 90px rgba(0, 0, 0, 0.34), inset 0 1px 0 var(--apple-glass-highlight);
+ overflow: hidden;
+ z-index: 90;
+}
+
+html body dialog#spotlightModal.spotlight-dialog[open] {
+ display: flex;
+ flex-direction: column;
+ animation: appleDialogIn 0.24s var(--apple-ease) both;
+}
+
+html body dialog#spotlightModal .spotlight-shell {
+ display: flex;
+ flex-direction: column;
+ max-height: inherit;
+ min-height: 0;
+}
+
+html body dialog#spotlightModal .spotlight-search-bar {
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ padding: 12px 14px;
+ border-bottom: 1px solid var(--apple-glass-border);
+}
+
+html body dialog#spotlightModal .spotlight-search-icon {
+ display: inline-flex;
+ color: var(--muted);
+ flex-shrink: 0;
+}
+
+html body dialog#spotlightModal .spotlight-input {
+ flex: 1;
+ min-width: 0;
+ min-height: 44px;
+ border: 0;
+ background: transparent;
+ color: var(--ink);
+ font-size: 16px;
+ outline: none;
+}
+
+html body dialog#spotlightModal .spotlight-kbd-hint {
+ padding: 3px 7px;
+ border-radius: 6px;
+ border: 1px solid var(--line);
+ background: var(--surface-2);
+ color: var(--muted);
+ font-size: 10px;
+ font-weight: 700;
+}
+
+html body dialog#spotlightModal :is(.spotlight-clear-btn, .spotlight-close-btn) {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ min-width: 44px;
+ min-height: 44px;
+ border-radius: 999px;
+ border: 1px solid var(--line);
+ background: var(--surface-2);
+ color: var(--ink);
+ font-size: 16px;
+ cursor: pointer;
+}
+
+html body dialog#spotlightModal .spotlight-quick-chips {
+ display: flex;
+ align-items: center;
+ gap: 8px;
+ padding: 10px 14px;
+ overflow-x: auto;
+ scrollbar-width: none;
+ border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+html body dialog#spotlightModal .spotlight-quick-chips::-webkit-scrollbar {
+ display: none;
+}
+
+html body dialog#spotlightModal .spotlight-chip {
+ flex: 0 0 auto;
+ min-height: 36px;
+ padding: 6px 12px;
+ border-radius: 999px;
+ border: 1px solid var(--line);
+ background: var(--surface);
+ color: var(--ink);
+ font-size: 12px;
+ font-weight: 600;
+ cursor: pointer;
+ white-space: nowrap;
+}
+
+html:not([data-theme=dark]) body dialog#spotlightModal .spotlight-chip.is-active {
+ background: var(--apple-obsidian);
+ border-color: var(--apple-obsidian);
+ color: #ffffff;
+}
+
+html[data-theme=dark] body dialog#spotlightModal .spotlight-chip.is-active {
+ background: #79ba98;
+ border-color: #79ba98;
+ color: #0b0c0e;
+}
+
+html body dialog#spotlightModal .spotlight-results {
+ flex: 1 1 auto;
+ min-height: 0;
+ overflow-y: auto;
+ padding: 8px;
+ display: flex;
+ flex-direction: column;
+ gap: 4px;
+}
+
+html body dialog#spotlightModal .spotlight-item {
+ display: grid;
+ grid-template-columns: 76px minmax(0, 1fr) auto auto;
+ align-items: center;
+ gap: 12px;
+ padding: 9px 11px;
+ border-radius: 14px;
+ border: 1px solid transparent;
+ cursor: pointer;
+ transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+html body dialog#spotlightModal .spotlight-item.is-active,
+html body dialog#spotlightModal .spotlight-item:hover {
+ background: var(--surface-2);
+ border-color: var(--apple-glass-border);
+}
+
+html body dialog#spotlightModal .spotlight-thumb {
+ width: 76px;
+ height: 52px;
+ border-radius: 10px;
+ overflow: hidden;
+ background: #0d1015;
+ display: grid;
+ place-items: center;
+}
+
+html body dialog#spotlightModal .spotlight-thumb img {
+ width: 100%;
+ height: 100%;
+ object-fit: cover;
+ filter: none;
+}
+
+html body dialog#spotlightModal .spotlight-item-main {
+ min-width: 0;
+}
+
+html body dialog#spotlightModal .spotlight-item-title {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: baseline;
+ gap: 6px;
+}
+
+html body dialog#spotlightModal .spotlight-item-title strong {
+ font-size: 14.5px;
+ font-weight: 700;
+ color: var(--ink);
+}
+
+html body dialog#spotlightModal .spotlight-item-title span {
+ font-size: 12px;
+ color: var(--muted);
+}
+
+html body dialog#spotlightModal .spotlight-item-meta {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: 6px;
+ margin-top: 3px;
+ font-size: 11.5px;
+ color: var(--muted);
+}
+
+html body dialog#spotlightModal .spotlight-status {
+ padding: 2px 7px;
+ border-radius: 999px;
+ font-size: 9.5px;
+ font-weight: 750;
+ letter-spacing: 0.06em;
+}
+
+html body dialog#spotlightModal .spotlight-status.is-available {
+ background: #087f5b;
+ color: #ffffff;
+}
+
+html body dialog#spotlightModal .spotlight-status.is-reserved,
+html body dialog#spotlightModal .spotlight-status.is-sold {
+ background: #bd3138;
+ color: #ffffff;
+}
+
+html body dialog#spotlightModal .spotlight-item-price strong {
+ font-size: 14.5px;
+ font-weight: 750;
+ color: var(--ink);
+ white-space: nowrap;
+}
+
+html body dialog#spotlightModal .spotlight-wa-btn {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ width: 44px;
+ height: 44px;
+ border-radius: 999px;
+ background: rgba(8, 127, 91, 0.12);
+ color: #087f5b;
+ border: 1px solid rgba(8, 127, 91, 0.25);
+ text-decoration: none;
+}
+
+html body dialog#spotlightModal .spotlight-empty {
+ padding: 14px 10px 6px;
+}
+
+html body dialog#spotlightModal .spotlight-empty-copy p {
+ margin: 4px 0 10px;
+ font-size: 12.5px;
+ color: var(--muted);
+}
+
+html body dialog#spotlightModal .spotlight-source-wa {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ min-height: 44px;
+ margin-top: 10px;
+}
+
+html body dialog#spotlightModal .spotlight-footer {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 12px;
+ padding: 10px 14px;
+ border-top: 1px solid var(--apple-glass-border);
+ font-size: 11.5px;
+ color: var(--muted);
+}
+
+html body dialog#spotlightModal .spotlight-shortcuts {
+ display: flex;
+ align-items: center;
+ flex-wrap: wrap;
+ gap: 10px;
+}
+
+html body dialog#spotlightModal .spotlight-shortcuts kbd {
+ padding: 2px 6px;
+ border-radius: 5px;
+ border: 1px solid var(--line);
+ background: var(--surface-2);
+ color: var(--ink);
+ font-size: 10px;
+ font-weight: 700;
+}
+
+@media (max-width: 640px) {
+ html body dialog#spotlightModal.spotlight-dialog {
+  inset: 12px 12px auto 12px;
+  width: auto;
+  transform: none;
+  max-height: calc(100dvh - 24px);
+ }
+ html body dialog#spotlightModal .spotlight-kbd-hint,
+ html body dialog#spotlightModal .spotlight-shortcuts {
+  display: none;
+ }
+ html body dialog#spotlightModal .spotlight-item {
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  gap: 10px;
+ }
+ html body dialog#spotlightModal .spotlight-thumb {
+  width: 58px;
+  height: 44px;
+ }
+ html body dialog#spotlightModal .spotlight-item-price {
+  grid-column: 2;
+ }
+ html body dialog#spotlightModal .spotlight-item-actions {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+ }
+}
+
+/* 9. Floating Apple Compare Dock & Diff Highlights */
+html body #compareBar.compare-dock:not([hidden]) {
+ position: fixed;
+ left: 50%;
+ transform: translateX(-50%);
+ bottom: calc(16px + env(safe-area-inset-bottom));
+ z-index: 52;
+ display: flex !important;
+ align-items: center;
+ flex-wrap: wrap;
+ gap: 10px 14px;
+ width: max-content;
+ max-width: min(920px, calc(100vw - 24px));
+ padding: 10px 14px;
+ border-radius: 18px;
+ background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
+ border: 1px solid var(--apple-glass-border) !important;
+ backdrop-filter: saturate(190%) blur(24px);
+ -webkit-backdrop-filter: saturate(190%) blur(24px);
+ box-shadow: 0 20px 52px rgba(11, 14, 20, 0.24), inset 0 1px 0 var(--apple-glass-highlight) !important;
+}
+
+html body #compareBar .compare-dock-chips {
+ display: flex;
+ align-items: center;
+ flex-wrap: wrap;
+ gap: 8px;
+ min-width: 0;
+}
+
+html body #compareBar .compare-dock-chip {
+ display: inline-flex;
+ align-items: center;
+ gap: 7px;
+ padding: 4px 8px 4px 5px;
+ border-radius: 999px;
+ background: var(--surface-2);
+ border: 1px solid var(--apple-glass-border);
+ font-size: 12px;
+ font-weight: 600;
+ color: var(--ink);
+}
+
+html body #compareBar .compare-dock-chip img {
+ width: 34px;
+ height: 22px;
+ border-radius: 999px;
+ object-fit: cover;
+ filter: none;
+}
+
+html body #compareBar .compare-dock-remove {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ width: 24px;
+ height: 24px;
+ border-radius: 50%;
+ border: 0;
+ background: transparent;
+ color: var(--muted);
+ font-size: 15px;
+ cursor: pointer;
+}
+
+html body #compareBar .compare-dock-actions {
+ display: inline-flex;
+ align-items: center;
+ flex-wrap: wrap;
+ gap: 8px;
+ margin-left: auto;
+}
+
+html body #compareBar .compare-dock-count {
+ font-size: 12px;
+ font-weight: 650;
+ color: var(--muted);
+ font-variant-numeric: tabular-nums;
+}
+
+html body #compareBar .compare-dock-wa {
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+}
+
+html body #compareModal .compare-table tr.is-diff th {
+ color: var(--ink);
+ font-weight: 700;
+}
+
+html body #compareModal .compare-table tr.is-diff td {
+ background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+}
+
+html body #compareModal .compare-modal-footer {
+ display: flex;
+ justify-content: flex-end;
+ margin-top: 18px;
+ padding-top: 16px;
+ border-top: 1px solid var(--line);
+}
+
+/* 10. /services/ Split-Screen Optical Tint Lab & JPJ Legal Guide (preserves .tint-vlt-btn colors) */
+html body #service-care .tint-sim-stage {
+ position: relative;
+ overflow: hidden;
+ border-radius: 16px;
+ border: 1px solid var(--apple-glass-border);
+ user-select: none;
+ touch-action: pan-y;
+ cursor: ew-resize;
+}
+
+html body #service-care .tint-sim-stage img {
+ display: block;
+ width: 100%;
+ height: 100%;
+ object-fit: cover;
+ filter: none;
+ transition: filter 0.28s ease;
+}
+
+html body #service-care .tint-sim-stage[data-scene="night"] img {
+ filter: brightness(0.72) contrast(1.06);
+}
+
+html body #service-care .tint-sim-night-layer {
+ position: absolute;
+ inset: 0;
+ z-index: 1;
+ pointer-events: none;
+ opacity: 0;
+ background: radial-gradient(circle at 28% 24%, rgba(255, 214, 150, 0.14), rgba(5, 8, 14, 0.72));
+ transition: opacity 0.28s ease;
+}
+
+html body #service-care .tint-sim-stage[data-scene="night"] .tint-sim-night-layer {
+ opacity: 1;
+}
+
+html body #service-care .tint-sim-glass-layer {
+ position: absolute;
+ inset: 0;
+ z-index: 2;
+ pointer-events: none;
+ background: rgba(9, 13, 19, var(--tint-overlay-alpha, 0.5));
+ clip-path: inset(0 0 0 var(--tint-split, 50%));
+}
+
+html body #service-care .tint-split-divider {
+ position: absolute;
+ top: 0;
+ bottom: 0;
+ left: var(--tint-split, 50%);
+ transform: translateX(-50%);
+ z-index: 4;
+ pointer-events: none;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+}
+
+html body #service-care .tint-split-line {
+ position: absolute;
+ top: 0;
+ bottom: 0;
+ width: 2px;
+ background: rgba(255, 255, 255, 0.92);
+ box-shadow: 0 0 12px rgba(0, 0, 0, 0.55);
+}
+
+html body #service-care .tint-split-knob {
+ position: relative;
+ width: 38px;
+ height: 38px;
+ border-radius: 50%;
+ display: grid;
+ place-items: center;
+ background: rgba(17, 19, 23, 0.88);
+ color: #ffffff;
+ border: 1.5px solid rgba(255, 255, 255, 0.85);
+ box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+ font-size: 14px;
+ font-weight: 700;
+ backdrop-filter: blur(8px);
+}
+
+html body #service-care .tint-split-range {
+ position: absolute;
+ inset: 0;
+ width: 100%;
+ height: 100%;
+ margin: 0;
+ opacity: 0;
+ cursor: ew-resize;
+ z-index: 5;
+ min-height: 44px;
+}
+
+html body #service-care .tint-stage-top-controls {
+ position: absolute;
+ top: 10px;
+ left: 10px;
+ right: 10px;
+ z-index: 6;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ pointer-events: none;
+}
+
+html body #service-care .tint-stage-split-labels {
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+}
+
+html body #service-care .tint-stage-label {
+ padding: 4px 9px;
+ border-radius: 999px;
+ background: rgba(11, 14, 20, 0.74);
+ color: #f8fafc;
+ border: 1px solid rgba(255, 255, 255, 0.18);
+ backdrop-filter: blur(8px);
+ font-size: 10.5px;
+ font-weight: 700;
+}
+
+html body #service-care .tint-scene-toggle {
+ pointer-events: auto;
+ display: inline-flex;
+ padding: 3px;
+ border-radius: 999px;
+ background: rgba(11, 14, 20, 0.8);
+ border: 1px solid rgba(255, 255, 255, 0.22);
+ backdrop-filter: blur(10px);
+ gap: 2px;
+}
+
+html body #service-care .tint-scene-btn {
+ min-height: 30px;
+ padding: 4px 10px;
+ border: 0;
+ border-radius: 999px;
+ background: transparent;
+ color: rgba(255, 255, 255, 0.8);
+ font-size: 11px;
+ font-weight: 650;
+ cursor: pointer;
+}
+
+html body #service-care .tint-scene-btn.is-active {
+ background: #ffffff;
+ color: #111317;
+}
+
+html body #service-care .tint-sim-stage-badges {
+ z-index: 3;
+}
+
+html body #service-care .tint-sim-scene-pill {
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+ padding: 5px 11px;
+ border-radius: 999px;
+ background: rgba(11, 14, 20, 0.84);
+ color: #f8fafc;
+ border: 1px solid rgba(255, 255, 255, 0.22);
+ backdrop-filter: blur(8px);
+ -webkit-backdrop-filter: blur(8px);
+ font-size: 11px;
+ font-weight: 700;
+ font-variant-numeric: tabular-nums;
+}
+
+html body #service-care .tint-jpj-card {
+ margin: 12px 0;
+ padding: 12px 14px;
+ border-radius: 14px;
+ border: 1px solid var(--apple-glass-border);
+ background: var(--surface-2);
+}
+
+html body #service-care .tint-jpj-head {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ margin-bottom: 10px;
+ font-size: 12px;
+ font-weight: 700;
+ color: var(--ink);
+}
+
+html body #service-care .tint-jpj-head small {
+ font-weight: 500;
+ color: var(--muted);
+}
+
+html body #service-care .tint-jpj-grid {
+ display: grid;
+ grid-template-columns: repeat(3, minmax(0, 1fr));
+ gap: 8px;
+}
+
+html body #service-care .tint-jpj-row {
+ padding: 8px 10px;
+ border-radius: 10px;
+ background: var(--surface);
+ border: 1px solid var(--line);
+ display: flex;
+ flex-direction: column;
+ gap: 2px;
+}
+
+html body #service-care .tint-jpj-zone {
+ font-size: 11px;
+ font-weight: 650;
+ color: var(--ink);
+}
+
+html body #service-care .tint-jpj-rule {
+ font-size: 10.5px;
+ color: var(--muted);
+}
+
+html body #service-care .tint-jpj-status {
+ font-size: 11px;
+ font-weight: 750;
+}
+
+html body #service-care .tint-jpj-row.is-pass .tint-jpj-status {
+ color: #087f5b;
+}
+
+html[data-theme=dark] body #service-care .tint-jpj-row.is-pass .tint-jpj-status {
+ color: #4ade80;
+}
+
+html body #service-care .tint-jpj-row.is-warn .tint-jpj-status {
+ color: #b45309;
+}
+
+html[data-theme=dark] body #service-care .tint-jpj-row.is-warn .tint-jpj-status {
+ color: #fbbf24;
+}
+
+@media (max-width: 560px) {
+ html body #service-care .tint-jpj-grid {
+  grid-template-columns: 1fr;
+ }
+}
+
+/* 11. /tools/ Top Spacing Fix & Porsche Sport Chrono Tactile Gauges */
+html body.exhibition-tools {
+ padding-top: 0 !important;
+}
+
+html body.exhibition-tools main.tools-layout {
+ margin: 0 auto !important;
+ padding: 104px 24px 64px !important;
+}
+
+@media (max-width: 768px) {
+ html body.exhibition-tools main.tools-layout {
+  padding: 80px 16px 56px !important;
+ }
+}
+
+html body .chrono-panel {
+ border-radius: 20px;
+ border: 1px solid var(--apple-glass-border);
+ background: var(--surface);
+ box-shadow: var(--apple-card-shadow);
+ padding: 24px;
+}
+
+html body .chrono-kicker {
+ display: inline-block;
+ font-size: 10px;
+ font-weight: 750;
+ letter-spacing: 0.14em;
+ text-transform: uppercase;
+ color: var(--muted);
+ margin-bottom: 4px;
+}
+
+html body .chrono-dial-card {
+ display: flex;
+ align-items: center;
+ gap: 18px;
+ padding: 16px 18px;
+ margin: 14px 0 18px;
+ border-radius: 16px;
+ border: 1px solid var(--apple-glass-border);
+ background: var(--surface-2);
+}
+
+html[data-theme=dark] body .chrono-dial-card {
+ background: #0d1015;
+ border-color: rgba(255, 255, 255, 0.1);
+}
+
+html body .chrono-dial-gauge {
+ position: relative;
+ width: 104px;
+ height: 104px;
+ flex: 0 0 104px;
+}
+
+html body .chrono-dial-svg {
+ width: 100%;
+ height: 100%;
+ transform: rotate(-90deg);
+}
+
+html body .chrono-dial-track {
+ stroke: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+html:not([data-theme=dark]) body .chrono-dial-arc.is-principal {
+ stroke: var(--apple-obsidian);
+ stroke-linecap: round;
+ transition: stroke-dashoffset 0.32s var(--apple-ease);
+}
+
+html[data-theme=dark] body .chrono-dial-arc.is-principal {
+ stroke: #79ba98;
+ stroke-linecap: round;
+ transition: stroke-dashoffset 0.32s var(--apple-ease);
+}
+
+html body .chrono-dial-arc.is-interest {
+ stroke: #c8a97e;
+ stroke-linecap: round;
+ transition: stroke-dashoffset 0.32s var(--apple-ease);
+}
+
+html body .chrono-dial-center {
+ position: absolute;
+ inset: 0;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: center;
+ text-align: center;
+ pointer-events: none;
+}
+
+html body .chrono-dial-center small {
+ font-size: 8.5px;
+ font-weight: 700;
+ letter-spacing: 0.08em;
+ color: var(--muted);
+}
+
+html body .chrono-dial-center span {
+ font-size: 14px;
+ font-weight: 800;
+ color: var(--ink);
+ font-variant-numeric: tabular-nums;
+}
+
+html body .chrono-dial-readout {
+ min-width: 0;
+ flex: 1;
+}
+
+html body .chrono-monthly-output {
+ font-size: clamp(26px, 3vw, 34px) !important;
+ font-weight: 800;
+ letter-spacing: -0.03em;
+ padding: 0 !important;
+ color: var(--ink) !important;
+}
+
+html[data-theme=dark] body .chrono-monthly-output {
+ color: #79ba98 !important;
+}
+
+html body .chrono-dial-sub {
+ margin-top: 6px;
+ display: flex;
+ flex-wrap: wrap;
+ gap: 6px 14px;
+ font-size: 12px;
+ color: var(--muted);
+}
+
+html body .chrono-field {
+ margin: 14px 0;
+ display: grid;
+ gap: 8px;
+}
+
+html body .chrono-field-head {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 10px;
+}
+
+html body .chrono-input-pill {
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+ padding: 4px 10px;
+ border-radius: 10px;
+ border: 1px solid var(--line);
+ background: var(--surface);
+ min-height: 40px;
+}
+
+html body .chrono-input-pill input {
+ width: 96px;
+ min-height: 34px;
+ border: 0;
+ padding: 0;
+ text-align: right;
+ font-weight: 700;
+ font-variant-numeric: tabular-nums;
+ background: transparent;
+}
+
+html body .chrono-slider {
+ width: 100%;
+ min-height: 32px;
+ accent-color: var(--apple-obsidian);
+ cursor: pointer;
+}
+
+html[data-theme=dark] body .chrono-slider {
+ accent-color: #79ba98;
+}
+
+html:not([data-theme=dark]) body .tool-chip.is-active,
+html:not([data-theme=dark]) body .tool-chip[aria-pressed=true] {
+ background: var(--apple-obsidian);
+ border-color: var(--apple-obsidian);
+ color: #ffffff;
+}
+
+html[data-theme=dark] body .tool-chip.is-active,
+html[data-theme=dark] body .tool-chip[aria-pressed=true] {
+ background: #79ba98;
+ border-color: #79ba98;
+ color: #0b0c0e;
+}
+
+html body .tools-lkm-notice {
+ margin: 14px 0;
+ padding: 12px 14px;
+ border-radius: 12px;
+ border: 1px solid var(--apple-glass-border);
+ background: var(--surface-2);
+ font-size: 12.5px;
+ line-height: 1.5;
+}
+
+@media (max-width: 520px) {
+ html body .chrono-dial-card {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+ }
+}
+
+/* 12. Deliveries & contact card polish (preserves contact-map & footer layout) */
 html body #deliveryRail .delivery-card,
 html body #contact .boutique-concierge-card,
 html body #contact .contact-block {
@@ -544,7 +1997,7 @@ html body #customer-stories .testimonial-verified {
  font-size: 9.5px !important;
 }
 
-/* 9. Mobile sticky enquiry bar & >= 44px touch targets */
+/* 13. Mobile sticky enquiry bar & >= 44px touch targets */
 html body .mobile-detail-sticky {
  background: var(--apple-glass-bg);
  border-top: 1px solid var(--apple-glass-border);
@@ -557,17 +2010,38 @@ html body .mobile-sticky-sub {
  font-variant-numeric: tabular-nums;
 }
 
+html body .mobile-sticky-thumb {
+ width: 34px;
+ height: 26px;
+ border-radius: 6px;
+ object-fit: cover;
+ flex-shrink: 0;
+ border: 1px solid var(--apple-glass-border);
+ filter: none;
+}
+
 @media (max-width: 800px) {
  html body dialog#vehicleDetailModal > #mobileDetailSticky {
-  gap: 10px;
-  padding: 10px 14px max(10px, env(safe-area-inset-bottom)) !important;
+  gap: 8px;
+  padding: 9px 12px max(9px, env(safe-area-inset-bottom)) !important;
+ }
+ html body #mobileDetailSticky .mobile-sticky-price {
+  font-size: 19px !important;
  }
  html body #mobileDetailSticky .mobile-sticky-sub {
-  font-size: 11px;
+  font-size: 10.5px;
  }
  html body #mobileDetailSticky .mobile-sticky-enquire {
-  padding: 10px 15px !important;
+  padding: 9px 12px !important;
   min-height: 44px !important;
+  font-size: 13px !important;
+  gap: 6px !important;
+ }
+}
+
+@media (max-width: 380px) {
+ html body .mobile-sticky-thumb {
+  display: none;
  }
 }
 
@@ -589,7 +2063,15 @@ html body .mobile-sticky-sub {
   #vehicleModalContent .vehicle-modal-close,
   .mobile-filter-sheet-close,
   .mobile-filter-option,
-  #customer-stories .actions button
+  #customer-stories .actions button,
+  .flagship-search-pill,
+  #galleryViewToggle .gallery-view-btn,
+  .detail-quick-chip,
+  .tool-chip,
+  #service-care .tint-scene-btn,
+  #service-care .tint-brands button,
+  #service-care .tint-body button,
+  dialog#spotlightModal .spotlight-chip
  ) {
   min-height: 44px;
  }
@@ -600,6 +2082,11 @@ html body .mobile-sticky-sub {
  }
  html body :is(#vehicleDetailModal .vehicle-modal-close, #vehicleModalContent .vehicle-modal-close, .mobile-filter-sheet-close, #customer-stories .actions button) {
   min-width: 44px;
+ }
+ html body #compareBar .compare-dock-remove {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -9px -4px -9px 0;
  }
  html body .danny-trust-link {
   display: inline-flex;
@@ -614,28 +2101,35 @@ html body .mobile-sticky-sub {
  }
 }
 
-/* 10. Safe below-the-fold optimization (never hides #contact map iframe) */
+/* 14. Safe below-the-fold optimization (never hides #contact map iframe) */
 html body :is(#contactFaq, #otherStockSection) {
  content-visibility: auto;
  contain-intrinsic-size: auto 420px;
 }
 
 @media (prefers-reduced-motion: reduce) {
- html body .mountain-hero .mountain-copy .eyebrow,
- html body .mountain-hero .mountain-copy h1,
- html body .mountain-hero .mountain-copy .actions,
- html body .mountain-hero #heroStock.hero-stock-pill,
- html body .mountain-hero #heroStock .status-dot,
+ html body .flagship-hero .flagship-copy .eyebrow,
+ html body .flagship-hero .flagship-copy h1,
+ html body .flagship-hero .flagship-lede,
+ html body .flagship-hero .flagship-search-pill,
+ html body .flagship-hero .actions,
+ html body .flagship-hero #heroStock.hero-stock-pill,
+ html body .flagship-hero #heroStock .status-dot,
+ html body .flagship-hero .flagship-stage,
  html body dialog#vehicleDetailModal[open],
  html body dialog#photoModal[open],
  html body dialog#compareModal[open],
- html body dialog#carFinder[open] {
+ html body dialog#carFinder[open],
+ html body dialog#spotlightModal[open] {
   animation: none !important;
  }
  html body #inventoryGrid .stock-card,
  html body #inventoryGrid .stock-card .stock-photo img,
  html body header#top.showroom-header,
- html body .gallery-stage #activePhoto {
+ html body .gallery-stage #activePhoto,
+ html body .flagship-hero .flagship-stage-link,
+ html body .flagship-hero .flagship-stage-media img,
+ html body #galleryBento .gallery-bento-item img {
   transition: none !important;
  }
 }

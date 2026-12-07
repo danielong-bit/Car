@@ -1,5 +1,6 @@
 import {buyerSpecificationGroups} from './buyer-specifications.mjs';
 import {estimate} from './inventory-domain.mjs';
+import {POSTER_FORMATS,POSTER_THEMES,renderAdPosterToCanvas,downloadPosterPng} from './facebook-poster.mjs';
 
 const clean=value=>String(value??'').replace(/[\r\n]+/g,' ').trim();
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -378,6 +379,8 @@ export function openFacebookAdStudio(vehicle,profile={},doc=document,options={})
  let activeLang=options.lang||'en';
  let activeTone=options.tone||'standard';
  let activePreview='feed';
+ let activePosterFormat=activeCampaign==='fb_reels_ad'?'9:16':'4:5';
+ let activePosterTheme='light';
  let includeMonthly=options.includeMonthly!==false;
  let promoHeadline=options.promoHeadline||'';
  const dialog=doc.createElement('dialog');
@@ -450,6 +453,7 @@ export function openFacebookAdStudio(vehicle,profile={},doc=document,options={})
       <button type="button" class="fb-seg-btn is-active" data-fb-format="feed">Feed</button>
       <button type="button" class="fb-seg-btn" data-fb-format="reels">Reels 9:16</button>
       <button type="button" class="fb-seg-btn" data-fb-format="marketplace">Marketplace</button>
+      <button type="button" class="fb-seg-btn" data-fb-format="poster">Poster PNG</button>
      </div>
     </div>
     <div id="fbLiveMockupMount" class="fb-mockup-mount"></div>
@@ -458,6 +462,7 @@ export function openFacebookAdStudio(vehicle,profile={},doc=document,options={})
   <footer>
    <span role="status" aria-live="polite"></span>
    <div class="fb-footer-actions">
+    <button type="button" class="button quiet" data-open-poster>Poster PNG Studio</button>
     <button type="button" class="button quiet" data-copy-mp>Copy Marketplace Title + Price</button>
     <button type="button" class="button quiet" data-copy-ads-pack>Copy Ads Manager Pack</button>
     <button type="button" class="button" data-copy-post>Copy full ad copy</button>
@@ -476,6 +481,73 @@ export function openFacebookAdStudio(vehicle,profile={},doc=document,options={})
  const mockupMount=dialog.querySelector('#fbLiveMockupMount');
  const statusEl=dialog.querySelector('[role=status]');
 
+ let posterRenderSeq=0;
+ const renderPosterMount=()=>{
+  if(!mockupMount)return;
+  const fmt=POSTER_FORMATS[activePosterFormat]||POSTER_FORMATS['4:5'];
+  const base=doc.defaultView?.SITE_BASE||'/';
+  mockupMount.innerHTML=`<div class="fb-poster-studio" style="display:flex;flex-direction:column;gap:10px;width:100%">
+   <div class="fb-poster-controls" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+    <div class="fb-seg-group" role="group" aria-label="Poster aspect ratio">
+     ${Object.values(POSTER_FORMATS).map(f=>`<button type="button" class="fb-seg-btn ${f.id===activePosterFormat?'is-active':''}" data-poster-format="${f.id}">${esc(f.shortLabel)}</button>`).join('')}
+    </div>
+    <div class="fb-seg-group" role="group" aria-label="Poster luxury theme">
+     ${Object.values(POSTER_THEMES).map(th=>`<button type="button" class="fb-seg-btn ${th.id===activePosterTheme?'is-active':''}" data-poster-theme="${th.id}">${th.id==='light'?'Apple Light':'Porsche Night'}</button>`).join('')}
+    </div>
+   </div>
+   <div class="fb-poster-stage" style="display:flex;justify-content:center;align-items:center;padding:8px;border-radius:14px;background:rgba(128,128,128,0.06)">
+    <canvas id="fbPosterCanvas" class="fb-poster-canvas" width="${fmt.width}" height="${fmt.height}" style="width:100%;max-width:${activePosterFormat==='9:16'?'250px':'330px'};height:auto;border-radius:14px;display:block;box-shadow:0 16px 36px rgba(17,19,23,0.18)"></canvas>
+   </div>
+   <div class="fb-poster-actions" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+    <span class="field-hint" style="font-size:11px;margin:0">${fmt.width}×${fmt.height} PNG · 100% original car photo</span>
+    <button type="button" class="button small" data-download-poster>Download ${esc(fmt.shortLabel)} PNG ↓</button>
+   </div>
+  </div>`;
+
+  const canvas=mockupMount.querySelector('#fbPosterCanvas');
+  const seq=++posterRenderSeq;
+  if(canvas){
+   renderAdPosterToCanvas(canvas,vehicle,profile,{
+    format:activePosterFormat,
+    theme:activePosterTheme,
+    includeMonthly,
+    finance:options.finance,
+    promoHeadline,
+    base,
+   }).catch(()=>{/* Canvas 2D unavailable in headless test DOM */});
+  }
+  mockupMount.querySelectorAll('[data-poster-format]').forEach(btn=>btn.onclick=()=>{
+   activePosterFormat=btn.dataset.posterFormat;
+   renderPosterMount();
+  });
+  mockupMount.querySelectorAll('[data-poster-theme]').forEach(btn=>btn.onclick=()=>{
+   activePosterTheme=btn.dataset.posterTheme;
+   renderPosterMount();
+  });
+  const dlBtn=mockupMount.querySelector('[data-download-poster]');
+  if(dlBtn)dlBtn.onclick=async()=>{
+   if(!canvas)return;
+   const mySeq=posterRenderSeq;
+   try{
+    await renderAdPosterToCanvas(canvas,vehicle,profile,{
+     format:activePosterFormat,
+     theme:activePosterTheme,
+     includeMonthly,
+     finance:options.finance,
+     promoHeadline,
+     base,
+    });
+    if(mySeq!==posterRenderSeq)return;
+    const slug=[vehicle?.stockId||vehicle?.id||'danny-car',activePosterFormat.replace(':','x'),activePosterTheme].join('-').toLowerCase();
+    downloadPosterPng(canvas,`${slug}-poster.png`,doc);
+    statusEl.textContent=`Exported ${fmt.width}×${fmt.height} PNG (${POSTER_THEMES[activePosterTheme]?.label||activePosterTheme})!`;
+    options.onAdGenerated?.({vehicle,campaign:activeCampaign,adUrl:linkInput.value,postText:text.value});
+   }catch{
+    statusEl.textContent='Poster PNG export unavailable in this browser context.';
+   }
+  };
+ };
+
  const syncBuilder=(preserveEditedText=false)=>{
   const campaignData=buildFacebookAdCampaignData(vehicle,profile,origin,{
    campaign:activeCampaign,
@@ -492,13 +564,16 @@ export function openFacebookAdStudio(vehicle,profile={},doc=document,options={})
   if(ogDebugAnchor)ogDebugAnchor.href=campaignData.adUrl?`https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(campaignData.adUrl)}`:'#';
   if(!preserveEditedText)text.value=campaignData.postText;
   else campaignData.postText=text.value;
-  if(mockupMount)mockupMount.innerHTML=renderFacebookAdPreviewMarkup(campaignData,vehicle,profile,activePreview,doc.defaultView?.SITE_BASE||'/');
+  if(mockupMount){
+   if(activePreview==='poster')renderPosterMount();
+   else mockupMount.innerHTML=renderFacebookAdPreviewMarkup(campaignData,vehicle,profile,activePreview,doc.defaultView?.SITE_BASE||'/');
+  }
  };
  syncBuilder();
 
  campaignSel.onchange=()=>{
   activeCampaign=campaignSel.value;
-  if(activeCampaign==='fb_reels_ad')activePreview='reels';
+  if(activeCampaign==='fb_reels_ad'){activePreview='reels';activePosterFormat='9:16';}
   else if(activeCampaign==='fb_marketplace')activePreview='marketplace';
   dialog.querySelectorAll('[data-fb-format]').forEach(b=>b.classList.toggle('is-active',b.dataset.fbFormat===activePreview));
   syncBuilder();
@@ -536,6 +611,11 @@ export function openFacebookAdStudio(vehicle,profile={},doc=document,options={})
   }
  };
 
+ dialog.querySelector('[data-open-poster]')?.addEventListener('click',()=>{
+  activePreview='poster';
+  dialog.querySelectorAll('[data-fb-format]').forEach(b=>b.classList.toggle('is-active',b.dataset.fbFormat==='poster'));
+  syncBuilder(true);
+ });
  dialog.querySelector('[data-copy-link]').onclick=()=>copyText(linkInput.value,'Ad link copied! Paste into Facebook Ads Manager Destination URL.');
  dialog.querySelector('[data-copy-ads-pack]')?.addEventListener('click',()=>{
   const pack=buildMetaAdsManagerPack(vehicle,profile,origin,{campaign:activeCampaign,lang:activeLang,tone:activeTone,includeMonthly,finance:options.finance,promoHeadline,includeDraftLink:true});

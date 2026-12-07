@@ -15,6 +15,22 @@ import {
 import {appendAttributionToMessage, getAttributionContext} from '../../public/visitor-stats.mjs';
 import {createGalleryPhotoCache} from '../../public/vehicle-gallery.mjs';
 import {initialVehicleMarkup} from '../../public/vehicle-initial.mjs';
+import {
+  buildEditorialAlbumPlan,
+  choosePosterLayout,
+  classifyPhotoAspect,
+  pickBestCoverPhoto,
+} from '../../public/photo-layout.mjs';
+import {parseSpotlightBudget, searchSpotlightVehicles} from '../../public/spotlight-search.mjs';
+import {
+  POSTER_FORMATS,
+  POSTER_THEMES,
+  buildPosterPayload,
+  wrapPosterText,
+} from '../../public/facebook-poster.mjs';
+import {jpjComplianceForVlt, renderServiceCare} from '../../public/service-care.mjs';
+import {renderBuyingTools} from '../../public/buying-tools.mjs';
+import {optimizedPhotoMeta, optimizedPhotos} from '../../public/optimized-photos.mjs';
 
 test('invariant: finance monthly payments obey monotonicity and principal conservation across grid', () => {
   const prices = [85000, 188000, 328000, 560000];
@@ -190,7 +206,12 @@ test('invariant: templates, apple-craft.css, and static builds enforce single-CS
     assert.match(html, /rel="preconnect" href="https:\/\/wa\.me"/, `${tpl} must preconnect WhatsApp`);
   }
   const indexTpl = readFileSync(new URL('../../templates/index.html', import.meta.url), 'utf8');
-  assert.match(indexTpl, /mountain-retreat-hero\.webp/);
+  assert.match(indexTpl, /class="showroom-hero flagship-hero"/);
+  assert.match(indexTpl, /data-flagship-stage/);
+  assert.match(indexTpl, /data-open-spotlight/);
+  assert.match(indexTpl, /id="heroTitle"/);
+  assert.match(indexTpl, /id="heroWhatsApp"/);
+  assert.match(indexTpl, /id="heroStockCount"/);
   assert.match(indexTpl, /id="profilePhoto"[^>]*loading="lazy"/);
 
   const appleCss = readFileSync(new URL('../../public/apple-craft.css', import.meta.url), 'utf8');
@@ -286,4 +307,190 @@ test('invariant: bundled CSS keeps desktop logo, contact-map, footer, and apple-
   assert.equal(dom.window.getComputedStyle(doc.querySelector('.brand-wordmark.logo-light')).display, 'none');
   assert.equal(dom.window.getComputedStyle(doc.querySelector('.brand-symbol.logo-dark')).display, 'none');
   assert.equal(dom.window.getComputedStyle(doc.querySelector('.brand-symbol.logo-light')).display, 'none');
+});
+
+test('invariant: photo-layout classifies aspects, plans mixed albums without bumper cropping, and picks safe poster zones', () => {
+  assert.equal(classifyPhotoAspect(1920, 1080), 'wide');
+  assert.equal(classifyPhotoAspect(1600, 1000), 'landscape');
+  assert.equal(classifyPhotoAspect(1080, 1080), 'square');
+  assert.equal(classifyPhotoAspect(900, 1200), 'portrait');
+
+  const mixedPhotos = [
+    {url: '/assets/audi-s5/gallery/front-seats.jpg', category: 'Interior', width: 1600, height: 1000, visible: true},
+    {url: '/assets/audi-s5/main-car-16x9.jpg', category: 'Exterior', width: 1600, height: 900, visible: true},
+    {url: '/assets/customer-stories/1.jpeg', category: 'Detail', width: 900, height: 1200, visible: true},
+    {url: '/assets/audi-s5/wheel_16x9.jpg', category: 'Detail', width: 1080, height: 1080, visible: true},
+  ];
+  const best = pickBestCoverPhoto(mixedPhotos);
+  assert.equal(best?.url, '/assets/audi-s5/main-car-16x9.jpg', 'must prefer exterior wide/landscape cover');
+
+  assert.equal(buildEditorialAlbumPlan([mixedPhotos[1]]).layout, 'cinematic-hero');
+  assert.equal(buildEditorialAlbumPlan([mixedPhotos[1], mixedPhotos[2]]).layout, 'golden-split');
+  assert.equal(buildEditorialAlbumPlan(mixedPhotos.slice(0, 3)).layout, 'flagship-stack');
+
+  const bento = buildEditorialAlbumPlan(mixedPhotos);
+  assert.equal(bento.layout, 'editorial-bento');
+  assert.equal(bento.slots.length, 4);
+  const portraitSlot = bento.slots.find(s => s.aspect === 'portrait');
+  assert.equal(portraitSlot?.frameAspect, '3 / 4', 'portraits must stay in portrait frames');
+  assert.equal(bento.slots[0].role, 'hero');
+  assert.equal(bento.slots[0].url, '/assets/audi-s5/main-car-16x9.jpg');
+
+  const reelsLayout = choosePosterLayout({width: 1600, height: 900, targetFormat: '9:16'});
+  assert.equal(reelsLayout.mode, 'editorial-split');
+  assert.equal(reelsLayout.textZone, 'top-and-bottom');
+  const skyLayout = choosePosterLayout({width: 1600, height: 900, targetFormat: '4:5', hasClearSky: true});
+  assert.equal(skyLayout.mode, 'full-bleed');
+  assert.equal(skyLayout.textZone, 'top');
+});
+
+test('invariant: spotlight-search parses EN/ZH/BM budgets & aliases and falls back to available recommendations', () => {
+  assert.deepEqual(parseSpotlightBudget('200k'), {amount: 200000, mode: 'target', stripped: ''});
+  assert.deepEqual(parseSpotlightBudget('18万 Alphard'), {amount: 180000, mode: 'target', stripped: 'alphard'});
+  assert.deepEqual(parseSpotlightBudget('under 300k'), {amount: 300000, mode: 'max', stripped: ''});
+  assert.deepEqual(parseSpotlightBudget('bawah 250k'), {amount: 250000, mode: 'max', stripped: ''});
+
+  const fleet = [
+    {id: 'alphard-z', stockId: 'ALP-1', make: 'Toyota', model: 'Alphard Z', year: 2024, exteriorColor: 'Pearl White', priceRm: 329000, status: 'available'},
+    {id: 'crown-rs', stockId: 'CRW-1', make: 'Toyota', model: 'Crown Crossover RS', year: 2022, exteriorColor: 'Bronze', priceRm: 278000, status: 'available'},
+    {id: 'sold-gtr', stockId: 'GTR-9', make: 'Nissan', model: 'GT-R', year: 2021, exteriorColor: 'Black', priceRm: 580000, status: 'sold'},
+  ];
+
+  const zhMatch = searchSpotlightVehicles(fleet, '埃尔法');
+  assert.equal(zhMatch.results[0]?.id, 'alphard-z');
+
+  const bmColor = searchSpotlightVehicles(fleet, 'putih');
+  assert.equal(bmColor.results[0]?.id, 'alphard-z');
+
+  const budgetFilter = searchSpotlightVehicles(fleet, 'under 300k');
+  assert.deepEqual(budgetFilter.results.map(v => v.id), ['crown-rs']);
+
+  const miss = searchSpotlightVehicles(fleet, 'Ferrari 999k');
+  assert.equal(miss.results.length, 0);
+  assert.ok(miss.recommendations.length >= 1);
+  assert.ok(miss.recommendations.every(v => v.status !== 'sold'), 'recommendations must exclude sold cars when available exist');
+});
+
+test('invariant: facebook-poster enforces exact Retina poster dims and strict zero-fabrication payload', () => {
+  assert.equal(POSTER_FORMATS['4:5'].width, 1080);
+  assert.equal(POSTER_FORMATS['4:5'].height, 1350);
+  assert.equal(POSTER_FORMATS['1:1'].width, 1080);
+  assert.equal(POSTER_FORMATS['1:1'].height, 1080);
+  assert.equal(POSTER_FORMATS['9:16'].width, 1080);
+  assert.equal(POSTER_FORMATS['9:16'].height, 1920);
+  assert.ok(POSTER_THEMES.light && POSTER_THEMES.dark);
+
+  const sparse = buildPosterPayload(
+    {id: 'sp-1', make: 'Lexus', model: 'LM350h', status: 'available', priceRm: null, mileageKm: null, auctionGrade: ''},
+    {name: 'Danny Ong', phone: '60125686528'},
+    {format: '9:16', theme: 'dark'},
+  );
+  assert.equal(sparse.priceText, 'Enquire for Price');
+  assert.equal(sparse.monthlyText, '');
+  assert.equal(sparse.facts.length, 0);
+  assert.doesNotMatch(JSON.stringify(sparse), /undefined|null|RM 0/);
+
+  const sold = buildPosterPayload(
+    {id: 'sd-1', make: 'Audi', model: 'S5', status: 'sold', priceRm: 350000},
+    {name: 'Danny Ong'},
+    {format: '4:5', theme: 'light'},
+  );
+  assert.equal(sold.status, 'SOLD');
+  assert.equal(sold.priceText, 'SOLD');
+  assert.equal(sold.monthlyText, '');
+
+  const wrapped = wrapPosterText(null, '2024 Toyota Alphard Executive Lounge Hybrid Modellista', 220, 2);
+  assert.ok(wrapped.length <= 2 && wrapped.length >= 1);
+  assert.ok(wrapped[wrapped.length - 1].endsWith('…'));
+});
+
+test('invariant: service-care split slider, JPJ legal VLT compliance, and forbidden-string guard hold', t => {
+  assert.deepEqual(jpjComplianceForVlt(70), {windscreen: true, frontSide: true, rear: true});
+  assert.deepEqual(jpjComplianceForVlt(50), {windscreen: false, frontSide: true, rear: true});
+  assert.deepEqual(jpjComplianceForVlt(30), {windscreen: false, frontSide: false, rear: true});
+
+  const dom = new JSDOM('<!doctype html><html><body><main id="host" data-vlt="30"></main></body></html>', {
+    url: 'https://danny.stocklist.workers.dev/services/',
+  });
+  const prevWin = globalThis.window;
+  const prevDoc = globalThis.document;
+  const prevLoc = globalThis.location;
+  const prevElem = globalThis.Element;
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.location = dom.window.location;
+  globalThis.Element = dom.window.Element;
+  t.after(() => {
+    globalThis.window = prevWin;
+    globalThis.document = prevDoc;
+    globalThis.location = prevLoc;
+    globalThis.Element = prevElem;
+    dom.window.close();
+  });
+
+  const host = dom.window.document.getElementById('host');
+  renderServiceCare(host, [], 'en');
+  const simCard = host.querySelector('.tint-simulator-card');
+  assert.ok(simCard);
+  assert.match(simCard.textContent, /Lower % = darker/);
+  assert.doesNotMatch(simCard.textContent, /°C|IRR|TSER|Executive|Obsidian|Solar Heat Rejection/);
+  assert.ok(host.querySelector('.tint-split-range'));
+  assert.ok(host.querySelector('.tint-split-divider'));
+  assert.ok(host.querySelector('.tint-scene-btn[data-scene="night"]'));
+  assert.ok(host.querySelector('.tint-jpj-card'));
+  assert.match(host.querySelector('.tint-sim-stage').getAttribute('style') || '', /--tint-overlay-alpha:\s*0\.62/);
+});
+
+test('invariant: buying-tools renders Sport Chrono gauges, LKM notice, and UTM-attributed WhatsApp budget card', t => {
+  const dom = new JSDOM('<!doctype html><html><body><main id="host"></main></body></html>', {
+    url: 'https://danny.stocklist.workers.dev/tools/?utm_source=facebook&utm_campaign=omega_qa',
+  });
+  const prevWin = globalThis.window;
+  const prevDoc = globalThis.document;
+  const prevLoc = globalThis.location;
+  const prevFormData = globalThis.FormData;
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.location = dom.window.location;
+  globalThis.FormData = dom.window.FormData;
+  t.after(() => {
+    globalThis.window = prevWin;
+    globalThis.document = prevDoc;
+    globalThis.location = prevLoc;
+    globalThis.FormData = prevFormData;
+    dom.window.close();
+  });
+
+  const host = dom.window.document.getElementById('host');
+  renderBuyingTools(
+    host,
+    {
+      profile: {phone: '60125686528'},
+      finance: {rate: 3.0, tenure: 7, downPayment: 10, method: 'reducing'},
+      vehicles: [{id: 'crown-1', stockId: 'CRW-1', make: 'Toyota', model: 'Crown', year: 2022, status: 'available', priceRm: 278000}],
+    },
+    'en',
+  );
+  assert.ok(host.querySelector('#chronoPrincipalArc'));
+  assert.ok(host.querySelector('#chronoInterestArc'));
+  assert.ok(host.querySelector('#buyingMonthly')?.textContent?.includes('RM'));
+  assert.ok(host.querySelector('[data-sync-range="price"]'));
+  assert.ok(host.querySelector('[data-quick-years="9"]'));
+  assert.ok(host.querySelector('.tools-lkm-notice'));
+  const waHref = decodeURIComponent(host.querySelector('#buyingLoanWa')?.getAttribute('href') || '');
+  assert.match(waHref, /\[Ref: facebook · omega_qa\]/);
+});
+
+test('invariant: optimized-photos registers existing WebP variants and positive dimensions', () => {
+  const keys = Object.keys(optimizedPhotos);
+  assert.ok(keys.length >= 25, `expected >= 25 optimized photos, got ${keys.length}`);
+  for (const key of keys) {
+    const entry = optimizedPhotos[key];
+    assert.match(entry.card, /^\/assets\/optimized\/.*\.webp$/);
+    assert.match(entry.detail, /^\/assets\/optimized\/.*\.webp$/);
+    assert.ok(existsSync(new URL(`../../public${entry.card}`, import.meta.url)), `missing card WebP ${entry.card}`);
+    assert.ok(existsSync(new URL(`../../public${entry.detail}`, import.meta.url)), `missing detail WebP ${entry.detail}`);
+    const meta = optimizedPhotoMeta[key];
+    assert.ok(meta && meta.width > 0 && meta.height > 0, `missing dimensions for ${key}`);
+  }
 });

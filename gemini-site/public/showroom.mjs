@@ -1,5 +1,7 @@
 import {photoFrameStyle} from './photo-framing.mjs';
-import {displayPhoto} from './photo-sources.mjs';
+import {displayPhoto,photoMeta} from './photo-sources.mjs';
+import {pickBestCoverPhoto} from './photo-layout.mjs';
+import {initSpotlightSearch} from './spotlight-search.mjs';
 import {showroomLocationsMarkup,bindShowroomLocations} from './showroom-locations.mjs';
 import {stockSortChoices,validStockSort,compareStock} from './inventory-order.mjs';
 import {startDeliveryCarousel} from './delivery-carousel.mjs';
@@ -133,9 +135,15 @@ function badgeClusterMarkup(v,{inline=false}={}){
  const state=v.status==='sold'?'SOLD':v.status==='reserved'?'BOOKED':'AVAILABLE';
  return `<span class="photo-status ${esc(v.status||'available')}" data-status="${esc(v.status||'available')}">${esc(t(state))}</span>`;
 }
+function scrubPhotosFor(v){
+ return (v?.gallery||[]).filter(m=>m&&m.url&&m.visible!==false&&!m.video).slice(0,6);
+}
 function photoMarkup(v){
  const srcAttr=staticImgSrc(v.coverImageUrl);
- return `<div class="stock-photo${srcAttr?' is-photo-ready':''}"><a href="${details(v)}" data-detail-id="${esc(v.id)}">${v.coverImageUrl?`<img ${srcAttr?`src="${esc(srcAttr)}" `:''}data-source="${esc(v.coverImageUrl)}" class="is-loaded" style="${photoFrameStyle(v.gallery[0])}" alt="${esc(v.make+' '+v.model)}" loading="eager" fetchpriority="high" decoding="sync" width="640" height="400">`:`<div class="photo-placeholder">${icon('photo')}<span>${lang==='zh'?'车辆照片待上传':lang==='ms'?'Foto akan ditambah':'Photos to be added'}</span></div>`}</a>${badgeClusterMarkup(v)}</div>`;
+ const scrubList=scrubPhotosFor(v);
+ const scrubUrls=scrubList.length>1?scrubList.map(p=>p.url):null;
+ const scrubUi=scrubUrls?`<div class="card-scrub-ui" aria-hidden="true"><span class="card-scrub-bar"><span class="card-scrub-fill" style="width:${(100/scrubUrls.length).toFixed(2)}%"></span></span><div class="card-scrub-dots">${scrubUrls.map((_,i)=>`<button type="button" class="card-scrub-dot${i===0?' is-active':''}" data-scrub-dot="${i}" tabindex="-1" aria-label="${esc(t('Photo')+' '+(i+1))}"></button>`).join('')}</div></div><button type="button" class="card-scrub-next" data-scrub-next aria-label="${esc(tr('Next photo','下一张照片','Foto seterusnya'))}">${scrubUrls.length}</button>`:'';
+ return `<div class="stock-photo${srcAttr?' is-photo-ready':''}"${scrubUrls?` data-scrub-photos="${esc(JSON.stringify(scrubUrls))}" data-scrub-index="0"`:''}><a href="${details(v)}" data-detail-id="${esc(v.id)}">${v.coverImageUrl?`<img ${srcAttr?`src="${esc(srcAttr)}" `:''}data-source="${esc(v.coverImageUrl)}" class="is-loaded" style="${photoFrameStyle(v.gallery[0])}" alt="${esc(v.make+' '+v.model)}" loading="eager" fetchpriority="high" decoding="sync" width="640" height="400">`:`<div class="photo-placeholder">${icon('photo')}<span>${lang==='zh'?'车辆照片待上传':lang==='ms'?'Foto akan ditambah':'Photos to be added'}</span></div>`}</a>${badgeClusterMarkup(v)}${scrubUi}</div>`;
 }
 function listingFacts(v){
  const c=conditionValues(v),grade=[c.auctionGrade,c.interiorGrade].filter(Boolean).join('/');
@@ -221,7 +229,76 @@ function renderCards(){
  grid.classList.toggle('compact-view',viewMode==='compact');
  grid.innerHTML=cars.length?cars.map(viewMode==='compact'?compactRow:card).join(''):`<div class="empty-state"><h3>${t('No matching cars.')}</h3><p>${t('Try another filter or reset to see the collection.')}</p><button class="button quiet" id="emptyReset">${t('Reset')}</button></div>`;
  if($('#emptyReset'))$('#emptyReset').onclick=()=>$('#resetPublic').click();
- bindCompare();hydrateImages();observeScrollReveal();
+ bindCompare();bindCardScrub();hydrateImages();observeScrollReveal();
+}
+const warmScrubCache=new Map();
+function preloadScrubUrl(rawUrl){
+ const src=staticImgSrc(rawUrl);
+ if(!src||warmScrubCache.has(src)||typeof Image==='undefined')return src;
+ const img=new Image();
+ img.decoding='async';
+ img.src=src;
+ warmScrubCache.set(src,img);
+ return src;
+}
+function bindCardScrub(){
+ document.querySelectorAll('#inventoryGrid .stock-photo[data-scrub-photos]').forEach(box=>{
+  if(box.dataset.scrubBound)return;
+  box.dataset.scrubBound='true';
+  let urls=[];
+  try{urls=JSON.parse(box.dataset.scrubPhotos||'[]');}catch{urls=[];}
+  if(urls.length<2)return;
+  const img=box.querySelector('a img');
+  const fill=box.querySelector('.card-scrub-fill');
+  const dots=[...box.querySelectorAll('[data-scrub-dot]')];
+  let rafId=0,pendingIdx=null,activeIdx=0;
+
+  const setIndex=idx=>{
+   const nextIdx=((idx%urls.length)+urls.length)%urls.length;
+   if(nextIdx===activeIdx)return;
+   activeIdx=nextIdx;
+   box.dataset.scrubIndex=String(nextIdx);
+   const targetSrc=preloadScrubUrl(urls[nextIdx]);
+   if(img&&targetSrc&&img.getAttribute('src')!==targetSrc){
+    img.src=targetSrc;
+    img.dataset.source=urls[nextIdx];
+   }
+   if(fill)fill.style.width=`${(((nextIdx+1)/urls.length)*100).toFixed(2)}%`;
+   dots.forEach((dot,i)=>dot.classList.toggle('is-active',i===nextIdx));
+  };
+
+  box.addEventListener('pointerenter',()=>{urls.forEach(preloadScrubUrl);},{once:true});
+  box.addEventListener('pointermove',e=>{
+   if(e.pointerType&&e.pointerType!=='mouse')return;
+   if(e.target instanceof Element&&e.target.closest('[data-scrub-dot],[data-scrub-next]'))return;
+   const rect=box.getBoundingClientRect();
+   if(!rect.width)return;
+   const ratio=Math.max(0,Math.min(0.9999,(e.clientX-rect.left)/rect.width));
+   pendingIdx=Math.floor(ratio*urls.length);
+   if(rafId)return;
+   rafId=requestAnimationFrame(()=>{
+    rafId=0;
+    if(pendingIdx!=null)setIndex(pendingIdx);
+   });
+  });
+  box.addEventListener('pointerleave',()=>{
+   if(rafId){cancelAnimationFrame(rafId);rafId=0;}
+   pendingIdx=null;
+   if(box.dataset.scrubPinned!=='true')setIndex(0);
+  });
+  dots.forEach(dot=>{
+   dot.addEventListener('click',e=>{
+    e.preventDefault();e.stopPropagation();
+    box.dataset.scrubPinned='true';
+    setIndex(Number(dot.dataset.scrubDot||0));
+   });
+  });
+  box.querySelector('[data-scrub-next]')?.addEventListener('click',e=>{
+   e.preventDefault();e.stopPropagation();
+   box.dataset.scrubPinned='true';
+   setIndex(activeIdx+1);
+  });
+ });
 }
 function isMobileViewport(){return window.matchMedia('(max-width: 768px)').matches;}
 function bindCompare(){
@@ -235,11 +312,29 @@ function bindCompare(){
   if(el.type==='checkbox')el.onchange=handler;else el.onclick=handler;
  });
 }
+function compareWhatsAppHref(cars){
+ if(cars.length<2)return '';
+ const lines=cars.map(c=>`• ${[c.year,c.make,c.model,c.variant].filter(Boolean).join(' ')} (Stock #${c.stockId})${c.priceRm!=null?' · '+money(c.priceRm):''}`);
+ return wa(`Hi Danny, please help me compare these ${cars.length} cars:\n${lines.join('\n')}\nWhich one fits me best?`);
+}
 function comparisonBar(){
- const bar=$('#compareBar'),cmpModal=$('#compareModal');
+ const bar=$('#compareBar');
  if(!bar)return;
- bar.hidden=!compare.length;
- bar.innerHTML=`<span>${compare.length} / 3 ${t('selected')}</span><button class="text-button" id="clearCompare">${t('Clear')}</button><button class="button" id="showCompare" ${compare.length<2?'disabled':''}>${t('Compare')} ${icon('arrow')}</button>`;
+ bar.classList.add('compare-dock');
+ const selectedCars=compare.map(id=>d.vehicles.find(v=>v.id===id)).filter(Boolean);
+ bar.hidden=!selectedCars.length;
+ if(!selectedCars.length){bar.innerHTML='';return;}
+ const compareWa=compareWhatsAppHref(selectedCars);
+ const chipsMarkup=selectedCars.map(v=>{
+  const thumb=staticImgSrc(v.coverImageUrl);
+  return `<span class="compare-dock-chip">${thumb?`<img src="${esc(thumb)}" alt="" width="36" height="24" decoding="async">`:''}<span class="compare-dock-chip-label">${esc(v.make+' '+v.model)}</span><button type="button" class="compare-dock-remove" data-compare-remove="${esc(v.id)}" aria-label="${esc(tr('Remove','移除','Buang')+' '+v.make+' '+v.model)}">×</button></span>`;
+ }).join('');
+ bar.innerHTML=`<div class="compare-dock-chips">${chipsMarkup}</div><div class="compare-dock-actions"><span class="compare-dock-count">${selectedCars.length} / 3 ${t('selected')}</span><button class="text-button" id="clearCompare">${t('Clear')}</button><button class="button" id="showCompare" ${selectedCars.length<2?'disabled':''}>${t('Compare')} ${icon('arrow')}</button>${compareWa?`<a class="button quiet compare-dock-wa" data-wa-compare href="${esc(compareWa)}" target="_blank" rel="noopener">${whatsappMark()}<span>${tr('Ask Danny','问 Danny','Tanya Danny')}</span></a>`:''}</div>`;
+ bar.querySelectorAll('[data-compare-remove]').forEach(btn=>btn.onclick=()=>{
+  const id=btn.dataset.compareRemove;
+  compare=compare.filter(x=>x!==id);
+  renderCards();comparisonBar();
+ });
  $('#clearCompare').onclick=()=>{compare=[];renderCards();comparisonBar();};
  $('#showCompare').onclick=()=>{
   const cars=compare.map(id=>d.vehicles.find(v=>v.id===id)).filter(Boolean);
@@ -248,17 +343,18 @@ function comparisonBar(){
   const kms=cars.map(v=>v.mileageKm).filter(n=>n!=null&&n>=0),minKm=kms.length>1?Math.min(...kms):null;
   const badge=text=>`<span class="compare-win">${esc(t(text))}</span>`;
   const rows=[
-   ['Cash price',v=>`${esc(money(v.priceRm))}${minPrice!=null&&v.priceRm===minPrice?' '+badge('Lowest'):''}`],
-   ['Monthly estimate',v=>esc(estimate(v,d.finance)==null?'—':money(estimate(v,d.finance))+'/mo')],
-   ['Year',v=>`${esc(v.year||t('Not provided'))}${maxYear!=null&&Number(v.year)===maxYear?' '+badge('Newest'):''}`],
-   ['Mileage',v=>`${esc(v.mileageKm==null?t('Not provided'):Number(v.mileageKm).toLocaleString()+' km')}${minKm!=null&&v.mileageKm===minKm?' '+badge('Lowest km'):''}`],
-   ['Auction / interior grade',v=>esc((v.conditionExample?t('Example')+' ':'')+[conditionValues(v).auctionGrade,conditionValues(v).interiorGrade].filter(Boolean).join('/')||t('Not provided'))],
-   ['Engine',v=>esc((v.engineCc?v.engineCc+' cc':v.engine)||t('Not provided'))],
-   ['Transmission',v=>esc(t(v.transmission)||t('Not provided'))],
-   ['Colour',v=>esc(v.exteriorColor||t('Not provided'))],
-   ['Features',v=>esc(v.features.join(', ')||t('Not provided'))]
+   ['Cash price',v=>`${esc(money(v.priceRm))}${minPrice!=null&&v.priceRm===minPrice?' '+badge('Lowest'):''}`,v=>String(v.priceRm??'')],
+   ['Monthly estimate',v=>esc(estimate(v,d.finance)==null?'—':money(estimate(v,d.finance))+'/mo'),v=>String(estimate(v,d.finance)??'')],
+   ['Year',v=>`${esc(v.year||t('Not provided'))}${maxYear!=null&&Number(v.year)===maxYear?' '+badge('Newest'):''}`,v=>String(v.year??'')],
+   ['Mileage',v=>`${esc(v.mileageKm==null?t('Not provided'):Number(v.mileageKm).toLocaleString()+' km')}${minKm!=null&&v.mileageKm===minKm?' '+badge('Lowest km'):''}`,v=>String(v.mileageKm??'')],
+   ['Auction / interior grade',v=>esc((v.conditionExample?t('Example')+' ':'')+[conditionValues(v).auctionGrade,conditionValues(v).interiorGrade].filter(Boolean).join('/')||t('Not provided')),v=>[conditionValues(v).auctionGrade,conditionValues(v).interiorGrade].join('/')],
+   ['Engine',v=>esc((v.engineCc?v.engineCc+' cc':v.engine)||t('Not provided')),v=>String((v.engineCc?v.engineCc+' cc':v.engine)||'')],
+   ['Transmission',v=>esc(t(v.transmission)||t('Not provided')),v=>String(v.transmission||'')],
+   ['Colour',v=>esc(v.exteriorColor||t('Not provided')),v=>String(v.exteriorColor||'')],
+   ['Features',v=>esc(v.features.join(', ')||t('Not provided')),v=>v.features.join(', ')]
   ];
-  $('#compareTable').innerHTML=`<div class="compare-table-wrap"><table class="compare-table"><caption class="compare-caption">${tr('Swipe sideways to compare every selected car.','左右滑动查看所选车辆的对比。','Leret ke sisi untuk membandingkan semua kereta.')}</caption><thead><tr><th></th>${cars.map(v=>`<td><img data-source="${esc(v.coverImageUrl)}" alt="${esc(v.make+' '+v.model)}" loading="lazy" decoding="async"><strong>${esc(v.year||'')+' '+esc(v.make+' '+v.model)}</strong><br><div class="stock-identifiers"><code>Stock #${esc(v.stockId)}</code>${v.chassisNumber?`<code class="chassis-number" title="${esc(v.chassisNumber)}">${esc(v.chassisNumber)}</code>`:''}</div><div class="compare-head-actions"><a class="button small" href="${details(v)}" data-detail-id="${esc(v.id)}">${t('Details')}</a><a class="button quiet small" data-wa-vehicle="${esc(v.id)}" href="${esc(enquiry(v))}" target="_blank" rel="noopener">${whatsappMark()}<span>${t('Chat')}</span></a></div></td>`).join('')}</tr></thead><tbody>${rows.map(([name,renderCell])=>`<tr><th scope="row">${t(name)}</th>${cars.map(v=>`<td>${renderCell(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const modalWa=compareWhatsAppHref(cars);
+  $('#compareTable').innerHTML=`<div class="compare-table-wrap"><table class="compare-table"><caption class="compare-caption">${tr('Swipe sideways to compare every selected car.','左右滑动查看所选车辆的对比。','Leret ke sisi untuk membandingkan semua kereta.')}</caption><thead><tr><th></th>${cars.map(v=>`<td><img data-source="${esc(v.coverImageUrl)}" alt="${esc(v.make+' '+v.model)}" loading="lazy" decoding="async"><strong>${esc(v.year||'')+' '+esc(v.make+' '+v.model)}</strong><br><div class="stock-identifiers"><code>Stock #${esc(v.stockId)}</code>${v.chassisNumber?`<code class="chassis-number" title="${esc(v.chassisNumber)}">${esc(v.chassisNumber)}</code>`:''}</div><div class="compare-head-actions"><a class="button small" href="${details(v)}" data-detail-id="${esc(v.id)}">${t('Details')}</a><a class="button quiet small" data-wa-vehicle="${esc(v.id)}" href="${esc(enquiry(v))}" target="_blank" rel="noopener">${whatsappMark()}<span>${t('Chat')}</span></a></div></td>`).join('')}</tr></thead><tbody>${rows.map(([name,renderCell,rawVal])=>{const vals=cars.map(rawVal);const hasDiff=new Set(vals).size>1;return `<tr class="${hasDiff?'is-diff':''}"><th scope="row">${t(name)}</th>${cars.map(v=>`<td>${renderCell(v)}</td>`).join('')}</tr>`;}).join('')}</tbody></table></div>${modalWa?`<div class="compare-modal-footer"><a class="button whatsapp-action" data-wa-compare href="${esc(modalWa)}" target="_blank" rel="noopener">${whatsappMark()}<span>${tr('Ask Danny to compare these cars on WhatsApp','在 WhatsApp 让 Danny 帮你对比这几辆车','Minta Danny bandingkan kereta ini di WhatsApp')}</span>${icon('arrow')}</a></div>`:''}`;
   hydrateImages();styleWhatsAppActions();modal('#compareModal');
  };
 }
@@ -336,10 +432,53 @@ function renderDeliveries(){
  if(rail&&previous&&next)deliveryCarousel=startDeliveryCarousel(rail,{previous,next,pause,labels:{pause:tr('Pause slideshow','暂停轮播','Jeda tayangan'),play:tr('Play slideshow','播放轮播','Mainkan tayangan')}});
 }
 
+function renderFlagshipStage(){
+ const stageHost=$('[data-flagship-stage]');
+ if(stageHost){
+  const featuredAvail=d.vehicles.find(v=>v.status==='available'&&(v.isFeatured||v.featured)&&v.coverImageUrl);
+  const firstAvail=d.vehicles.find(v=>v.status==='available'&&v.coverImageUrl);
+  const car=featuredAvail||firstAvail||d.vehicles.find(v=>v.coverImageUrl)||d.vehicles[0];
+  if(car){
+   const cover=pickBestCoverPhoto(car.gallery||[])?.url||car.coverImageUrl||'';
+   const src=cover?displayPhoto(cover,'detail',base):'';
+   const meta=cover?photoMeta(cover,base):null;
+   const w=meta?.detailWidth||meta?.width||1600;
+   const h=meta?.detailHeight||meta?.height||1000;
+   const monthly=car.status!=='sold'?estimate(car,d.finance):null;
+   const cond=car.conditionType==='Recond'?'JAPAN RECOND':String(car.conditionType||'JAPAN RECOND').toUpperCase();
+   const facts=[car.year,car.mileageKm!=null?Number(car.mileageKm).toLocaleString('en-MY')+' km':null,car.variant||null].filter(Boolean).join(' · ');
+   stageHost.innerHTML=`<a class="flagship-stage-link" href="${details(car)}" data-detail-id="${esc(car.id)}" aria-label="${esc([car.year,car.make,car.model].filter(Boolean).join(' '))}">
+    <div class="flagship-stage-media">
+     ${src?`<img src="${esc(src)}" data-source="${esc(cover)}" class="is-loaded" width="${w}" height="${h}" style="aspect-ratio:${w} / ${h};filter:none" alt="${esc([car.year,car.make,car.model].filter(Boolean).join(' '))}" fetchpriority="high" loading="eager" decoding="sync">`:`<div class="photo-placeholder">${icon('photo')}</div>`}
+     <div class="flagship-stage-top">
+      <span class="flagship-eyebrow-pill">${esc(car.year?`${car.year} · ${cond}`:cond)}</span>
+      <span class="photo-status ${esc(car.status||'available')}" data-status="${esc(car.status||'available')}">${esc(t(car.status==='sold'?'SOLD':car.status==='reserved'?'BOOKED':'AVAILABLE'))}</span>
+     </div>
+    </div>
+    <div class="flagship-spec-bar">
+     <div class="flagship-spec-title">
+      <strong>${esc(car.make+' '+car.model)}</strong>
+      ${facts?`<span>${esc(facts)}</span>`:''}
+     </div>
+     <div class="flagship-spec-price">
+      <strong>${car.status==='sold'?t('SOLD'):money(car.priceRm)}</strong>
+      ${monthly!=null?`<small>≈ ${esc(money(monthly))}/mo</small>`:''}
+     </div>
+     <span class="flagship-inspect-cta">${tr('Inspect','查看详情','Lihat')} →</span>
+    </div>
+   </a>`;
+  }
+ }
+ document.querySelectorAll('[data-open-spotlight] .flagship-search-text').forEach(el=>{
+  el.textContent=tr('Search model, stock #, or budget…','搜索车型、编号或预算（如 300k）…','Cari model, nombor stok atau bajet…');
+ });
+}
+
 function renderHome(){
  const tr=translator(lang);
  if($('#findYourCar'))$('#findYourCar').onclick=()=>openCarFinder($('#carFinder'),{vehicles:d.vehicles,lang,details,wa,hydrate:()=>{hydrateImages();styleWhatsAppActions();}});
  syncHeroStockBadge();
+ renderFlagshipStage();
  const heroWhatsApp=$('#heroWhatsApp');if(heroWhatsApp)heroWhatsApp.href=wa('Hi Danny, I would like to ask about your current Japanese reconditioned cars.');
  controls();renderCards();comparisonBar();
  $('#stockProvenance').textContent=d.vehicles.some(v=>v.sample)?({en:'Some listings and cover images are examples. Confirm current stock, specifications and price with Danny. Monthly figures use the calculator’s example settings.',zh:'部分车辆与封面图片为示例。实际库存、配置和价格请向 Danny 确认。月供使用计算器的示例设置。',ms:'Sesetengah senarai dan foto ialah contoh. Sahkan stok, spesifikasi dan harga dengan Danny. Anggaran bulanan menggunakan tetapan contoh kalkulator.'}[lang]):({en:'Monthly figures use example calculator settings. Confirm vehicle details and pricing with Danny.',zh:'月供使用示例设置，车辆资料和价格请向 Danny 确认。',ms:'Anggaran bulanan menggunakan tetapan contoh. Sahkan butiran dan harga dengan Danny.'}[lang]);
@@ -561,12 +700,21 @@ async function renderDetail(targetNode=$('#vehicleContent'),vehicleOverride=null
  const condEyebrow=v.conditionType==='Recond'?'JAPAN RECOND':String(v.conditionType||'JAPAN RECOND').toUpperCase();
  const statusText=t(v.status==='available'?'Available':v.status==='reserved'?'Booked':v.status==='sold'?'Sold':label(v.status));
  const shareLabel=tr('Share car','分享车辆','Kongsi kereta');
- const shareBtnMarkup=`<button type="button" class="share-car-btn" id="shareCarButton" aria-label="${esc(shareLabel)}">${icon('share')}<span>${esc(shareLabel)}</span></button>`;
+ const familyLabel=tr('Share to Family','转发给家人','Kongsi ke Keluarga');
+ const shareBtnMarkup=`<button type="button" class="share-car-btn" id="shareCarButton" aria-label="${esc(shareLabel)}">${icon('share')}<span>${esc(shareLabel)}</span></button><button type="button" class="share-car-btn share-family-btn" id="shareFamilyButton" aria-label="${esc(familyLabel)}">${icon('wa')}<span>${esc(familyLabel)}</span></button>`;
+ const unavailable=['sold','reserved'].includes(v.status);
+ const quickChips=[
+  [unavailable?tr('Similar stock available?','还有同款现车吗？','Ada stok serupa?'):tr('Still available?','这辆还在吗？','Masih ada?'),unavailable?`Please share similar available stock to ${title} (Stock #${v.stockId}).`:`Is ${title} (Stock #${v.stockId}) still available for viewing?`],
+  [tr('Send auction sheet','看原厂拍卖单','Minta laporan lelong'),`Please send the original Japanese auction sheet for ${title} (Stock #${v.stockId}).`],
+  [tr('Calculate 9-yr loan','算 9 年月供','Kira ansuran 9 thn'),`Please calculate a 9-year bank loan quote for ${title} (Stock #${v.stockId}${v.priceRm!=null?', '+money(v.priceRm):''}).`],
+  [tr('Book viewing today','预约今天看车','Tempah lihat hari ini'),`I would like to book a showroom viewing today for ${title} (Stock #${v.stockId}).`]
+ ];
  const priceRowMarkup=v.status==='sold'
   ? `<div class="purchase-price-row is-sold-row"><div class="purchase-price-head"><p class="stock-price is-sold">${t('SOLD')}</p><div class="purchase-stock-actions">${shareBtnMarkup}</div></div><a class="sold-similar-banner" data-wa-vehicle="${esc(v.id)}" href="${esc(enquiry(v))}" target="_blank" rel="noopener"><span aria-hidden="true">✅</span><span>${tr('Sold — looking for something similar? Ask me.','已售 — 想找同款或类似车型？直接问 Danny。','Terjual — mencari kereta serupa? Tanya Danny.')}</span></a></div>`
   : `<div class="purchase-price-row"><div class="purchase-price-main"><p class="stock-price">${money(v.priceRm)}</p>${monthly!=null?`<p class="detail-monthly-est">≈ ${money(monthly)}${tr('/month est.','/月供估算','/bln anggaran')}</p>`:''}</div><div class="purchase-stock-actions">${shareBtnMarkup}</div></div>`;
  const specificationGroups=fullSpecificationRows(v);
  const modalCloseBtn=inModal?`<button type="button" class="vehicle-modal-close" data-modal-close aria-label="${tr('Close vehicle details','关闭车辆详情','Tutup butiran kereta')}"><span class="modal-close-esc">ESC</span><span aria-hidden="true">×</span></button>`:'';
+ const stickySub=v.status!=='sold'&&monthly!=null?`≈ RM${Number(monthly).toLocaleString('en-MY')}/mo${v.stockId&&v.stockId.length<=8?' · #'+v.stockId:''}`:`#${v.stockId}`;
  targetNode.innerHTML=`
  <div class="detail-topline"><a class="detail-back-btn" href="${url('#inventory')}" id="detailBackBtn"><span class="back-arrow" aria-hidden="true">←</span><span>${tr('Back to Stock','返回展厅车库','Kembali ke Showroom')}</span></a><a class="mobile-detail-wordmark" href="${url()}" aria-label="Danny Recon Select"><span class="brand-logo full-brand" aria-hidden="true"><img class="brand-logo-img brand-wordmark logo-dark" src="${url('assets/brand-wordmark-black.png')}" alt="" width="28" height="20" decoding="async"><img class="brand-logo-img brand-wordmark logo-light" src="${url('assets/brand-wordmark-white.png')}" alt="" width="28" height="20" decoding="async"></span><span class="brand-wordmark-text"><span>DANNY</span><small>RECON SELECT</small></span></a><div class="breadcrumbs"><a href="${url()}">${tr('Home','首页','Utama')}</a><span>/</span><a href="${url('#inventory')}">${t('Inventory')}</a><span>/</span><span>${esc(v.stockId)}</span></div>${modalCloseBtn}</div>
  <nav class="detail-section-nav" aria-label="${tr('Vehicle sections','车辆详情导航','Bahagian kereta')}">${sections.map(([target,name],i)=>`<a href="${anchor}#${target}" data-detail-section="${target}" ${i===0?'aria-current="location"':''}>${name}</a>`).join('')}</nav>
@@ -581,6 +729,7 @@ async function renderDetail(targetNode=$('#vehicleContent'),vehicleOverride=null
  <section class="purchase-summary" aria-labelledby="quickFactsTitle"><h2 class="detail-card-title" id="quickFactsTitle">${tr('At a glance','车辆概览','Sekilas pandang')}</h2><div class="purchase-facts">${[['calendar','Year',String(v.year||'—')],['mileage','Mileage',v.mileage],['gear','Transmission',t(v.transmission)],['grid','Body',t(v.body)]].map(([ico,name,value])=>`<div>${icon(ico)}<span><small>${t(name)}</small><strong>${esc(value||t('Not provided'))}</strong></span></div>`).join('')}</div></section>
  <section class="vehicle-contact" id="vehicleContact" aria-labelledby="vehicleContactTitle"><div class="contact-card-heading"><h2 class="detail-card-title" id="vehicleContactTitle">${tr('Talk to Danny','联系 Danny','Hubungi Danny')}</h2>${whatsappMark()}</div><p class="contact-card-copy">${tr('Ask a question or arrange to see this car.','询问车辆详情，或安排到店看车。','Tanya tentang kereta ini atau atur lawatan.')}</p>
  <a class="button vehicle-primary-enquiry" data-wa-vehicle="${esc(v.id)}" href="${esc(enquiry(v))}" target="_blank" rel="noopener">${whatsappMark()}<span>${['sold','reserved'].includes(v.status)?t('Enquire about similar stock'):t('Enquire')}</span>${icon('arrow')}</a>
+ <div class="detail-quick-chips" aria-label="${tr('Quick questions','快捷提问','Soalan pantas')}">${quickChips.map(([chipLabel,prompt])=>`<a class="detail-quick-chip" data-wa-vehicle="${esc(v.id)}" href="${esc(ask(prompt))}" target="_blank" rel="noopener">${esc(chipLabel)}</a>`).join('')}</div>
  <div class="danny-trust-strip" aria-label="${tr('Danny Recon Select assurance','Danny 个人购车保障','Jaminan Danny Recon Select')}"><div class="danny-trust-item"><span class="danny-trust-dot" aria-hidden="true"></span><span><strong>${tr('Direct with Danny','Danny 本人接洽','Terus dengan Danny')}</strong><span>${tr('Shah Alam showroom','Shah Alam 展厅','Showroom Shah Alam')}</span></span></div><div class="danny-trust-item"><span class="danny-trust-dot" aria-hidden="true"></span><span><strong>${tr('Original Auction Sheet','原厂拍卖报告','Laporan Lelong Asal')}</strong><span>${tr('Inspection welcome','独立验车','Semakan bebas')}</span></span></div><div class="danny-trust-item"><span class="danny-trust-dot" aria-hidden="true"></span><a class="danny-trust-link" href="${url('services/')}"><strong>${tr('XPEL / 3M Tint Ready','XPEL / 3M 隔热膜','Tinted XPEL / 3M')}</strong><span>${tr('Tint packages ↗','查看配套 ↗','Lihat pakej ↗')}</span></a></div></div>
  <div class="context-enquiries" aria-label="${tr('Ask about this car','询问这辆车','Tanya tentang kereta ini')}"><a data-wa-vehicle="${esc(v.id)}" href="${esc(ask('Please explain the vehicle condition and inspection report.'))}" target="_blank" rel="noopener">${icon('check')}${tr('Ask about condition','询问车况','Tanya keadaan')}</a><a data-wa-vehicle="${esc(v.id)}" href="${esc(ask('What warranty options are available for this car?'))}" target="_blank" rel="noopener">${icon('gear')}${tr('Ask about warranty','询问保修','Tanya waranti')}</a></div><a class="finance-documents-link" id="financeDocumentsLink" href="${esc(anchor)}#financingDocuments">${tr('Planning to finance? View documents to prepare','准备申请贷款？查看所需文件','Merancang pembiayaan? Lihat dokumen yang perlu disediakan')} ↓</a>
  <div class="vehicle-showroom"><span>${icon('pin')}<span><small>${tr('Showroom','看车地点','Showroom')}</small><strong>${esc(showroomAddress)}</strong></span></span><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(showroomAddress)}" target="_blank" rel="noopener">${tr('Directions','导航','Arah')} ↗</a></div>
@@ -590,7 +739,7 @@ async function renderDetail(targetNode=$('#vehicleContent'),vehicleOverride=null
  </div>
  <div id="presenterSlot"></div>
  <section class="detail-info other-stock" id="otherStockSection"><p class="eyebrow">${tr('OTHER CARS IN STOCK','其他在售现车','KERETA LAIN DALAM STOK')}</p><h2>${t('Explore other cars')}</h2><div class="other-stock-grid">${otherCars.map(x=>{const xTitle=[x.year,x.make,x.model,x.variant].filter(Boolean).join(' '),xSrc=staticImgSrc(x.coverImageUrl);return `<a class="other-car-card" href="${details(x)}" data-detail-id="${esc(x.id)}"><div class="other-car-photo">${x.coverImageUrl?`<img ${xSrc?`src="${esc(xSrc)}" `:''}data-source="${esc(x.coverImageUrl)}" class="is-loaded" alt="${esc(xTitle)}" loading="lazy" decoding="async" width="480" height="300">`:`<div class="photo-placeholder">${icon('photo')}</div>`}</div><div class="other-car-body"><h3>${esc(xTitle)}</h3><p class="other-car-price">${x.status==='sold'?t('SOLD'):money(x.priceRm)}</p></div></a>`;}).join('')}</div></section>
- <div class="mobile-detail-sticky" id="mobileDetailSticky" role="region" aria-label="${tr('Quick vehicle enquiry','快捷询价栏','Bar pertanyaan pantas')}"><div class="mobile-sticky-meta"><div class="mobile-sticky-price">${v.status==='sold'?t('SOLD'):money(v.priceRm)}</div><div class="mobile-sticky-sub">#${esc(v.stockId)}${v.status!=='sold'&&monthly!=null?' · ≈ '+esc(money(monthly))+'/mo':''}</div></div><a class="button mobile-sticky-enquire" data-wa-vehicle="${esc(v.id)}" href="${esc(enquiry(v))}" target="_blank" rel="noopener">${whatsappMark()}<span>WhatsApp</span></a></div>`;
+ <div class="mobile-detail-sticky" id="mobileDetailSticky" role="region" aria-label="${tr('Quick vehicle enquiry','快捷询价栏','Bar pertanyaan pantas')}">${v.coverImageUrl?`<img class="mobile-sticky-thumb" src="${esc(staticImgSrc(v.coverImageUrl))}" alt="" width="34" height="26" decoding="async" aria-hidden="true">`:''}<div class="mobile-sticky-meta"><div class="mobile-sticky-price">${v.status==='sold'?t('SOLD'):money(v.priceRm)}</div><div class="mobile-sticky-sub">${esc(stickySub)}</div></div><a class="button mobile-sticky-enquire" data-wa-vehicle="${esc(v.id)}" href="${esc(enquiry(v))}" target="_blank" rel="noopener">${whatsappMark()}<span>WhatsApp</span></a></div>`;
  const mobileBar=targetNode.querySelector('#mobileDetailSticky');
  if(inModal&&mobileBar){const dialog=targetNode.closest('dialog');dialog?.querySelector(':scope > #mobileDetailSticky')?.remove();dialog?.append(mobileBar);}
  bindGallery(photos,title,lang,base,openPhoto);
@@ -631,6 +780,28 @@ async function renderDetail(targetNode=$('#vehicleContent'),vehicleOverride=null
   const btn=$('#shareCarButton'),copiedText=tr('Link copied!','链接已复制！','Pautan disalin!');
   if(btn){btn.classList.add('is-copied');btn.innerHTML=`${icon('check')}<span>${esc(copiedText)}</span>`;setTimeout(()=>{if(btn.isConnected){btn.classList.remove('is-copied');btn.innerHTML=`${icon('share')}<span>${esc(shareLabel)}</span>`;}},2200);}
   toast(copiedText);
+ };
+ if($('#shareFamilyButton'))$('#shareFamilyButton').onclick=async()=>{
+  const shareUrl=location.origin+canonicalDetailsUrl(v);
+  const factParts=[v.year,v.mileageKm!=null?Number(v.mileageKm).toLocaleString('en-MY')+' km':null,v.exteriorColor||null].filter(Boolean);
+  const priceLine=v.status==='sold'?t('SOLD'):`${money(v.priceRm)}${monthly!=null?` (≈ ${money(monthly)}/mo est.)`:''}`;
+  const summaryLines=[
+   `${title} (Stock #${v.stockId})`,
+   priceLine,
+   factParts.length?factParts.join(' · '):null,
+   `Danny Recon Select · ${showroomAddress}`,
+   shareUrl
+  ].filter(Boolean).join('\n');
+  if(navigator.share){
+   try{await navigator.share({title:`${title} · Danny Recon Select`,text:summaryLines,url:shareUrl});return;}
+   catch(err){if(err?.name==='AbortError')return;}
+  }
+  const waShareHref=`https://wa.me/?text=${encodeURIComponent(summaryLines)}`;
+  const win=window.open(waShareHref,'_blank','noopener');
+  if(!win){
+   try{await navigator.clipboard.writeText(summaryLines);}catch{}
+  }
+  toast(tr('Summary ready to share!','车辆摘要已准备好转发！','Ringkasan sedia dikongsi!'));
  };
  if($('#viewingForm'))$('#viewingForm').onsubmit=event=>{event.preventDefault();const f=Object.fromEntries(new FormData(event.target));void recordConversionEvent('whatsapp_lead',{vehicleId:v.id});trackMetaPixelEvent('Lead',{content_ids:[v.stockId||v.id],content_name:title,value:Number(v.priceRm)||0,currency:'MYR'});location.href=wa(`Hi Danny, I would like a showroom viewing.\nCar: ${title} · Stock #${v.stockId}\nName: ${f.name}\nPhone: ${f.phone}\nPreferred date: ${f.date}\n${f.note||''}\n${location.origin+canonicalDetailsUrl(v)}`);};
  if(videoId){
@@ -700,6 +871,8 @@ function whatsappMark(){return `<img class="wa-brand" src="${url('assets/icons/w
 function styleWhatsAppActions(){
  document.querySelectorAll('a.button[href*="wa.me/"],a.nav-contact,#paymentEnquiry').forEach(a=>{
   a.classList.add('whatsapp-action');
+  const firstSvg=a.querySelector(':scope > svg.icon');
+  if(firstSvg&&firstSvg===a.firstElementChild)firstSvg.remove();
   if(!a.querySelector('.wa-brand'))a.insertAdjacentHTML('afterbegin',whatsappMark());
  });
 }
@@ -766,7 +939,19 @@ if(new URLSearchParams(location.search).get('local-preview')==='1'){
 
 d.vehicles=d.vehicles.filter(v=>['available','reserved','sold'].includes(v.status)&&(v.status!=='sold'||d.homepage.showSoldVehicles));
 // Preserve the preview across detail and calculator links without affecting ordinary visitors.
-const render=()=>{d.profile.location=showroomLocation(d.profile);applyTheme();document.body.dataset.homeLayout=d.homepage.layout||'showroom';const defaultCar=d.vehicles.find(v=>v.status==='available'&&v.priceRm!=null)||d.vehicles[0];document.querySelectorAll('[data-payment-link]').forEach(a=>a.href=(document.body.classList.contains('exhibition-home')||document.body.classList.contains('exhibition-services'))?(defaultCar?details(defaultCar)+'#vehicleCalculator':url('#inventory')):location.pathname+location.search+'#vehicleCalculator');renderShell(lang);syncFooter();if(document.body.classList.contains('exhibition-home'))renderHome();else if(document.body.classList.contains('exhibition-services')){renderServiceCare($('#service-care'),d.vehicles,lang,wa,d.tintPackages);observeScrollReveal();}else if(document.body.classList.contains('exhibition-tools'))renderBuyingTools($('#buyingTools'),d,lang);else renderDetail();translate();syncHeaderWhatsApp();syncMobileWaFab();styleWhatsAppActions();if(new URLSearchParams(location.search).get('local-preview')==='1')document.querySelectorAll('a[href]').forEach(a=>{const parsed=new URL(a.href,location.origin);if(parsed.origin===location.origin&&(parsed.pathname===base||parsed.pathname===base.replace(/\/$/,'')||parsed.pathname.includes('/vehicle/')||parsed.pathname.endsWith('/calculator/')||parsed.pathname.endsWith('/services/')||parsed.pathname.endsWith('/tools/'))){parsed.searchParams.set('local-preview','1');a.href=parsed.href;}});};
+function ensureSpotlight(){
+ const onSelect=document.body.classList.contains('exhibition-home')
+  ?(car=>{lastDetailTrigger=document.activeElement;void openVehicleDetailModal(car.id,{pushHistory:true});})
+  :null;
+ initSpotlightSearch({
+  getVehicles:()=>d.vehicles,
+  lang:()=>lang,
+  detailsUrl:v=>details(v),
+  waUrl:(_car,msg)=>wa(msg),
+  onSelectVehicle:onSelect,
+ });
+}
+const render=()=>{d.profile.location=showroomLocation(d.profile);applyTheme();document.body.dataset.homeLayout=d.homepage.layout||'showroom';const defaultCar=d.vehicles.find(v=>v.status==='available'&&v.priceRm!=null)||d.vehicles[0];document.querySelectorAll('[data-payment-link]').forEach(a=>a.href=(document.body.classList.contains('exhibition-home')||document.body.classList.contains('exhibition-services'))?(defaultCar?details(defaultCar)+'#vehicleCalculator':url('#inventory')):location.pathname+location.search+'#vehicleCalculator');renderShell(lang);syncFooter();if(document.body.classList.contains('exhibition-home'))renderHome();else if(document.body.classList.contains('exhibition-services')){renderServiceCare($('#service-care'),d.vehicles,lang,wa,d.tintPackages);observeScrollReveal();}else if(document.body.classList.contains('exhibition-tools'))renderBuyingTools($('#buyingTools'),d,lang);else renderDetail();translate();syncHeaderWhatsApp();syncMobileWaFab();styleWhatsAppActions();ensureSpotlight();if(new URLSearchParams(location.search).get('local-preview')==='1')document.querySelectorAll('a[href]').forEach(a=>{const parsed=new URL(a.href,location.origin);if(parsed.origin===location.origin&&(parsed.pathname===base||parsed.pathname===base.replace(/\/$/,'')||parsed.pathname.includes('/vehicle/')||parsed.pathname.endsWith('/calculator/')||parsed.pathname.endsWith('/services/')||parsed.pathname.endsWith('/tools/'))){parsed.searchParams.set('local-preview','1');a.href=parsed.href;}});};
 document.querySelectorAll('a[href^="#"]').forEach(a=>a.href=location.pathname+location.search+a.getAttribute('href'));
 $('#languageSelect').onchange=e=>{lang=e.target.value;try{localStorage.setItem('danny-language',lang);localStorage.setItem('danny-site-language',lang);}catch{}render();};initSmartHeader();render();
 
@@ -783,7 +968,7 @@ publishedContentPromise.then(snapshot=>{
   if(!typing){
    d=next;
    if(document.body.classList.contains('exhibition-home')){
-    syncHeroStockBadge();syncHeaderWhatsApp();syncMobileWaFab();renderCards();renderDeliveries();hydrateImages();
+    syncHeroStockBadge();renderFlagshipStage();syncHeaderWhatsApp();syncMobileWaFab();renderCards();comparisonBar();renderDeliveries();hydrateImages();ensureSpotlight();
     if(prevActiveId){
      const updatedCar=findVehicleInStore(prevActiveId);
      const modalHost=$('#vehicleModalContent');
@@ -802,7 +987,8 @@ initMetaPixel(d.profile?.facebookPixelId);
 document.addEventListener('click',event=>{
  const waLink=event.target instanceof Element?event.target.closest('a[href*="wa.me/"]'):null;
  if(!waLink)return;
- const carId=waLink.dataset.waVehicle||activeModalVehicleId||activeDetailVehicleId||new URLSearchParams(location.search).get('vehicle')||new URLSearchParams(location.search).get('car')||'';
+ const compareId=waLink.hasAttribute('data-wa-compare')?(compare[0]||''):'';
+ const carId=waLink.dataset.waVehicle||compareId||activeModalVehicleId||activeDetailVehicleId||new URLSearchParams(location.search).get('vehicle')||new URLSearchParams(location.search).get('car')||'';
  const car=findVehicleInStore(carId);
  void recordConversionEvent('whatsapp_lead',{vehicleId:car?.id||carId});
  trackMetaPixelEvent('Lead',{content_ids:car?[car.stockId||car.id]:[],content_type:'vehicle',value:Number(car?.priceRm)||0,currency:'MYR'});

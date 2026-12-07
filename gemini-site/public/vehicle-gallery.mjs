@@ -1,5 +1,6 @@
 import {applyPhotoFraming,photoFrameStyle} from './photo-framing.mjs';
-import {displayPhoto} from './photo-sources.mjs';
+import {displayPhoto,photoMeta} from './photo-sources.mjs';
+import {buildEditorialAlbumPlan,classifyPhotoAspect} from './photo-layout.mjs';
 import {photoUrl} from './browser-stock.mjs';
 import {escapeHtml as esc,translator} from './vehicle-tools.mjs';
 
@@ -38,26 +39,109 @@ export function createGalleryPhotoCache(resolveSource,makeImage=()=>new Image(),
  };
 }
 function staticSrc(url,base=(typeof window!=='undefined'&&window.SITE_BASE)||'/',size='detail'){return displayPhoto(url,size,base);}
-export function galleryMarkup(photos,title,lang){
+
+function resolvePhotoDimensions(photo,base,size='detail'){
+ const meta=photo?.url?photoMeta(photo.url,base):null;
+ const width=Number(photo?.width??photo?.naturalWidth??(size==='card'?meta?.cardWidth:meta?.detailWidth)??meta?.width)||1600;
+ const height=Number(photo?.height??photo?.naturalHeight??(size==='card'?meta?.cardHeight:meta?.detailHeight)??meta?.height)||1000;
+ return {width,height,aspect:classifyPhotoAspect(width,height)};
+}
+
+function stageFrameStyle(photo={},aspect='landscape'){
+ const hasExplicitCrop=photo.cropX!=null||photo.cropY!=null||(Number(photo.cropZoom)>100)||photo.framing==='crop';
+ if(aspect==='portrait'&&photo.framing!=='crop'&&!hasExplicitCrop){
+  return 'object-fit:contain;object-position:50% 50%;transform-origin:50% 50%;transform:scale(1);filter:none';
+ }
+ return `${photoFrameStyle(photo)};filter:none`;
+}
+
+function categoryLabel(category,tr){
+ const labels={exterior:tr('Exterior','外观','Luaran'),interior:tr('Interior','内饰','Dalaman'),engine:tr('Engine','引擎','Enjin'),details:tr('Details','细节','Butiran')};
+ return labels[photoCategory(category)];
+}
+
+export function galleryBentoMarkup(photos,title,lang,base=(typeof window!=='undefined'&&window.SITE_BASE)||'/'){
+ const tr=translator(lang);
+ const plan=buildEditorialAlbumPlan(photos);
+ if(!plan.slots.length)return '';
+ return plan.slots.map(slot=>{
+  const cardSrc=staticSrc(slot.photo.url,base,'card');
+  const catLabel=categoryLabel(slot.photo.category,tr);
+  return `<button type="button" class="gallery-bento-item" data-bento-index="${slot.index}" data-role="${esc(slot.role)}" data-span="${esc(slot.span)}" data-aspect="${esc(slot.aspect)}" style="aspect-ratio:${esc(slot.frameAspect)}" aria-label="${esc(title)} · ${esc(catLabel)} (${slot.index+1})"><img ${cardSrc?`src="${esc(cardSrc)}"`:''} data-source="${esc(slot.photo.url)}" width="${slot.width}" height="${slot.height}" data-aspect="${esc(slot.aspect)}" style="object-fit:${esc(slot.objectFit)};object-position:${esc(slot.objectPosition)};filter:none" alt="${esc(slot.photo.category||title)}" loading="lazy" decoding="async"><span class="gallery-bento-meta"><span class="gallery-bento-cat">${esc(catLabel)}</span><span class="gallery-bento-num">${slot.index+1}/${plan.count}</span></span></button>`;
+ }).join('');
+}
+
+export function galleryMarkup(photos,title,lang,base=(typeof window!=='undefined'&&window.SITE_BASE)||'/'){
  const tr=translator(lang),labels={all:tr('All photos','全部照片','Semua foto'),exterior:tr('Exterior','外观','Luaran'),interior:tr('Interior','内饰','Dalaman'),engine:tr('Engine','引擎','Enjin'),details:tr('Details','细节','Butiran')};
  if(!photos.length)return `<section class="vehicle-gallery" id="vehicleGallery"><div class="gallery-empty">${tr('Photos will be added soon.','照片待上传。','Foto akan ditambah.')}</div></section>`;
  const groups=[...new Set(photos.map(m=>photoCategory(m.category)))];
- const firstUrl=staticSrc(photos[0]?.url);
- return `<section class="vehicle-gallery" id="vehicleGallery" data-photo-count="${photos.length}" aria-label="${tr('Photo gallery','车辆图库','Galeri foto')}" tabindex="0"><div class="gallery-stage"><button class="detail-main-photo" id="mainPhoto" aria-label="${tr('Enlarge photo','放大照片','Besarkan foto')}" ${photos.length?'':'disabled'}><img id="activePhoto" style="${photoFrameStyle(photos[0])}" ${firstUrl?`src="${esc(firstUrl)}"`:''} alt="${esc(title)}" fetchpriority="high" decoding="async"></button><button type="button" class="gallery-arrow gallery-prev" id="galleryPrevious" aria-label="${tr('Previous photo','上一张照片','Foto sebelumnya')}" ${photos.length<2?'disabled hidden':''}><svg class="gallery-arrow-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="gallery-arrow gallery-next" id="galleryNext" aria-label="${tr('Next photo','下一张照片','Foto seterusnya')}" ${photos.length<2?'disabled hidden':''}><svg class="gallery-arrow-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><span class="gallery-enlarge" aria-hidden="true">↗ ${tr('tap to enlarge','点击放大','ketik untuk besarkan')}</span><span class="gallery-stage-counter" id="galleryStageCount" aria-hidden="true">1 / ${photos.length}</span></div><div class="gallery-caption"><span id="galleryCaption"></span><span id="galleryCount" role="status" aria-live="polite" aria-atomic="true"></span></div>${groups.length>1?`<div class="gallery-categories" aria-label="${tr('Photo categories','照片分类','Kategori foto')}">${['all',...groups].map(group=>`<button type="button" data-photo-category-filter="${group}" aria-pressed="${group==='all'}">${labels[group]} <span>${group==='all'?photos.length:photos.filter(m=>photoCategory(m.category)===group).length}</span></button>`).join('')}</div>`:''}<div class="detail-thumbs" id="galleryThumbnails" ${photos.length<2?'hidden':''}></div></section>`;
+ const firstPhoto=photos[0]||{};
+ const firstUrl=staticSrc(firstPhoto.url,base);
+ const firstDims=resolvePhotoDimensions(firstPhoto,base,'detail');
+ const plan=buildEditorialAlbumPlan(photos);
+ const viewToggle=photos.length>1?`<div class="gallery-view-toggle" id="galleryViewToggle" role="group" aria-label="${tr('Gallery view','图库视图','Paparan galeri')}"><button type="button" class="gallery-view-btn is-active" data-gallery-view="stage" aria-pressed="true">${tr('Stage','大图浏览','Paparan Utama')}</button><button type="button" class="gallery-view-btn" data-gallery-view="bento" aria-pressed="false">${tr('Editorial Sheet','杂志拼图','Lembaran Editorial')}</button></div>`:'';
+ return `<section class="vehicle-gallery" id="vehicleGallery" data-photo-count="${photos.length}" data-gallery-view="stage" data-aspect="${esc(firstDims.aspect)}" aria-label="${tr('Photo gallery','车辆图库','Galeri foto')}" tabindex="0"><div class="gallery-stage" data-aspect="${esc(firstDims.aspect)}"><button class="detail-main-photo" id="mainPhoto" aria-label="${tr('Enlarge photo','放大照片','Besarkan foto')}" ${photos.length?'':'disabled'}><img id="activePhoto" width="${firstDims.width}" height="${firstDims.height}" data-aspect="${esc(firstDims.aspect)}" style="aspect-ratio:${firstDims.width} / ${firstDims.height};${stageFrameStyle(firstPhoto,firstDims.aspect)}" ${firstUrl?`src="${esc(firstUrl)}"`:''} alt="${esc(title)}" fetchpriority="high" decoding="async"></button><button type="button" class="gallery-arrow gallery-prev" id="galleryPrevious" aria-label="${tr('Previous photo','上一张照片','Foto sebelumnya')}" ${photos.length<2?'disabled hidden':''}><svg class="gallery-arrow-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="gallery-arrow gallery-next" id="galleryNext" aria-label="${tr('Next photo','下一张照片','Foto seterusnya')}" ${photos.length<2?'disabled hidden':''}><svg class="gallery-arrow-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><span class="gallery-enlarge" aria-hidden="true">↗ ${tr('tap to enlarge','点击放大','ketik untuk besarkan')}</span><span class="gallery-stage-counter" id="galleryStageCount" aria-hidden="true">1 / ${photos.length}</span></div><div class="gallery-bento" id="galleryBento" data-layout="${esc(plan.layout)}" data-count="${plan.count}" hidden>${photos.length>1?galleryBentoMarkup(photos,title,lang,base):''}</div><div class="gallery-caption"><span id="galleryCaption"></span><span class="gallery-caption-right">${viewToggle}<span id="galleryCount" role="status" aria-live="polite" aria-atomic="true"></span></span></div>${groups.length>1?`<div class="gallery-categories" aria-label="${tr('Photo categories','照片分类','Kategori foto')}">${['all',...groups].map(group=>`<button type="button" data-photo-category-filter="${group}" aria-pressed="${group==='all'}">${labels[group]} <span>${group==='all'?photos.length:photos.filter(m=>photoCategory(m.category)===group).length}</span></button>`).join('')}</div>`:''}<div class="detail-thumbs" id="galleryThumbnails" ${photos.length<2?'hidden':''}></div></section>`;
 }
 
 export function bindGallery(photos,title,lang,base,openPhoto){
  const stage=document.getElementById('vehicleGallery');if(!stage||!photos.length)return;
  const tr=translator(lang),dialog=document.getElementById('photoModal');
- let filtered=photos.map((_,i)=>i),position=0,displayedPosition=0,request=0,touch=null,swiped=false;
+ let filtered=photos.map((_,i)=>i),position=0,displayedPosition=0,request=0,touch=null,swiped=false,viewMode='stage';
  const cache=createGalleryPhotoCache(path=>photoUrl(path,base));
  const current=()=>photos[filtered[position]];
+ const stageBox=stage.querySelector('.gallery-stage');
+ const bentoBox=document.getElementById('galleryBento');
+
+ function resolveLazyImages(container){
+  container?.querySelectorAll('img[data-source]').forEach(async img=>{
+   if(img.getAttribute('src'))return;
+   try{img.src=await photoUrl(staticSrc(img.dataset.source,base,'card'),base);}
+   catch{img.alt=tr('Photo unavailable','照片暂不可用','Foto tidak tersedia');}
+  });
+ }
+
+ function setViewMode(mode){
+  viewMode=mode==='bento'&&filtered.length>1?'bento':'stage';
+  stage.dataset.galleryView=viewMode;
+  const isBento=viewMode==='bento';
+  if(stageBox)stageBox.hidden=isBento;
+  if(bentoBox)bentoBox.hidden=!isBento;
+  if(isBento)resolveLazyImages(bentoBox);
+  const strip=document.getElementById('galleryThumbnails');
+  if(strip)strip.hidden=isBento||filtered.length<2;
+  stage.querySelectorAll('[data-gallery-view]').forEach(btn=>{
+   const active=btn.dataset.galleryView===viewMode;
+   btn.setAttribute('aria-pressed',String(active));
+   btn.classList.toggle('is-active',active);
+  });
+ }
+
+ function renderBento(){
+  if(!bentoBox)return;
+  const filteredPhotos=filtered.map(index=>photos[index]);
+  const plan=buildEditorialAlbumPlan(filteredPhotos);
+  bentoBox.dataset.layout=plan.layout;
+  bentoBox.dataset.count=String(plan.count);
+  bentoBox.innerHTML=filteredPhotos.length>1?galleryBentoMarkup(filteredPhotos,title,lang,base):'';
+  bentoBox.querySelectorAll('[data-bento-index]').forEach(btn=>{
+   btn.onclick=()=>{
+    const idx=Number(btn.dataset.bentoIndex);
+    setViewMode('stage');
+    select(idx);
+   };
+  });
+  if(viewMode==='bento')resolveLazyImages(bentoBox);
+ }
+
  function thumbs(){
   const strip=document.getElementById('galleryThumbnails');
-  strip.hidden=filtered.length<2;
-  strip.innerHTML=filtered.map((index,i)=>{const s=staticSrc(photos[index].url,base,'card');return `<button type="button" data-photo="${i}" aria-label="${tr('Photo','照片','Foto')} ${i+1}" aria-pressed="${i===position}"><img ${s?`src="${esc(s)}"`:''} data-source="${esc(photos[index].url)}" alt="${esc(photos[index].category||title)}" loading="lazy" decoding="async"></button>`;}).join('');
+  strip.hidden=viewMode==='bento'||filtered.length<2;
+  strip.innerHTML=filtered.map((index,i)=>{
+   const p=photos[index],s=staticSrc(p.url,base,'card'),dims=resolvePhotoDimensions(p,base,'card');
+   return `<button type="button" data-photo="${i}" data-aspect="${esc(dims.aspect)}" aria-label="${tr('Photo','照片','Foto')} ${i+1}" aria-pressed="${i===position}"><img ${s?`src="${esc(s)}"`:''} data-source="${esc(p.url)}" width="${dims.width}" height="${dims.height}" data-aspect="${esc(dims.aspect)}" style="filter:none" alt="${esc(p.category||title)}" loading="lazy" decoding="async"></button>`;
+  }).join('');
   stage.querySelectorAll('[data-photo]').forEach(button=>button.onclick=()=>{if(strip.dataset.dragMoved==='true')return;select(Number(button.dataset.photo));});
-  stage.querySelectorAll('img[data-source]').forEach(async img=>{if(img.getAttribute('src'))return;try{img.src=await photoUrl(staticSrc(img.dataset.source,base,'card'),base);}catch{img.alt=tr('Photo unavailable','照片暂不可用','Foto tidak tersedia');}});
+  resolveLazyImages(strip);
  }
  const thumbStrip=document.getElementById('galleryThumbnails');
  if(thumbStrip&&!thumbStrip.dataset.dragBound){
@@ -114,6 +198,14 @@ export function bindGallery(photos,title,lang,base,openPhoto){
   ['galleryPrevious','galleryNext'].forEach(id=>{const el=document.getElementById(id);el.disabled=filtered.length<2;el.hidden=filtered.length<2;});
   if(!photo)return;
   const img=document.getElementById('activePhoto'),detail=staticSrc(photo.url,base),preview=staticSrc(photo.url,base,'card');
+  const dims=resolvePhotoDimensions(photo,base,'detail');
+  stage.dataset.aspect=dims.aspect;
+  if(stageBox)stageBox.dataset.aspect=dims.aspect;
+  img.dataset.aspect=dims.aspect;
+  img.setAttribute('width',String(dims.width));
+  img.setAttribute('height',String(dims.height));
+  img.style.aspectRatio=`${dims.width} / ${dims.height}`;
+  img.style.filter='none';
   stage.dataset.photoLoading='true';stage.setAttribute('aria-busy','true');
   document.getElementById('galleryCount').textContent=tr('Loading photo','正在加载照片','Memuatkan foto')+` ${selectedPosition+1} / ${filtered.length}`;
   let detailShown=false,previewShown=false;
@@ -121,12 +213,27 @@ export function bindGallery(photos,title,lang,base,openPhoto){
    if(token!==request||!stage.isConnected||(!full&&detailShown))return;
    if(full)detailShown=true;previewShown=true;displayedPosition=selectedPosition;
    img.src=source;img.alt=title+' · '+(photo.category||tr('Photo','照片','Foto'));
-   applyPhotoFraming(img,photo);
+   const actualAspect=img.naturalWidth&&img.naturalHeight?classifyPhotoAspect(img.naturalWidth,img.naturalHeight):dims.aspect;
+   stage.dataset.aspect=actualAspect;
+   if(stageBox)stageBox.dataset.aspect=actualAspect;
+   img.dataset.aspect=actualAspect;
+   if(img.naturalWidth&&img.naturalHeight){
+    img.setAttribute('width',String(img.naturalWidth));
+    img.setAttribute('height',String(img.naturalHeight));
+    img.style.aspectRatio=`${img.naturalWidth} / ${img.naturalHeight}`;
+   }
+   const hasExplicitCrop=photo.cropX!=null||photo.cropY!=null||(Number(photo.cropZoom)>100)||photo.framing==='crop';
+   if(actualAspect==='portrait'&&photo.framing!=='crop'&&!hasExplicitCrop){
+    applyPhotoFraming(img,{...photo,framing:'full'});
+   }else{
+    applyPhotoFraming(img,photo);
+   }
+   img.style.filter='none';
    stage.dataset.photoLoading='false';stage.setAttribute('aria-busy','false');
    const count=`${selectedPosition+1} / ${filtered.length}`;
    document.getElementById('galleryCount').textContent=count;
    document.getElementById('galleryStageCount').textContent=count;
-   document.getElementById('galleryCaption').textContent={exterior:tr('Exterior','外观','Luaran'),interior:tr('Interior','内饰','Dalaman'),engine:tr('Engine','引擎','Enjin'),details:tr('Details','细节','Butiran')}[photoCategory(photo.category)];
+   document.getElementById('galleryCaption').textContent=categoryLabel(photo.category,tr);
    modalState(source);
   };
   const thumbnail=stage.querySelector(`[data-photo="${selectedPosition}"] img`);
@@ -148,8 +255,13 @@ export function bindGallery(photos,title,lang,base,openPhoto){
  }
  const move=step=>select(position+step);
  document.getElementById('galleryPrevious').onclick=()=>move(-1);document.getElementById('galleryNext').onclick=()=>move(1);
+ stage.querySelectorAll('[data-gallery-view]').forEach(btn=>btn.onclick=()=>setViewMode(btn.dataset.galleryView));
  stage.querySelectorAll('[data-photo-category-filter]').forEach(button=>button.onclick=()=>{
-  const category=button.dataset.photoCategoryFilter;filtered=photos.map((_,i)=>i).filter(i=>category==='all'||photoCategory(photos[i].category)===category);position=0;thumbs();select(0);
+  const category=button.dataset.photoCategoryFilter;filtered=photos.map((_,i)=>i).filter(i=>category==='all'||photoCategory(photos[i].category)===category);position=0;
+  const viewToggleEl=document.getElementById('galleryViewToggle');
+  if(viewToggleEl)viewToggleEl.hidden=filtered.length<2;
+  if(filtered.length<2&&viewMode==='bento')setViewMode('stage');
+  renderBento();thumbs();select(0);
   stage.querySelectorAll('[data-photo-category-filter]').forEach(node=>node.setAttribute('aria-pressed',String(node===button)));
  });
  document.getElementById('mainPhoto').onclick=()=>{if(swiped){swiped=false;return;}if(stage.dataset.photoLoading==='true')return;const photo=current();if(!photo)return;openPhoto(document.getElementById('activePhoto').src,title,{previous:()=>move(-1),next:()=>move(1),count:`${displayedPosition+1} / ${filtered.length}`,disabled:filtered.length<2});};
@@ -158,11 +270,11 @@ export function bindGallery(photos,title,lang,base,openPhoto){
  dialog.onclose=()=>{touch=null;swiped=false;};
  for(const target of [stage.querySelector('.gallery-stage'),dialog.querySelector('.lightbox-stage')]){
   if(!target)continue;
-  target.addEventListener('touchstart',event=>{if(! event.touches?.length)return;touch={x:event.touches[0].clientX,y:event.touches[0].clientY};swiped=false;},{passive:true});
+  target.addEventListener('touchstart',event=>{if(!event.touches?.length)return;touch={x:event.touches[0].clientX,y:event.touches[0].clientY};swiped=false;},{passive:true});
   target.addEventListener('touchend',event=>{if(!touch||!event.changedTouches?.length)return;const dx=event.changedTouches[0].clientX-touch.x,dy=event.changedTouches[0].clientY-touch.y;touch=null;if(Math.abs(dx)>32&&Math.abs(dx)>Math.abs(dy)*1.15){swiped=true;move(dx<0?1:-1);}},{passive:true});
   target.onpointerdown=event=>{if(event.pointerType==='touch'&&(!dialog.open||dialog.dataset.gallery==='true')){touch={x:event.clientX,y:event.clientY};swiped=false;}};
   target.onpointerup=event=>{if(!touch)return;const dx=event.clientX-touch.x,dy=event.clientY-touch.y;touch=null;if(Math.abs(dx)>32&&Math.abs(dx)>Math.abs(dy)*1.15){swiped=true;move(dx<0?1:-1);}};
   target.onpointercancel=()=>{touch=null;swiped=false;};
  }
- thumbs();select(0);
+ renderBento();thumbs();select(0);
 }
