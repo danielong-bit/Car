@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync, readFileSync} from 'node:fs';
+import {existsSync, readdirSync, readFileSync} from 'node:fs';
+import {transform} from 'esbuild';
+import {JSDOM} from 'jsdom';
 import {paymentEstimate} from '../../public/vehicle-tools.mjs';
 import {publicContent} from '../../content-contracts.mjs';
 import {buildFacebookCatalogFeed} from '../../public/facebook-catalog.mjs';
@@ -193,6 +195,10 @@ test('invariant: templates, apple-craft.css, and static builds enforce single-CS
 
   const appleCss = readFileSync(new URL('../../public/apple-craft.css', import.meta.url), 'utf8');
   assert.match(appleCss, /min-height:\s*44px/);
+  assert.match(appleCss, /html body #inventory #viewToggle button/);
+  assert.match(appleCss, /html:not\(\[data-theme=dark\]\) body #inventory #viewToggle button\[aria-pressed=true\]/);
+  assert.match(appleCss, /#vehicleDetailModal \.vehicle-reading-column[\s\S]*?position:\s*sticky/);
+  assert.match(appleCss, /html\[data-theme=dark\] body \.mountain-hero \.actions \.showroom-browse[\s\S]*?#f4f5f7/i);
   assert.match(appleCss, /prefers-reduced-motion:\s*reduce/);
   assert.match(appleCss, /content-visibility:\s*auto/);
 
@@ -209,4 +215,75 @@ test('invariant: templates, apple-craft.css, and static builds enforce single-CS
     assert.doesNotMatch(builtCfIdx, /danielong-bit\.github\.io/, 'Cloudflare build must never emit GitHub Pages canonical URLs');
     assert.match(builtCfIdx, /https:\/\/danny\.stocklist\.workers\.dev\//);
   }
+});
+
+test('invariant: all public CSS files compile with zero esbuild warnings and balanced braces', async () => {
+  const publicDir = new URL('../../public/', import.meta.url);
+  const cssFiles = readdirSync(publicDir).filter(name => name.endsWith('.css'));
+  assert.ok(cssFiles.length >= 10);
+  for (const name of cssFiles) {
+    const raw = readFileSync(new URL(`../../public/${name}`, import.meta.url), 'utf8');
+    const openCount = (raw.match(/\{/g) || []).length;
+    const closeCount = (raw.match(/\}/g) || []).length;
+    assert.equal(openCount, closeCount, `${name} must have balanced braces (${openCount} vs ${closeCount})`);
+    const {warnings} = await transform(raw, {loader: 'css', minify: true});
+    assert.equal(warnings.length, 0, `${name} must compile with zero warnings: ${JSON.stringify(warnings)}`);
+  }
+});
+
+test('invariant: bundled CSS keeps desktop logo, contact-map, footer, and apple-craft at top-level cascade', t => {
+  const brandCss = readFileSync(new URL('../../public/brand-system.css', import.meta.url), 'utf8');
+  const productCss = readFileSync(new URL('../../public/product-system.css', import.meta.url), 'utf8');
+  const mapCss = readFileSync(new URL('../../public/contact-map.css', import.meta.url), 'utf8');
+  const appleCss = readFileSync(new URL('../../public/apple-craft.css', import.meta.url), 'utf8');
+
+  // Verify brace balance at the end of product-system.css so downstream CSS is never swallowed in @media
+  let depth = 0;
+  for (const ch of productCss) {
+    if (ch === '{') depth++;
+    else if (ch === '}') depth--;
+    assert.ok(depth >= 0, 'product-system.css brace depth must never go negative');
+  }
+  assert.equal(depth, 0, 'product-system.css must end at brace depth 0');
+
+  if (existsSync(new URL('../../dist-pages/index.html', import.meta.url))) {
+    const html = readFileSync(new URL('../../dist-pages/index.html', import.meta.url), 'utf8');
+    const match = html.match(/href="\/Car-Recond-Japan\/(bundle-[a-f0-9]+\.css)"/);
+    assert.ok(match, 'dist-pages/index.html must reference bundle-*.css');
+    const bundle = readFileSync(new URL(`../../dist-pages/${match[1]}`, import.meta.url), 'utf8');
+    // Every minified stylesheet line in the bundle must start and end at brace depth 0
+    for (const [lineIdx, line] of bundle.split('\n').entries()) {
+      let d = 0;
+      for (const ch of line) {
+        if (ch === '{') d++;
+        else if (ch === '}') d--;
+        assert.ok(d >= 0, `bundle line ${lineIdx + 1} brace depth went negative`);
+      }
+      assert.equal(d, 0, `bundle line ${lineIdx + 1} must end at brace depth 0`);
+    }
+    // Check that each critical desktop rule appears outside any @media block (brace depth 0)
+    for (const marker of ['html body .brand-logo.full-brand{', '.contact-map-card{', '.minimal-footer{', '--apple-ease:']) {
+      const idx = bundle.indexOf(marker);
+      assert.ok(idx !== -1, `bundle must contain ${marker}`);
+      let d = 0;
+      for (let i = 0; i < idx; i++) {
+        if (bundle[i] === '{') d++;
+        else if (bundle[i] === '}') d--;
+      }
+      assert.ok(d <= (marker.startsWith('--') ? 1 : 0), `${marker} must not be trapped inside @media (depth=${d})`);
+    }
+  }
+
+  // Verify JSDOM desktop computed style for top-left brand wordmark visibility
+  const dom = new JSDOM(
+    `<!doctype html><html data-theme="light"><head><style>${productCss}\n${mapCss}\n${brandCss}\n${appleCss}</style></head><body><header id="top"><a class="wordmark"><span class="brand-logo full-brand"><img class="brand-logo-img brand-wordmark logo-dark" src="/d.png"><img class="brand-logo-img brand-symbol logo-dark" src="/sd.png"><img class="brand-logo-img brand-wordmark logo-light" src="/l.png"><img class="brand-logo-img brand-symbol logo-light" src="/sl.png"></span><span>DANNY</span></a></header></body></html>`,
+    {pretendToBeVisual: true},
+  );
+  t.after(() => dom.window.close());
+  Object.defineProperty(dom.window, 'innerWidth', {value: 1280});
+  const doc = dom.window.document;
+  assert.equal(dom.window.getComputedStyle(doc.querySelector('.brand-wordmark.logo-dark')).display, 'block');
+  assert.equal(dom.window.getComputedStyle(doc.querySelector('.brand-wordmark.logo-light')).display, 'none');
+  assert.equal(dom.window.getComputedStyle(doc.querySelector('.brand-symbol.logo-dark')).display, 'none');
+  assert.equal(dom.window.getComputedStyle(doc.querySelector('.brand-symbol.logo-light')).display, 'none');
 });

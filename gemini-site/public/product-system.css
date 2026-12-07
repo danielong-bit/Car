@@ -1638,6 +1638,7 @@ html body section#contactFaq .faq-list p{
  html body section#contactFaq.contact-faq h2#faqTitle{
   max-width:none;
  }
+}
 html body #siteFooter .footer-actions-group{
  display:flex;
  align-items:center;

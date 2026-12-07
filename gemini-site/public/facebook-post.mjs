@@ -59,8 +59,8 @@ export function buildFacebookAdUrl(vehicle,origin=DEFAULT_ORIGIN,campaign='fb_fe
 }
 
 function buildLocalizedPost(vehicle,profile,origin,options,lang,tone){
- const v=vehicle||{},phone=clean(profile.phone||'60125686528').replace(/\D/g,''),name=[v.make||v.brand,v.model,v.variant].map(clean).filter(Boolean).join(' ');
- const year=v.manufactureYear??v.year,km=v.mileageKm,price=v.priceRm??v.price;
+ const v=vehicle||{},phone=clean(profile.phone||'60125686528').replace(/\D/g,'')||'60125686528',name=[v.make||v.brand,v.model,v.variant].map(clean).filter(Boolean).join(' ');
+ const yearRaw=v.manufactureYear??v.year,year=yearRaw!=null&&clean(yearRaw)!==''&&Number(yearRaw)>0?clean(yearRaw):'',km=v.mileageKm,price=v.priceRm??v.price;
  const hasNumericPrice=price!=null&&price!==''&&Number.isFinite(Number(price))&&Number(price)>0;
  const monthly=options.includeMonthly&&hasNumericPrice&&v.status!=='sold'?estimate({priceRm:Number(price)},options.finance||{}):null;
  const promo=clean(options.promoHeadline||'');
@@ -68,7 +68,9 @@ function buildLocalizedPost(vehicle,profile,origin,options,lang,tone){
  const performance=specs.core.filter(([key,value])=>['Engine','Transmission','Drive','Fuel'].includes(key)&&usable(value));
  const extras=[...specs.additional.map(([key,value])=>`${clean(key)}: ${clean(value)}`),...specs.features].filter(usable);
  const grade=[v.auctionGrade,v.interiorGrade].filter(Boolean).join('/');
- const kmText=km!=null&&Number.isFinite(Number(km))?Number(km).toLocaleString('en-MY')+' km':null;
+ const kmText=km!=null&&clean(km)!==''&&Number.isFinite(Number(km))&&Number(km)>0?Number(km).toLocaleString('en-MY')+' km':null;
+ const colorText=usable(v.exteriorColor||v.color)?clean(v.exteriorColor||v.color):null;
+ const locationText=usable(v.location||profile.location)?clean(v.location||profile.location):'';
  const priceText=hasNumericPrice?'RM'+Number(price).toLocaleString('en-MY'):null;
  const link=(v.id&&(['available','reserved','sold'].includes(v.status)||options.includeDraftLink))
   ?buildFacebookAdUrl(v,origin,options.campaign,{includeUtm:Boolean(options.campaign||options.includeUtm)})
@@ -76,25 +78,27 @@ function buildLocalizedPost(vehicle,profile,origin,options,lang,tone){
  const hashtag=value=>clean(value).toLowerCase().replace(/[^a-z0-9]/g,'');
  const tags=[hashtag(v.make||v.brand),hashtag((v.make||v.brand||'')+' '+(v.model||'')),'recondcarmalaysia','KeretaRecondSelangor','DannyReconSelect'];
  const tagLine=[...new Set(tags.filter(Boolean))].map(value=>'#'+value).join(' ');
+ const joinLines=list=>list.filter(line=>line!==null&&line!==undefined&&line!==false).join('\n');
 
  if(lang==='zh'){
   const zhStatus={sold:'已售 SOLD',reserved:'已预订 BOOKED'}[v.status]||'现车在售 FOR SALE';
   if(tone==='editorial'){
-   const facts=[year?`${year}年`:null,v.exteriorColor||v.color,kmText].filter(Boolean).join(' · ');
-   const lines=[`${promo?promo+' — ':''}${name}`,facts||null,priceText?`${priceText}${monthly?` · 月供约 RM${monthly.toLocaleString('en-MY')}/月`:''}`:null,grade?`拍卖评级 Grade ${grade}${v.conditionExample?' (示例)':' · 原装拍卖报告可供核对'}`:null,extras.length?extras.slice(0,4).map(clean).join(' · '):null,'',`Danny Ong 亲自甄选 · ${clean(v.location||profile.location||'Shah Alam')}`,phone?`WhatsApp Danny: https://wa.me/${phone}`:null,link?`实拍画廊与月供试算 → ${link}`:null,tagLine].filter(Boolean);
-   return lines.join('\n');
+   const editorialPrefix=v.status==='sold'?'已售 SOLD · ':v.status==='reserved'?'已预订 BOOKED · ':'';
+   const facts=[year?`${year}年`:null,colorText,kmText].filter(Boolean).join(' · ');
+   const authorLine=clean(profile.name||'Danny Ong')+' 亲自甄选'+(locationText?` · ${locationText}`:'');
+   return joinLines([`${promo?promo+' — ':''}${editorialPrefix}${name}`,facts||null,priceText?`${priceText}${monthly?` · 月供约 RM${monthly.toLocaleString('en-MY')}/月`:''}`:null,grade?`拍卖评级 Grade ${grade}${v.conditionExample?' (示例)':' · 原装拍卖报告可供核对'}`:null,extras.length?extras.slice(0,4).map(clean).join(' · '):null,'',authorLine,phone?`WhatsApp Danny: https://wa.me/${phone}`:null,link?`实拍画廊与月供试算 → ${link}`:null,tagLine]);
   }
   const hook=tone==='urgent'?'⚡ 热门现车刚到港 · 手快有手慢无':tone==='concierge'?'🎩 Danny 甄选日本/英国进口现车 · 一对一私人鉴赏':'';
   const lines=[`${promo?promo+' — ':''}🔥 ${zhStatus} | ${name.toUpperCase()}`];
   if(hook)lines.push(hook);
   if(phone)lines.push(`💬 WhatsApp 专线: https://wa.me/${phone}`);
-  const summary=[year?`${year}年`:null,v.exteriorColor||v.color,kmText,priceText,monthly?`月供约 RM${monthly.toLocaleString('en-MY')}/月`:null].filter(Boolean);
+  const summary=[year?`${year}年`:null,colorText,kmText,priceText,monthly?`月供约 RM${monthly.toLocaleString('en-MY')}/月`:null].filter(Boolean);
   if(summary.length)lines.push('🚘 '+summary.map(clean).join(' | '));
   if(grade)lines.push(`⭐ 原厂拍卖评级 Grade ${grade}${v.conditionExample?' (示例)':' · 附原装报告核对'}`);
   if(tone!=='marketplace'&&performance.length)lines.push('','✨ 动力与核心规格:',...performance.map(([key,value])=>`✅ ${key}: ${clean(value)}`));
   if(extras.length)lines.push('','✨ 精选配置亮点:',...extras.slice(0,tone==='marketplace'?6:12).map(value=>'✅ '+clean(value)));
   if(usable(v.warrantyInfo))lines.push('','🛡️ 保修保障:',clean(v.warrantyInfo));
-  if(usable(v.location||profile.location))lines.push('','📍 看车展厅: '+clean(v.location||profile.location));
+  if(locationText)lines.push('','📍 看车展厅: '+locationText);
   if(phone)lines.push(`📞 预约看车 ${clean(profile.name||'Danny')}: +${phone}`);
   if(link)lines.push('','👇 点击下方专属链接查看高清实拍图库、实时车价与银行月供计算器：',link);
   lines.push(tagLine);
@@ -104,21 +108,22 @@ function buildLocalizedPost(vehicle,profile,origin,options,lang,tone){
  if(lang==='ms'){
   const msStatus={sold:'TERJUAL | SOLD',reserved:'DITEMPAH | BOOKED'}[v.status]||'UNTUK DIJUAL | READY STOCK';
   if(tone==='editorial'){
-   const facts=[year,v.exteriorColor||v.color,kmText].filter(Boolean).join(' · ');
-   const lines=[`${promo?promo+' — ':''}${name}`,facts||null,priceText?`${priceText}${monthly?` · Anggaran RM${monthly.toLocaleString('en-MY')}/bln`:''}`:null,grade?`Gred Lelong ${grade}${v.conditionExample?' (contoh)':' · Laporan Asal Disediakan'}`:null,extras.length?extras.slice(0,4).map(clean).join(' · '):null,'',`Pilihan Danny Ong · ${clean(v.location||profile.location||'Shah Alam')}`,phone?`WhatsApp Danny: https://wa.me/${phone}`:null,link?`Galeri HD & kalkulator ansuran → ${link}`:null,tagLine].filter(Boolean);
-   return lines.join('\n');
+   const editorialPrefix=v.status==='sold'?'TERJUAL · ':v.status==='reserved'?'DITEMPAH · ':'';
+   const facts=[year,colorText,kmText].filter(Boolean).join(' · ');
+   const authorLine=`Pilihan ${clean(profile.name||'Danny Ong')}`+(locationText?` · ${locationText}`:'');
+   return joinLines([`${promo?promo+' — ':''}${editorialPrefix}${name}`,facts||null,priceText?`${priceText}${monthly?` · Anggaran RM${monthly.toLocaleString('en-MY')}/bln`:''}`:null,grade?`Gred Lelong ${grade}${v.conditionExample?' (contoh)':' · Laporan Asal Disediakan'}`:null,extras.length?extras.slice(0,4).map(clean).join(' · '):null,'',authorLine,phone?`WhatsApp Danny: https://wa.me/${phone}`:null,link?`Galeri HD & kalkulator ansuran → ${link}`:null,tagLine]);
   }
   const hook=tone==='urgent'?'⚡ Unit Terhangat Baru Tiba · Sedia Untuk Viewing!':tone==='concierge'?'🎩 Koleksi Terpilih Danny Recon Select · Pemeriksaan Laporan Lelong Asal':'';
   const lines=[`${promo?promo+' — ':''}🔥 ${msStatus} | ${name.toUpperCase()}`];
   if(hook)lines.push(hook);
   if(phone)lines.push(`💬 WhatsApp Terus: https://wa.me/${phone}`);
-  const summary=[year,v.exteriorColor||v.color,kmText,priceText,monthly?`Anggaran RM${monthly.toLocaleString('en-MY')}/bln`:null].filter(Boolean);
+  const summary=[year,colorText,kmText,priceText,monthly?`Anggaran RM${monthly.toLocaleString('en-MY')}/bln`:null].filter(Boolean);
   if(summary.length)lines.push('🚘 '+summary.map(clean).join(' | '));
   if(grade)lines.push(`⭐ Gred Lelong ${grade}${v.conditionExample?' (contoh)':' · Laporan Asal Disediakan'}`);
   if(tone!=='marketplace'&&performance.length)lines.push('','✨ Spesifikasi Utama:',...performance.map(([key,value])=>`✅ ${key}: ${clean(value)}`));
   if(extras.length)lines.push('','✨ Kelengkapan Pilihan:',...extras.slice(0,tone==='marketplace'?6:12).map(value=>'✅ '+clean(value)));
   if(usable(v.warrantyInfo))lines.push('','🛡️ Waranti:',clean(v.warrantyInfo));
-  if(usable(v.location||profile.location))lines.push('','📍 Lokasi Showroom: '+clean(v.location||profile.location));
+  if(locationText)lines.push('','📍 Lokasi Showroom: '+locationText);
   if(phone)lines.push(`📞 Hubungi ${clean(profile.name||'Danny')}: +${phone}`);
   if(link)lines.push('','👇 Tekan pautan di bawah untuk galeri penuh, status terkini & kiraan pinjaman bulanan:',link);
   lines.push(tagLine);
@@ -128,21 +133,22 @@ function buildLocalizedPost(vehicle,profile,origin,options,lang,tone){
  if(lang==='bi'){
   const biStatus={sold:'SOLD 已售',reserved:'BOOKED 已预订'}[v.status]||'FOR SALE 现车在售';
   if(tone==='editorial'){
-   const facts=[year,v.exteriorColor||v.color,kmText].filter(Boolean).join(' · ');
-   const lines=[`${promo?promo+' — ':''}${name}`,'Japan Recond · Selected by Danny Ong / Danny 甄选日本进口现车',facts||null,priceText?`${priceText}${monthly?` · Est. RM${monthly.toLocaleString('en-MY')}/mo`:''}`:null,grade?`Grade ${grade}${v.conditionExample?' (example)':' · Original Auction Sheet Available'}`:null,extras.length?extras.slice(0,4).map(clean).join(' · '):null,'',phone?`Direct WhatsApp: https://wa.me/${phone}`:null,link?`HD Gallery & Calculator / 实拍图库与月供 → ${link}`:null,tagLine].filter(Boolean);
-   return lines.join('\n');
+   const editorialPrefix=v.status==='sold'?'SOLD 已售 · ':v.status==='reserved'?'BOOKED 已预订 · ':'';
+   const facts=[year,colorText,kmText].filter(Boolean).join(' · ');
+   const authorLine=`Selected by ${clean(profile.name||'Danny Ong')} / Danny 亲自甄选`+(locationText?` · ${locationText}`:'');
+   return joinLines([`${promo?promo+' — ':''}${editorialPrefix}${name}`,facts||null,priceText?`${priceText}${monthly?` · Est. RM${monthly.toLocaleString('en-MY')}/mo`:''}`:null,grade?`Grade ${grade}${v.conditionExample?' (example)':' · Original Auction Sheet Available'}`:null,extras.length?extras.slice(0,4).map(clean).join(' · '):null,'',authorLine,phone?`Direct WhatsApp: https://wa.me/${phone}`:null,link?`HD Gallery & Calculator / 实拍图库与月供 → ${link}`:null,tagLine]);
   }
   const lines=[`${promo?promo+' — ':''}🔥 ${biStatus} | ${name.toUpperCase()}`];
   lines.push('🇯🇵 Curated Unregistered Recond · 日本原装甄选进口现车');
   if(phone)lines.push(`💬 Direct WhatsApp: https://wa.me/${phone}`);
-  const summary=[year,v.exteriorColor||v.color,kmText,priceText,monthly?`Est. RM${monthly.toLocaleString('en-MY')}/mo`:null].filter(Boolean);
+  const summary=[year,colorText,kmText,priceText,monthly?`Est. RM${monthly.toLocaleString('en-MY')}/mo`:null].filter(Boolean);
   if(summary.length)lines.push('🚘 '+summary.map(clean).join(' | '));
-  if(grade)lines.push(`⭐ Verified Auction Grade ${grade} · 附原装拍卖报告`);
+  if(grade)lines.push(`⭐ ${v.conditionExample?`Example Grade ${grade} (示例)`:`${v.gradeVerified?'Verified ':''}Auction Grade ${grade} · 附原装拍卖报告`}`);
   if(extras.length||performance.length){
    const merged=[...performance.map(([k,val])=>`${clean(k)}: ${clean(val)}`),...extras].slice(0,8);
    lines.push('','✨ Highlights / 核心亮点:',...merged.map(item=>'✅ '+clean(item)));
   }
-  if(usable(v.location||profile.location))lines.push('','📍 Showroom / 展厅: '+clean(v.location||profile.location)+' (Shah Alam)');
+  if(locationText)lines.push('','📍 Showroom / 展厅: '+locationText);
   if(phone)lines.push(`📞 ${clean(profile.name||'Danny')}: +${phone}`);
   if(link)lines.push('','Tap below for HD gallery, live stock status & monthly loan calculator / 点击查看实拍与月供计算：',link);
   lines.push(tagLine);
@@ -152,21 +158,23 @@ function buildLocalizedPost(vehicle,profile,origin,options,lang,tone){
  // Default English ('en') — preserves exact test contract when tone === 'standard'
  const status={sold:'SOLD',reserved:'BOOKED'}[v.status]||'FOR SALE';
  if(tone==='editorial'){
-  const facts=[year,v.exteriorColor||v.color,kmText].filter(Boolean).join(' · ');
-  const lines=[`${promo?promo+' — ':''}${name}`,facts||null,priceText?`${priceText}${monthly?` · Est. RM${monthly.toLocaleString('en-MY')}/mo`:''}`:null,grade?`Grade ${grade}${v.conditionExample?' (example)':' · Original auction sheet ready for viewing'}`:null,extras.length?extras.slice(0,4).map(clean).join(' · '):null,'',`Personally selected by ${clean(profile.name||'Danny Ong')} · ${clean(v.location||profile.location||'Shah Alam')}`,phone?`WhatsApp Danny: https://wa.me/${phone}`:null,link?`Full gallery & monthly calculator → ${link}`:null,[...new Set([hashtag(v.make||v.brand),hashtag((v.make||v.brand||'')+' '+(v.model||'')),'recondcarmalaysia','DannyReconSelect'].filter(Boolean))].map(value=>'#'+value).join(' ')].filter(Boolean);
-  return lines.join('\n');
+  const editorialPrefix=v.status==='sold'?'SOLD · ':v.status==='reserved'?'BOOKED · ':'';
+  const facts=[year,colorText,kmText].filter(Boolean).join(' · ');
+  const authorLine=`Personally selected by ${clean(profile.name||'Danny Ong')}`+(locationText?` · ${locationText}`:'');
+  const editorialTags=[...new Set([hashtag(v.make||v.brand),hashtag((v.make||v.brand||'')+' '+(v.model||'')),'recondcarmalaysia','DannyReconSelect'].filter(Boolean))].map(value=>'#'+value).join(' ');
+  return joinLines([`${promo?promo+' — ':''}${editorialPrefix}${name}`,facts||null,priceText?`${priceText}${monthly?` · Est. RM${monthly.toLocaleString('en-MY')}/mo`:''}`:null,grade?`Grade ${grade}${v.conditionExample?' (example)':' · Original auction sheet ready for viewing'}`:null,extras.length?extras.slice(0,4).map(clean).join(' · '):null,'',authorLine,phone?`WhatsApp Danny: https://wa.me/${phone}`:null,link?`Full gallery & monthly calculator → ${link}`:null,editorialTags]);
  }
  const lines=[`${promo?promo+' — ':''}🔥 ${status} | ${name.toUpperCase()}`];
  if(tone==='concierge')lines.push('🎩 Private Showroom Viewing · Original Auction Sheet Verification');
  else if(tone==='urgent')lines.push('⚡ High-Demand Spec Just Landed · Arrange Immediate Inspection');
  if(phone)lines.push(`💬 https://wa.me/${phone}`);
- const summary=[year,v.exteriorColor||v.color,kmText,priceText,monthly?`Est. RM${monthly.toLocaleString('en-MY')}/mo`:null].filter(value=>value!==null&&value!==false&&clean(value));
+ const summary=[year,colorText,kmText,priceText,monthly?`Est. RM${monthly.toLocaleString('en-MY')}/mo`:null].filter(value=>value!==null&&value!==false&&clean(value));
  if(summary.length)lines.push('🚘 '+summary.map(clean).join(' | '));
  if(grade)lines.push(`⭐ Grade ${grade}${v.conditionExample?' (example)':''}`);
  if(tone!=='marketplace'&&performance.length)lines.push('','✨ Performance:',...performance.map(([key,value])=>`✅ ${key}: ${clean(value)}`));
  if(extras.length)lines.push('','✨ Features:',...extras.slice(0,tone==='marketplace'?6:14).map(value=>'✅ '+clean(value)));
  if(usable(v.warrantyInfo))lines.push('','🛡️ Warranty:',clean(v.warrantyInfo));
- if(usable(v.location||profile.location))lines.push('','📍 '+clean(v.location||profile.location));
+ if(locationText)lines.push('','📍 '+locationText);
  if(phone)lines.push(`📞 ${clean(profile.name||'Danny')}: +${phone}`);
  lines.push('','Tap link below for live pricing, full photo gallery & loan calculator:');
  if(link)lines.push(link);
@@ -223,7 +231,9 @@ export function buildFacebookAdCampaignData(vehicle,profile={},origin=DEFAULT_OR
  const priceStr=v.status==='sold'?'SOLD':hasPrice?`RM ${Number(price).toLocaleString('en-MY')}`:'Enquire for Price';
  const monthly=hasPrice&&v.status!=='sold'?estimate({priceRm:Number(price)},options.finance||{}):null;
  const carTitle=[v.manufactureYear??v.year,v.make||v.brand,v.model,v.variant].map(clean).filter(Boolean).join(' ');
- const phone=clean(profile.phone||'60125686528').replace(/\D/g,'');
+ const phone=clean(profile.phone||'60125686528').replace(/\D/g,'')||'60125686528';
+ const stockRef=clean(v.stockId);
+ const locationLabel=usable(v.location||profile.location)?clean(v.location||profile.location):'Shah Alam';
  const postText=generateFacebookPost(v,profile,origin,{...options,campaign,includeUtm:options.includeUtm!==false});
  const isLive=['available','reserved','sold'].includes(v.status);
  const ctaLabel=v.status==='sold'
@@ -233,6 +243,14 @@ export function buildFacebookAdCampaignData(vehicle,profile={},origin=DEFAULT_OR
    :campaign==='fb_marketplace'
     ?'Message Seller'
     :'Learn More';
+ const linkDescription=[
+  monthly?`Est. RM ${monthly.toLocaleString('en-MY')}/mo`:(v.status==='sold'?'Sold · Japan Recond':'Selected Japan Recond'),
+  stockRef?`Stock #${stockRef}`:'',
+  locationLabel,
+ ].filter(Boolean).join(' · ');
+ const waPrompt=v.status==='sold'
+  ?`Hi Danny, saw your Facebook post for ${carTitle}${stockRef?` (#${stockRef})`:''}. Please share similar available stock.`
+  :`Hi Danny, saw your Facebook post for ${carTitle}${stockRef?` (#${stockRef})`:''}. Is it still available?`;
  return {
   vehicleId:v.id||'',
   stockId:v.stockId||'',
@@ -241,11 +259,11 @@ export function buildFacebookAdCampaignData(vehicle,profile={},origin=DEFAULT_OR
   shareUrl:buildFacebookShareSharerUrl(adUrl,`${carTitle} · ${priceStr}`),
   postText,
   headline:`${carTitle} · ${priceStr}`,
-  linkDescription:monthly?`Est. RM ${monthly.toLocaleString('en-MY')}/mo · Stock #${clean(v.stockId)} · Shah Alam`:`Verified Recond · Stock #${clean(v.stockId)} · Shah Alam`,
+  linkDescription,
   primaryText:postText,
   ctaLabel,
   monthlyRm:monthly,
-  whatsappUrl:phone?`https://wa.me/${phone}?text=${encodeURIComponent(`Hi Danny, saw your Facebook post for ${carTitle} (#${v.stockId}). Is it still available?\n${adUrl}`)}`:'',
+  whatsappUrl:phone?`https://wa.me/${phone}?text=${encodeURIComponent(adUrl?`${waPrompt}\n${adUrl}`:waPrompt)}`:'',
   isLive,
   status:v.status||'draft',
  };
@@ -258,12 +276,12 @@ export function buildMetaAdsManagerPack(vehicle,profile={},origin=DEFAULT_ORIGIN
   `Headline: ${campaignData.headline}`,
   `Description: ${campaignData.linkDescription}`,
   `CTA Button: ${campaignData.ctaLabel}`,
-  `Destination URL: ${campaignData.adUrl}`,
-  campaignData.whatsappUrl?`Click-to-WhatsApp URL: ${campaignData.whatsappUrl}`:'',
+  campaignData.adUrl?`Destination URL: ${campaignData.adUrl}`:null,
+  campaignData.whatsappUrl?`Click-to-WhatsApp URL: ${campaignData.whatsappUrl}`:null,
   '',
   '--- Primary Text ---',
   campaignData.postText,
- ].filter(line=>line!=='');
+ ].filter(line=>line!==null&&line!==undefined);
  return {
   ...campaignData,
   formattedPack:packLines.join('\n'),
@@ -272,17 +290,19 @@ export function buildMetaAdsManagerPack(vehicle,profile={},origin=DEFAULT_ORIGIN
 
 export function renderFacebookAdPreviewMarkup(campaignData,vehicle,profile={},format='feed',base='/'){
  const v=vehicle||{};
- const rawCover=v.coverImageUrl||v.gallery?.find(m=>m?.visible!==false&&!m?.video)?.url||'/assets/audi-s5/main-car-16x9.jpg';
- const cover=rawCover.startsWith('/assets/')&&base!=='/'?base+rawCover.slice(1):rawCover;
+ const rawCover=v.coverImageUrl||v.gallery?.find(m=>m?.visible!==false&&!m?.video)?.url||'';
+ const cover=rawCover?(rawCover.startsWith('/assets/')&&base!=='/'?base+rawCover.slice(1):rawCover):'';
  const hostLabel=(()=>{try{return new URL(campaignData.adUrl||'https://danny.stocklist.workers.dev').hostname.toUpperCase();}catch{return 'DANNYRECOND.MY';}})();
  const firstLines=String(campaignData.postText||'').split('\n').filter(Boolean).slice(0,4).join('\n');
  const statusPill=v.status==='sold'?'SOLD':v.status==='reserved'?'BOOKED':'AVAILABLE';
  const grade=[v.auctionGrade,v.interiorGrade].filter(Boolean).join('/');
+ const locationLabel=usable(v.location||profile.location)?clean(v.location||profile.location):'Shah Alam Showroom';
+ const mediaImg=cover?`<img src="${esc(cover)}" alt="${esc(campaignData.headline)}" loading="lazy">`:'<div class="fb-mock-empty">No vehicle photo yet</div>';
 
  if(format==='reels'){
   return `<div class="fb-mock-card is-reels" aria-label="Facebook Reels 9:16 Ad Preview">
    <div class="fb-reels-stage">
-    <img src="${esc(cover)}" alt="${esc(campaignData.headline)}" loading="lazy">
+    ${mediaImg}
     <div class="fb-reels-top">
      <span class="fb-reels-pill">Reels · Sponsored</span>
      <span class="fb-reels-status is-${esc(v.status||'available')}">${esc(statusPill)}</span>
@@ -292,7 +312,7 @@ export function renderFacebookAdPreviewMarkup(campaignData,vehicle,profile={},fo
       <span class="fb-mock-avatar">DR</span>
       <div>
        <strong>Danny Recon Select</strong>
-       <small>Sponsored · Glenmarie Showroom</small>
+       <small>Sponsored · ${esc(locationLabel)}</small>
       </div>
      </div>
      <p class="fb-reels-caption">${esc(firstLines)}</p>
@@ -309,8 +329,8 @@ export function renderFacebookAdPreviewMarkup(campaignData,vehicle,profile={},fo
   const mp=buildMarketplaceListingFields(v,profile);
   return `<div class="fb-mock-card is-marketplace" aria-label="Facebook Marketplace Listing Preview">
    <div class="fb-mp-photo">
-    <img src="${esc(cover)}" alt="${esc(mp.title)}" loading="lazy">
-    <span class="fb-mp-badge">Marketplace · Shah Alam</span>
+    ${mediaImg}
+    <span class="fb-mp-badge">Marketplace · ${esc(locationLabel)}</span>
    </div>
    <div class="fb-mp-body">
     <p class="fb-mp-price">${esc(mp.priceFormatted)}</p>
@@ -338,7 +358,7 @@ export function renderFacebookAdPreviewMarkup(campaignData,vehicle,profile={},fo
   </div>
   <p class="fb-mock-copy">${esc(firstLines)}</p>
   <div class="fb-mock-media">
-   <img src="${esc(cover)}" alt="${esc(campaignData.headline)}" loading="lazy">
+   ${mediaImg}
    ${grade&&!v.conditionExample?`<span class="fb-mock-grade">Grade ${esc(grade)}</span>`:''}
   </div>
   <div class="fb-mock-cta-bar">

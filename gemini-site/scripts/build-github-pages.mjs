@@ -183,9 +183,15 @@ async function bundleStylesheets(html) {
       const filePath = path.join(outputDirectory, item.relPath);
       const css = await readFile(filePath, 'utf8').catch(() => null);
       if (css == null) return html;
-      chunks.push(normalizeBundleCssUrls(css, path.posix.dirname(item.relPath)));
+      const normalized = normalizeBundleCssUrls(css, path.posix.dirname(item.relPath));
+      const {code: minCss, warnings} = await transform(normalized, {loader: 'css', minify: true});
+      if (warnings.length) {
+        const detail = warnings.map(w => `${w.location?.line ?? '?'}:${w.text}`).join('; ');
+        throw new Error(`CSS syntax warning in ${item.relPath}: ${detail}`);
+      }
+      chunks.push(minCss);
     }
-    const {code} = await transform(chunks.join('\n'), {loader: 'css', minify: true});
+    const code = chunks.join('\n');
     const hash = createHash('sha1').update(code).digest('hex').slice(0, 10);
     const bundleFile = `bundle-${hash}.css`;
     await writeFile(path.join(outputDirectory, bundleFile), code);

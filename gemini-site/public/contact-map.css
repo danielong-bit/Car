@@ -968,7 +968,7 @@ html body .pill-reset.is-reset-flashing {
  }
 }
 
-html[data-theme=dark] @keyframes reset-btn-flash {
+@keyframes reset-btn-flash-dark {
  0% {
   transform: scale(0.92);
   background-color: var(--gold, #f6dfa4) !important;
@@ -985,6 +985,11 @@ html[data-theme=dark] @keyframes reset-btn-flash {
   transform: scale(1);
   box-shadow: 0 0 0 0 transparent !important;
  }
+}
+
+html[data-theme=dark] body #resetPublic.is-reset-flashing,
+html[data-theme=dark] body .pill-reset.is-reset-flashing {
+ animation-name: reset-btn-flash-dark !important;
 }
 
 /* 9. Visual Toast Notification Confirmation */

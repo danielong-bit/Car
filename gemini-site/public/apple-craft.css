@@ -1,22 +1,26 @@
-/* Apple Industrial Craft & Tactile Showroom Polish — Day & Night parity */
+/* Apple x Porsche Showroom Craft — preserves original header/logo, map, footer & colors */
 
 :root {
  --apple-ease: cubic-bezier(0.22, 1, 0.36, 1);
  --apple-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
- --apple-glass-bg: color-mix(in srgb, var(--surface) 78%, transparent);
+ --apple-obsidian: #111317;
+ --apple-obsidian-hover: #252932;
+ --apple-glass-bg: color-mix(in srgb, var(--surface) 84%, transparent);
  --apple-glass-border: color-mix(in srgb, var(--ink) 10%, transparent);
- --apple-card-shadow: 0 2px 10px rgba(17, 19, 23, 0.04), 0 14px 36px -12px rgba(17, 19, 23, 0.09);
- --apple-card-shadow-hover: 0 8px 20px rgba(17, 19, 23, 0.07), 0 24px 48px -12px rgba(17, 19, 23, 0.14);
+ --apple-glass-highlight: rgba(255, 255, 255, 0.78);
+ --apple-card-shadow: 0 1px 2px rgba(17, 19, 23, 0.04), 0 12px 32px -14px rgba(17, 19, 23, 0.08);
+ --apple-card-shadow-hover: 0 10px 24px rgba(17, 19, 23, 0.07), 0 28px 56px -14px rgba(17, 19, 23, 0.16);
 }
 
 html[data-theme=dark] {
- --apple-glass-bg: color-mix(in srgb, var(--surface) 74%, transparent);
- --apple-glass-border: rgba(255, 255, 255, 0.1);
- --apple-card-shadow: 0 2px 12px rgba(0, 0, 0, 0.28), 0 16px 38px -12px rgba(0, 0, 0, 0.45);
- --apple-card-shadow-hover: 0 10px 24px rgba(0, 0, 0, 0.36), 0 28px 54px -12px rgba(0, 0, 0, 0.56);
+ --apple-glass-bg: color-mix(in srgb, var(--surface) 78%, transparent);
+ --apple-glass-border: rgba(255, 255, 255, 0.11);
+ --apple-glass-highlight: rgba(255, 255, 255, 0.11);
+ --apple-card-shadow: 0 2px 14px rgba(0, 0, 0, 0.32), 0 18px 42px -14px rgba(0, 0, 0, 0.52);
+ --apple-card-shadow-hover: 0 14px 30px rgba(0, 0, 0, 0.44), 0 32px 64px -14px rgba(0, 0, 0, 0.66);
 }
 
-/* 1. Editorial typography & tabular numeric precision */
+/* 1. Typography & numeric precision */
 html {
  -webkit-font-smoothing: antialiased;
  -moz-osx-font-smoothing: grayscale;
@@ -26,10 +30,6 @@ html {
 html body :is(h1, h2, h3) {
  letter-spacing: -0.03em;
  text-wrap: balance;
-}
-
-html body .mountain-hero .mountain-copy h1 {
- letter-spacing: -0.036em;
 }
 
 html body :is(p, dd, blockquote) {
@@ -43,57 +43,270 @@ html body :is(
  #paymentMonthly,
  #buyingMonthly,
  .mobile-sticky-price,
+ .mobile-sticky-sub,
  #heroStockCount,
  .vehicle-stock-ref code,
  .spec-row strong,
  .compact-meta strong,
- .gallery-stage-counter
+ .gallery-stage-counter,
+ .inventory-count-value,
+ .tools-result
 ) {
  font-variant-numeric: tabular-nums;
 }
 
-/* 2. Frosted Apple-glass header & smooth scroll reveal */
+/* 2. Ceramic frosted Apple-glass header (never overrides mountain-theme position/left/transform) */
 html body header#top.showroom-header {
  background: var(--apple-glass-bg);
  border-color: var(--apple-glass-border);
- backdrop-filter: saturate(180%) blur(20px);
- -webkit-backdrop-filter: saturate(180%) blur(20px);
- transition: transform 0.36s var(--apple-ease), background-color 0.28s ease, box-shadow 0.28s ease;
- will-change: transform;
+ box-shadow: 0 8px 30px rgba(17, 19, 23, 0.08), inset 0 1px 0 var(--apple-glass-highlight);
+ backdrop-filter: saturate(190%) blur(22px);
+ -webkit-backdrop-filter: saturate(190%) blur(22px);
+ transition: transform 0.36s var(--apple-ease), background-color 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+html[data-theme=dark] body header#top.showroom-header {
+ box-shadow: 0 12px 34px rgba(0, 0, 0, 0.48), inset 0 1px 0 var(--apple-glass-highlight);
 }
 
 html body header#top.showroom-header.is-scrolled {
- box-shadow: 0 10px 30px -10px rgba(17, 19, 23, 0.12);
+ background: color-mix(in srgb, var(--surface) 92%, transparent);
+ box-shadow: 0 14px 36px -10px rgba(17, 19, 23, 0.14), inset 0 1px 0 var(--apple-glass-highlight);
 }
 
 html[data-theme=dark] body header#top.showroom-header.is-scrolled {
- box-shadow: 0 12px 34px -10px rgba(0, 0, 0, 0.55);
+ box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.62), inset 0 1px 0 var(--apple-glass-highlight);
 }
 
-html body header#top.showroom-header.is-hidden,
-html body header#top.showroom-header.header-is-hidden {
- transform: translateY(calc(-100% - 20px));
+html body #top nav a {
+ border-radius: 999px;
+ transition: background-color 0.2s var(--apple-ease), color 0.2s var(--apple-ease);
 }
 
-/* 3. Tactile spring cards & 100% authentic photo rendering */
+@media (hover: hover) and (pointer: fine) {
+ html body #top nav a:hover {
+  background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+ }
+}
+
+html:not([data-theme=dark]) body #top nav a[aria-current],
+html:not([data-theme=dark]) body #top nav a[aria-current=page] {
+ background-color: color-mix(in srgb, var(--apple-obsidian) 8%, transparent);
+ color: var(--apple-obsidian);
+}
+
+/* 3. Hero keynote entrance, Night vignette, CTA contrast & Dynamic Island stock pill */
+.mountain-scene picture {
+ display: block;
+ width: 100%;
+ height: 100%;
+}
+
+html[data-theme=dark] body .mountain-hero .mountain-scene::before {
+ content: '';
+ position: absolute;
+ inset: 0 0 auto 0;
+ height: 48%;
+ z-index: 1;
+ pointer-events: none;
+ background: linear-gradient(180deg, rgba(11, 12, 14, 0.78) 0%, rgba(11, 12, 14, 0.34) 48%, transparent 100%);
+}
+
+@keyframes appleHeroRise {
+ from {
+  opacity: 0;
+  transform: translateY(14px);
+ }
+ to {
+  opacity: 1;
+  transform: translateY(0);
+ }
+}
+
+@keyframes appleStatusPulse {
+ 0%, 100% {
+  box-shadow: 0 0 0 0 rgba(23, 107, 74, 0.42);
+ }
+ 60% {
+  box-shadow: 0 0 0 6px rgba(23, 107, 74, 0);
+ }
+}
+
+html body .mountain-hero .mountain-copy .eyebrow {
+ animation: appleHeroRise 0.55s var(--apple-ease) 0.03s both;
+}
+
+html body .mountain-hero .mountain-copy h1 {
+ letter-spacing: -0.04em;
+ animation: appleHeroRise 0.62s var(--apple-ease) 0.1s both;
+}
+
+@media (min-width: 701px) {
+ html body .mountain-hero .mountain-copy h1 {
+  font-size: clamp(42px, 4vw, 56px);
+  max-width: 520px;
+  line-height: 1.03;
+ }
+}
+
+html body .mountain-hero .mountain-copy .actions {
+ animation: appleHeroRise 0.62s var(--apple-ease) 0.18s both;
+}
+
+html:not([data-theme=dark]) body .mountain-hero .actions .showroom-browse {
+ background: var(--apple-obsidian);
+ border-color: var(--apple-obsidian);
+ color: #ffffff;
+}
+
+html:not([data-theme=dark]) body .mountain-hero .actions .showroom-browse:hover {
+ background: var(--apple-obsidian-hover);
+ border-color: var(--apple-obsidian-hover);
+ color: #ffffff;
+}
+
+html[data-theme=dark] body .mountain-hero .actions .showroom-browse {
+ background: #f4f5f7;
+ border-color: #f4f5f7;
+ color: #0b0c0e;
+ box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme=dark] body .mountain-hero .actions .showroom-browse:hover {
+ background: #ffffff;
+ border-color: #ffffff;
+ color: #0b0c0e;
+}
+
+html body .mountain-hero #heroStock.hero-stock-pill {
+ animation: appleHeroRise 0.62s var(--apple-ease) 0.25s both;
+ backdrop-filter: saturate(180%) blur(18px);
+ -webkit-backdrop-filter: saturate(180%) blur(18px);
+ border: 1px solid var(--apple-glass-border);
+ box-shadow: 0 6px 20px rgba(17, 19, 23, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+ transition: transform 0.25s var(--apple-ease), box-shadow 0.25s var(--apple-ease);
+}
+
+html[data-theme=dark] body .mountain-hero #heroStock.hero-stock-pill {
+ box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 var(--apple-glass-highlight);
+}
+
+@media (hover: hover) and (pointer: fine) {
+ html body .mountain-hero #heroStock.hero-stock-pill:hover {
+  transform: translateY(-2px);
+ }
+}
+
+html body .mountain-hero #heroStock .status-dot {
+ animation: appleStatusPulse 2.4s ease-out infinite;
+}
+
+html body .mountain-hero .actions .button {
+ box-shadow: 0 6px 18px rgba(17, 19, 23, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+@media (hover: hover) and (pointer: fine) {
+ html body .mountain-hero .actions .button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(17, 19, 23, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+ }
+}
+
+@media (max-width: 700px) {
+ html body .mountain-hero .mountain-copy {
+  padding-top: 84px !important;
+ }
+ html body .mountain-hero #heroStock.hero-stock-pill {
+  margin-top: 10px;
+  padding: 6px 12px;
+ }
+}
+
+/* 4. Frosted inventory controls, Obsidian Day parity & authentic car photography */
+html body #inventoryControls .inventory-controls {
+ padding: 16px 18px;
+ border-radius: 18px;
+ border: 1px solid var(--apple-glass-border);
+ background: color-mix(in srgb, var(--surface) 92%, transparent);
+ backdrop-filter: saturate(170%) blur(16px);
+ -webkit-backdrop-filter: saturate(170%) blur(16px);
+ box-shadow: var(--apple-card-shadow);
+}
+
+@media (max-width: 700px) {
+ html body #inventoryControls .inventory-controls {
+  padding: 12px;
+  border-radius: 16px;
+ }
+}
+
+html:not([data-theme=dark]) body #inventoryControls .search-field:focus-within,
+html:not([data-theme=dark]) body #inventoryControls .compact-field select:focus-visible {
+ border-color: var(--apple-obsidian);
+ box-shadow: 0 0 0 3px rgba(17, 19, 23, 0.12);
+}
+
+html[data-theme=dark] body #inventoryControls .search-field:focus-within,
+html[data-theme=dark] body #inventoryControls .compact-field select:focus-visible {
+ border-color: var(--champagne, #79ba98);
+ box-shadow: 0 0 0 3px color-mix(in srgb, var(--champagne, #79ba98) 20%, transparent);
+}
+
+html:not([data-theme=dark]) body #inventoryControls .filter-pills button[aria-pressed=true] {
+ background: var(--apple-obsidian);
+ border-color: var(--apple-obsidian);
+ color: #ffffff;
+ box-shadow: 0 4px 12px rgba(17, 19, 23, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+html:not([data-theme=dark]) body #inventoryControls .filter-pills button[aria-pressed=true] span {
+ color: rgba(255, 255, 255, 0.72);
+}
+
+html:not([data-theme=dark]) body #inventoryControls .filter-pills button[aria-pressed=true]:hover {
+ background: var(--apple-obsidian-hover);
+ border-color: var(--apple-obsidian-hover);
+ color: #ffffff;
+}
+
+html:not([data-theme=dark]) body #inventory #viewToggle button[aria-pressed=true],
+html:not([data-theme=dark]) body #inventory #viewToggle button.is-active,
+html:not([data-theme=dark]) body .view-toggle button[aria-pressed=true],
+html:not([data-theme=dark]) body .down-presets button[aria-pressed=true],
+html:not([data-theme=dark]) body .gallery-categories button[aria-pressed=true] {
+ background: var(--apple-obsidian);
+ border-color: var(--apple-obsidian);
+ color: #ffffff;
+ box-shadow: 0 3px 10px rgba(17, 19, 23, 0.14);
+}
+
+html:not([data-theme=dark]) body .gallery-categories button[aria-pressed=true] span {
+ color: rgba(255, 255, 255, 0.74);
+}
+
 html body #inventoryGrid .stock-card {
- border-radius: 16px;
+ border-radius: 18px;
  border: 1px solid var(--apple-glass-border);
  box-shadow: var(--apple-card-shadow);
- transition: transform 0.42s var(--apple-ease), box-shadow 0.42s var(--apple-ease), border-color 0.28s ease;
- will-change: transform;
+ transition: transform 0.44s var(--apple-ease), box-shadow 0.44s var(--apple-ease), border-color 0.28s ease;
 }
 
 html body #inventoryGrid .stock-card .stock-photo {
  overflow: hidden;
+ border-radius: 17px 17px 0 0;
 }
 
 html body #inventoryGrid .stock-card .stock-photo img {
- transition: transform 0.6s var(--apple-ease);
- will-change: transform;
+ transition: transform 0.65s var(--apple-ease);
 }
 
-/* Available car photos keep 100% true original colour; reserved/sold stays grayscale(1) */
+html body #inventoryGrid .stock-card .spec-row {
+ border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+ padding-bottom: 10px;
+ margin-bottom: 10px;
+}
+
+/* Available vehicle photos retain 100% original colour; reserved/sold keep grayscale(1) */
 html body #inventoryGrid article:not([data-status=reserved]):not([data-status=sold]) .stock-photo img,
 html body .gallery-stage #activePhoto {
  filter: none;
@@ -101,18 +314,24 @@ html body .gallery-stage #activePhoto {
 
 @media (hover: hover) and (pointer: fine) {
  html body #inventoryGrid .stock-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-6px);
   box-shadow: var(--apple-card-shadow-hover);
   border-color: color-mix(in srgb, var(--ink) 18%, transparent);
  }
  html body #inventoryGrid .stock-card:hover .stock-photo img {
-  transform: scale(1.03);
+  transform: scale(1.035);
+ }
+ html body #inventoryGrid .stock-card .view-link {
+  transition: transform 0.24s var(--apple-ease), background-color 0.2s ease, color 0.2s ease;
+ }
+ html body #inventoryGrid .stock-card:hover .view-link {
+  transform: translateX(2px);
  }
 }
 
-/* 4. Tactile button & chip press physics */
+/* 5. Tactile button & chip press physics */
 html body :is(.button, .circle-button, .share-car-btn, .gallery-arrow, .down-presets button, .pill-group button, .pill-reset, .view-toggle button) {
- transition: transform 0.18s var(--apple-ease), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease, color 0.2s ease;
+ transition: transform 0.2s var(--apple-ease), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease, color 0.2s ease;
  touch-action: manipulation;
 }
 
@@ -120,7 +339,7 @@ html body :is(.button, .circle-button, .share-car-btn, .gallery-arrow, .down-pre
  transform: scale(0.975);
 }
 
-/* 5. Smooth Apple modal & gallery lightbox choreography */
+/* 6. Smooth Apple modal, sticky reading column, frosted nav & Porsche calculator instrument */
 @keyframes appleDialogIn {
  from {
   opacity: 0;
@@ -141,8 +360,56 @@ html body dialog#carFinder[open] {
 
 html body dialog::backdrop {
  background: rgba(11, 14, 19, 0.56);
- backdrop-filter: blur(12px) saturate(140%);
- -webkit-backdrop-filter: blur(12px) saturate(140%);
+ backdrop-filter: blur(14px) saturate(140%);
+ -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+html body #vehicleDetailModal .vehicle-modal-content {
+ padding-top: 0;
+}
+
+html body #vehicleDetailModal .detail-topline {
+ background: color-mix(in srgb, var(--page) 90%, transparent);
+ backdrop-filter: saturate(185%) blur(20px);
+ -webkit-backdrop-filter: saturate(185%) blur(20px);
+ border-bottom: 1px solid var(--apple-glass-border);
+}
+
+html body #vehicleDetailModal .detail-section-nav {
+ top: 68px;
+ background: color-mix(in srgb, var(--page) 90%, transparent);
+ backdrop-filter: saturate(185%) blur(20px);
+ -webkit-backdrop-filter: saturate(185%) blur(20px);
+ border-bottom: 1px solid var(--apple-glass-border);
+}
+
+html:not([data-theme=dark]) body .detail-section-nav a[aria-current],
+html:not([data-theme=dark]) body .detail-section-nav a[aria-current=location],
+html:not([data-theme=dark]) body .detail-section-nav a:hover {
+ color: var(--apple-obsidian);
+ border-bottom-color: var(--apple-obsidian);
+ font-weight: 650;
+}
+
+html[data-theme=dark] body .detail-section-nav a[aria-current],
+html[data-theme=dark] body .detail-section-nav a[aria-current=location],
+html[data-theme=dark] body .detail-section-nav a:hover {
+ color: #79ba98;
+ border-bottom-color: #79ba98;
+ font-weight: 650;
+}
+
+@media (min-width: 960px) {
+ html body #vehicleDetailModal .vehicle-reading-column {
+  position: sticky;
+  top: 120px;
+  align-self: start;
+ }
+}
+
+html body .gallery-stage {
+ border-radius: 16px;
+ box-shadow: var(--apple-card-shadow);
 }
 
 html body .gallery-stage #activePhoto {
@@ -153,13 +420,48 @@ html body .vehicle-gallery[data-photo-loading="true"] .gallery-stage #activePhot
  opacity: 0.72;
 }
 
-/* 6. Personal Brand Trust Strip inside Vehicle Detail */
+html body .detail-purchase > :is(.purchase-heading, .purchase-summary, .vehicle-contact, .vehicle-calculator),
+html body .vehicle-reading-column > .detail-info {
+ border-radius: 16px;
+ border-color: var(--apple-glass-border);
+ box-shadow: var(--apple-card-shadow);
+}
+
+html:not([data-theme=dark]) body .detail-purchase .vehicle-calculator .payment-result,
+html:not([data-theme=dark]) body #vehicleDetailModal #vehicleCalculator .payment-result {
+ background: var(--surface-2) !important;
+ border: 1px solid var(--apple-glass-border) !important;
+ border-radius: 14px !important;
+ padding: 16px 18px !important;
+ margin: 0 0 16px !important;
+ box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+html[data-theme=dark] body .detail-purchase .vehicle-calculator .payment-result,
+html[data-theme=dark] body #vehicleDetailModal #vehicleCalculator .payment-result {
+ background: #0d1015 !important;
+ border: 1px solid rgba(255, 255, 255, 0.1) !important;
+ border-radius: 14px !important;
+ padding: 16px 18px !important;
+ margin: 0 0 16px !important;
+ box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+html:not([data-theme=dark]) body :is(.vehicle-calculator, #buyingLoan) input[type=range] {
+ accent-color: var(--apple-obsidian);
+}
+
+html[data-theme=dark] body :is(.vehicle-calculator, #buyingLoan) input[type=range] {
+ accent-color: #79ba98;
+}
+
+/* 7. Personal Brand Trust Strip inside Vehicle Detail */
 .danny-trust-strip {
  display: grid;
  grid-template-columns: repeat(3, minmax(0, 1fr));
- gap: 8px;
+ gap: 6px;
  margin: 14px 0 12px;
- padding: 10px 12px;
+ padding: 10px;
  border-radius: 12px;
  border: 1px solid var(--apple-glass-border);
  background: var(--surface-2);
@@ -208,7 +510,41 @@ html body .vehicle-gallery[data-photo-loading="true"] .gallery-stage #activePhot
  }
 }
 
-/* 7. Mobile sticky enquiry bar & >= 44px touch targets */
+/* 8. Deliveries & contact card polish (preserves contact-map & footer layout) */
+html body #deliveryRail .delivery-card,
+html body #contact .boutique-concierge-card,
+html body #contact .contact-block {
+ border-radius: 16px;
+ box-shadow: var(--apple-card-shadow);
+}
+
+html body #customer-stories .testimonial-photo-btn::after {
+ content: '';
+ position: absolute;
+ inset: auto 0 0 0;
+ height: 48%;
+ z-index: 1;
+ pointer-events: none;
+ background: linear-gradient(180deg, transparent 0%, rgba(11, 16, 26, 0.54) 100%);
+}
+
+html:not([data-theme=dark]) body #customer-stories .testimonial-stars {
+ color: #b8862d !important;
+}
+
+html[data-theme=dark] body #customer-stories .testimonial-stars {
+ color: #e2c07d !important;
+}
+
+html body #customer-stories .testimonial-verified {
+ padding: 2px 7px;
+ border-radius: 999px;
+ background: var(--surface-2);
+ border: 1px solid var(--apple-glass-border);
+ font-size: 9.5px !important;
+}
+
+/* 9. Mobile sticky enquiry bar & >= 44px touch targets */
 html body .mobile-detail-sticky {
  background: var(--apple-glass-bg);
  border-top: 1px solid var(--apple-glass-border);
@@ -221,8 +557,54 @@ html body .mobile-sticky-sub {
  font-variant-numeric: tabular-nums;
 }
 
+@media (max-width: 800px) {
+ html body dialog#vehicleDetailModal > #mobileDetailSticky {
+  gap: 10px;
+  padding: 10px 14px max(10px, env(safe-area-inset-bottom)) !important;
+ }
+ html body #mobileDetailSticky .mobile-sticky-sub {
+  font-size: 11px;
+ }
+ html body #mobileDetailSticky .mobile-sticky-enquire {
+  padding: 10px 15px !important;
+  min-height: 44px !important;
+ }
+}
+
 @media (max-width: 768px) {
- html body :is(.button, .gallery-arrow, .down-presets button, .pill-group button, .pill-reset, .detail-section-nav a, .share-car-btn, .view-toggle button, .mobile-sticky-enquire) {
+ html body :is(
+  .button,
+  .gallery-arrow,
+  .down-presets button,
+  .pill-group button,
+  .pill-reset,
+  .detail-section-nav a,
+  .share-car-btn,
+  #viewToggle.view-toggle button,
+  .view-toggle button,
+  .mobile-sticky-enquire,
+  #vehicleDetailModal .detail-back-btn,
+  .detail-back-btn,
+  #vehicleDetailModal .vehicle-modal-close,
+  #vehicleModalContent .vehicle-modal-close,
+  .mobile-filter-sheet-close,
+  .mobile-filter-option,
+  #customer-stories .actions button
+ ) {
+  min-height: 44px;
+ }
+ html body #inventory #viewToggle button,
+ html body #inventory #viewToggle.view-toggle button,
+ html body :is(#vehicleDetailModal .vehicle-modal-close, #vehicleModalContent .vehicle-modal-close, .mobile-filter-sheet-close, #customer-stories .actions button) {
+  min-height: 44px;
+ }
+ html body :is(#vehicleDetailModal .vehicle-modal-close, #vehicleModalContent .vehicle-modal-close, .mobile-filter-sheet-close, #customer-stories .actions button) {
+  min-width: 44px;
+ }
+ html body .danny-trust-link {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
   min-height: 44px;
  }
  html body #inventory .stock-card-footer :is(.compare-check, .view-link) {
@@ -232,13 +614,18 @@ html body .mobile-sticky-sub {
  }
 }
 
-/* 8. Below-the-fold rendering optimization (zero visual change, faster initial paint) */
-html body :is(#customer-stories, #contact, #contactFaq, #otherStockSection) {
+/* 10. Safe below-the-fold optimization (never hides #contact map iframe) */
+html body :is(#contactFaq, #otherStockSection) {
  content-visibility: auto;
- contain-intrinsic-size: auto 480px;
+ contain-intrinsic-size: auto 420px;
 }
 
 @media (prefers-reduced-motion: reduce) {
+ html body .mountain-hero .mountain-copy .eyebrow,
+ html body .mountain-hero .mountain-copy h1,
+ html body .mountain-hero .mountain-copy .actions,
+ html body .mountain-hero #heroStock.hero-stock-pill,
+ html body .mountain-hero #heroStock .status-dot,
  html body dialog#vehicleDetailModal[open],
  html body dialog#photoModal[open],
  html body dialog#compareModal[open],
@@ -250,6 +637,5 @@ html body :is(#customer-stories, #contact, #contactFaq, #otherStockSection) {
  html body header#top.showroom-header,
  html body .gallery-stage #activePhoto {
   transition: none !important;
-  will-change: auto;
  }
 }
