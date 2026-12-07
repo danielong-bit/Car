@@ -11,6 +11,7 @@
     "preview:local": "node scripts/preview-static.mjs",
     "start": "node scripts/preview-static.mjs",
     "test:inventory": "node --test tests/cms/*.test.mjs",
+    "test:all": "node --test tests/cms/*.test.mjs tests/ui/*.test.mjs tests/refinement/*.test.mjs",
     "prebuild": "node scripts/prepare-exhibition.mjs",
     "clean": "rm -rf dist dist-preview dist-pages",
     "lint": "tsc --noEmit",

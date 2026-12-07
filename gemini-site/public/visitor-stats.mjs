@@ -1,21 +1,41 @@
-function currentAttributionContext(){
+const cleanAttr=v=>String(v??'').replace(/[\r\n]+/g,' ').trim();
+export function getAttributionContext(search=typeof location!=='undefined'?location.search:'',pathname=typeof location!=='undefined'?location.pathname:''){
  try{
-  const params=new URLSearchParams(location.search);
-  const utmSource=params.get('utm_source')||(params.has('fbclid')?'facebook':'');
-  const utmCampaign=params.get('utm_campaign')||'';
-  const vehicleId=params.get('vehicle')||params.get('car')||(location.pathname.match(/\/(?:vehicle|stock)\/([^/?#]+)/i)?.[1]||'');
-  if(utmSource||utmCampaign){
-   sessionStorage.setItem('danny-ad-attribution',JSON.stringify({s:utmSource,c:utmCampaign}));
+  const params=new URLSearchParams(search||'');
+  const utmSource=cleanAttr(params.get('utm_source')||(params.has('fbclid')?'facebook':'')).slice(0,24);
+  const utmMedium=cleanAttr(params.get('utm_medium')||'').slice(0,24);
+  const utmCampaign=cleanAttr(params.get('utm_campaign')||'').slice(0,32);
+  const utmContent=cleanAttr(params.get('utm_content')||'').slice(0,32);
+  const vehicleId=cleanAttr(params.get('vehicle')||params.get('car')||(String(pathname||'').match(/\/(?:vehicle|stock)\/([^/?#]+)/i)?.[1]||'')).slice(0,64);
+  if(typeof sessionStorage!=='undefined'&&(utmSource||utmCampaign||utmContent)){
+   sessionStorage.setItem('danny-ad-attribution',JSON.stringify({s:utmSource,m:utmMedium,c:utmCampaign,k:utmContent}));
   }
-  const saved=JSON.parse(sessionStorage.getItem('danny-ad-attribution')||'null')||{};
+  const saved=(typeof sessionStorage!=='undefined'?JSON.parse(sessionStorage.getItem('danny-ad-attribution')||'null'):null)||{};
   return {
    utmSource:utmSource||saved.s||'',
+   utmMedium:utmMedium||saved.m||'',
    utmCampaign:utmCampaign||saved.c||'',
+   utmContent:utmContent||saved.k||'',
    vehicleId,
   };
  }catch{
-  return {utmSource:'',utmCampaign:'',vehicleId:''};
+  return {utmSource:'',utmMedium:'',utmCampaign:'',utmContent:'',vehicleId:''};
  }
+}
+
+export function appendAttributionToMessage(message,attribution=null){
+ const baseText=String(message??'');
+ if(baseText.includes('\n[Ref: '))return baseText;
+ const ctx=attribution===null?getAttributionContext():(attribution||{});
+ const source=cleanAttr(ctx.utmSource).slice(0,24);
+ const campaign=cleanAttr(ctx.utmCampaign).slice(0,32);
+ if(!source&&!campaign)return baseText;
+ const tag=[source,campaign].filter(Boolean).join(' · ');
+ return tag?`${baseText}\n[Ref: ${tag}]`:baseText;
+}
+
+function currentAttributionContext(){
+ return getAttributionContext();
 }
 
 export async function recordVisit(){

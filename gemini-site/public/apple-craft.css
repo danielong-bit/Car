@@ -1,0 +1,255 @@
+/* Apple Industrial Craft & Tactile Showroom Polish — Day & Night parity */
+
+:root {
+ --apple-ease: cubic-bezier(0.22, 1, 0.36, 1);
+ --apple-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+ --apple-glass-bg: color-mix(in srgb, var(--surface) 78%, transparent);
+ --apple-glass-border: color-mix(in srgb, var(--ink) 10%, transparent);
+ --apple-card-shadow: 0 2px 10px rgba(17, 19, 23, 0.04), 0 14px 36px -12px rgba(17, 19, 23, 0.09);
+ --apple-card-shadow-hover: 0 8px 20px rgba(17, 19, 23, 0.07), 0 24px 48px -12px rgba(17, 19, 23, 0.14);
+}
+
+html[data-theme=dark] {
+ --apple-glass-bg: color-mix(in srgb, var(--surface) 74%, transparent);
+ --apple-glass-border: rgba(255, 255, 255, 0.1);
+ --apple-card-shadow: 0 2px 12px rgba(0, 0, 0, 0.28), 0 16px 38px -12px rgba(0, 0, 0, 0.45);
+ --apple-card-shadow-hover: 0 10px 24px rgba(0, 0, 0, 0.36), 0 28px 54px -12px rgba(0, 0, 0, 0.56);
+}
+
+/* 1. Editorial typography & tabular numeric precision */
+html {
+ -webkit-font-smoothing: antialiased;
+ -moz-osx-font-smoothing: grayscale;
+ text-rendering: optimizeLegibility;
+}
+
+html body :is(h1, h2, h3) {
+ letter-spacing: -0.03em;
+ text-wrap: balance;
+}
+
+html body .mountain-hero .mountain-copy h1 {
+ letter-spacing: -0.036em;
+}
+
+html body :is(p, dd, blockquote) {
+ text-wrap: pretty;
+}
+
+html body :is(
+ .stock-price,
+ .monthly-price,
+ .detail-monthly-est,
+ #paymentMonthly,
+ #buyingMonthly,
+ .mobile-sticky-price,
+ #heroStockCount,
+ .vehicle-stock-ref code,
+ .spec-row strong,
+ .compact-meta strong,
+ .gallery-stage-counter
+) {
+ font-variant-numeric: tabular-nums;
+}
+
+/* 2. Frosted Apple-glass header & smooth scroll reveal */
+html body header#top.showroom-header {
+ background: var(--apple-glass-bg);
+ border-color: var(--apple-glass-border);
+ backdrop-filter: saturate(180%) blur(20px);
+ -webkit-backdrop-filter: saturate(180%) blur(20px);
+ transition: transform 0.36s var(--apple-ease), background-color 0.28s ease, box-shadow 0.28s ease;
+ will-change: transform;
+}
+
+html body header#top.showroom-header.is-scrolled {
+ box-shadow: 0 10px 30px -10px rgba(17, 19, 23, 0.12);
+}
+
+html[data-theme=dark] body header#top.showroom-header.is-scrolled {
+ box-shadow: 0 12px 34px -10px rgba(0, 0, 0, 0.55);
+}
+
+html body header#top.showroom-header.is-hidden,
+html body header#top.showroom-header.header-is-hidden {
+ transform: translateY(calc(-100% - 20px));
+}
+
+/* 3. Tactile spring cards & 100% authentic photo rendering */
+html body #inventoryGrid .stock-card {
+ border-radius: 16px;
+ border: 1px solid var(--apple-glass-border);
+ box-shadow: var(--apple-card-shadow);
+ transition: transform 0.42s var(--apple-ease), box-shadow 0.42s var(--apple-ease), border-color 0.28s ease;
+ will-change: transform;
+}
+
+html body #inventoryGrid .stock-card .stock-photo {
+ overflow: hidden;
+}
+
+html body #inventoryGrid .stock-card .stock-photo img {
+ transition: transform 0.6s var(--apple-ease);
+ will-change: transform;
+}
+
+/* Available car photos keep 100% true original colour; reserved/sold stays grayscale(1) */
+html body #inventoryGrid article:not([data-status=reserved]):not([data-status=sold]) .stock-photo img,
+html body .gallery-stage #activePhoto {
+ filter: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+ html body #inventoryGrid .stock-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--apple-card-shadow-hover);
+  border-color: color-mix(in srgb, var(--ink) 18%, transparent);
+ }
+ html body #inventoryGrid .stock-card:hover .stock-photo img {
+  transform: scale(1.03);
+ }
+}
+
+/* 4. Tactile button & chip press physics */
+html body :is(.button, .circle-button, .share-car-btn, .gallery-arrow, .down-presets button, .pill-group button, .pill-reset, .view-toggle button) {
+ transition: transform 0.18s var(--apple-ease), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease, color 0.2s ease;
+ touch-action: manipulation;
+}
+
+html body :is(.button, .circle-button, .share-car-btn, .gallery-arrow, .down-presets button, .pill-group button, .pill-reset, .view-toggle button):active {
+ transform: scale(0.975);
+}
+
+/* 5. Smooth Apple modal & gallery lightbox choreography */
+@keyframes appleDialogIn {
+ from {
+  opacity: 0;
+  transform: translateY(14px) scale(0.985);
+ }
+ to {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+ }
+}
+
+html body dialog#vehicleDetailModal[open],
+html body dialog#photoModal[open],
+html body dialog#compareModal[open],
+html body dialog#carFinder[open] {
+ animation: appleDialogIn 0.34s var(--apple-ease) both;
+}
+
+html body dialog::backdrop {
+ background: rgba(11, 14, 19, 0.56);
+ backdrop-filter: blur(12px) saturate(140%);
+ -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
+
+html body .gallery-stage #activePhoto {
+ transition: opacity 0.22s ease, transform 0.38s var(--apple-ease);
+}
+
+html body .vehicle-gallery[data-photo-loading="true"] .gallery-stage #activePhoto {
+ opacity: 0.72;
+}
+
+/* 6. Personal Brand Trust Strip inside Vehicle Detail */
+.danny-trust-strip {
+ display: grid;
+ grid-template-columns: repeat(3, minmax(0, 1fr));
+ gap: 8px;
+ margin: 14px 0 12px;
+ padding: 10px 12px;
+ border-radius: 12px;
+ border: 1px solid var(--apple-glass-border);
+ background: var(--surface-2);
+}
+
+.danny-trust-item {
+ display: flex;
+ align-items: flex-start;
+ gap: 7px;
+ min-width: 0;
+ font-size: 11px;
+ line-height: 1.35;
+ color: var(--muted);
+}
+
+.danny-trust-dot {
+ flex: 0 0 auto;
+ width: 7px;
+ height: 7px;
+ margin-top: 4px;
+ border-radius: 999px;
+ background: var(--mint, #176b4a);
+}
+
+.danny-trust-item strong {
+ display: block;
+ font-size: 11px;
+ font-weight: 650;
+ color: var(--ink);
+}
+
+.danny-trust-link {
+ color: inherit;
+ text-decoration: none;
+}
+
+.danny-trust-link:hover strong {
+ text-decoration: underline;
+ text-underline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+ .danny-trust-strip {
+  grid-template-columns: 1fr;
+  gap: 8px;
+ }
+}
+
+/* 7. Mobile sticky enquiry bar & >= 44px touch targets */
+html body .mobile-detail-sticky {
+ background: var(--apple-glass-bg);
+ border-top: 1px solid var(--apple-glass-border);
+ backdrop-filter: saturate(180%) blur(18px);
+ -webkit-backdrop-filter: saturate(180%) blur(18px);
+ padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+html body .mobile-sticky-sub {
+ font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+ html body :is(.button, .gallery-arrow, .down-presets button, .pill-group button, .pill-reset, .detail-section-nav a, .share-car-btn, .view-toggle button, .mobile-sticky-enquire) {
+  min-height: 44px;
+ }
+ html body #inventory .stock-card-footer :is(.compare-check, .view-link) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+ }
+}
+
+/* 8. Below-the-fold rendering optimization (zero visual change, faster initial paint) */
+html body :is(#customer-stories, #contact, #contactFaq, #otherStockSection) {
+ content-visibility: auto;
+ contain-intrinsic-size: auto 480px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+ html body dialog#vehicleDetailModal[open],
+ html body dialog#photoModal[open],
+ html body dialog#compareModal[open],
+ html body dialog#carFinder[open] {
+  animation: none !important;
+ }
+ html body #inventoryGrid .stock-card,
+ html body #inventoryGrid .stock-card .stock-photo img,
+ html body header#top.showroom-header,
+ html body .gallery-stage #activePhoto {
+  transition: none !important;
+  will-change: auto;
+ }
+}

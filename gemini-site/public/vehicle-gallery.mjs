@@ -11,18 +11,31 @@ export function photoCategory(value='') {
  return 'details';
 }
 export function wrapIndex(index,length){return length?((index%length)+length)%length:0;}
-export function createGalleryPhotoCache(resolveSource,makeImage=()=>new Image()){
+export function createGalleryPhotoCache(resolveSource,makeImage=()=>new Image(),{maxEntries=24}={}){
  const entries=new Map();
- return {load(path,priority='high'){
-  if(entries.has(path))return entries.get(path);
-  const promise=(async()=>{
-   const source=await resolveSource(path),image=makeImage();
-   image.decoding='async';image.fetchPriority=priority;image.src=source;
-   await image.decode();return source;
-  })();
-  entries.set(path,promise);
-  promise.catch(()=>entries.delete(path));return promise;
- }};
+ const cap=Math.max(2,Number(maxEntries)||24);
+ return {
+  get size(){return entries.size;},
+  load(path,priority='high'){
+   if(entries.has(path)){
+    const cached=entries.get(path);
+    entries.delete(path);
+    entries.set(path,cached);
+    return cached;
+   }
+   if(entries.size>=cap){
+    const oldest=entries.keys().next().value;
+    if(oldest!==undefined)entries.delete(oldest);
+   }
+   const promise=(async()=>{
+    const source=await resolveSource(path),image=makeImage();
+    image.decoding='async';image.fetchPriority=priority;image.src=source;
+    await image.decode();return source;
+   })();
+   entries.set(path,promise);
+   promise.catch(()=>entries.delete(path));return promise;
+  }
+ };
 }
 function staticSrc(url,base=(typeof window!=='undefined'&&window.SITE_BASE)||'/',size='detail'){return displayPhoto(url,size,base);}
 export function galleryMarkup(photos,title,lang){
@@ -59,6 +72,7 @@ export function bindGallery(photos,title,lang,base,openPhoto){
    }
   });
   window.addEventListener('pointermove',e=>{
+   if(!thumbStrip.isConnected){isDragging=false;return;}
    if(!isDragging)return;
    const dx=e.clientX-dragStartX;
    if(Math.abs(dx)>5){
@@ -122,7 +136,7 @@ export function bindGallery(photos,title,lang,base,openPhoto){
   try{
    const source=await cache.load(detail);commit(source,true);
    if(token!==request||!stage.isConnected)return;
-   for(const offset of [1,-1]){
+   for(const offset of [1,-1,2,-2]){
     const neighbour=photos[filtered[wrapIndex(selectedPosition+offset,filtered.length)]];
     if(neighbour&&neighbour!==photo)void cache.load(staticSrc(neighbour.url,base),'low').catch(()=>{});
    }

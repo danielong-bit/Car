@@ -27,7 +27,6 @@ export async function buildUiIslands(outputDirectory, {includeOwner = false} = {
   await mkdir(assetsDirectory, {recursive: true});
   await buildMobileFilterSheet(outputDirectory);
   await buildIsland('src/site-ui.tsx', path.join(assetsDirectory, 'site-ui.js'));
-  await buildIsland('src/contact-lanyard.tsx', path.join(assetsDirectory, 'contact-lanyard.js'));
   await buildIsland('src/inventory-count.tsx', path.join(assetsDirectory, 'inventory-count.js'));
   if (includeOwner) {
     await buildIsland('src/workbench-ui.tsx', path.join(assetsDirectory, 'workbench-ui.js'));

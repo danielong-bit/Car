@@ -32,10 +32,14 @@ export function visibleBrandFilters(document = {}) {
 }
 
 export function matchesInventorySelection(vehicle, filters = {}) {
+  if ((filters.status && vehicle.status !== filters.status)
+    || (filters.make && key(vehicle.make) !== key(filters.make))
+    || (filters.featured && !vehicle.isFeatured)) {
+    return false;
+  }
+  const search = String(filters.search || '').trim();
+  if (!search) return true;
   const searchable = [vehicle.stockId, vehicle.chassisNumber, vehicle.make, vehicle.model, vehicle.variant,
     vehicle.exteriorColor, vehicle.body, ...(vehicle.specialBadges || [])].join(' ').toLocaleLowerCase('en');
-  return (!filters.status || vehicle.status === filters.status)
-    && (!filters.make || key(vehicle.make) === key(filters.make))
-    && (!filters.featured || vehicle.isFeatured)
-    && searchable.includes(String(filters.search || '').toLocaleLowerCase('en'));
+  return searchable.includes(search.toLocaleLowerCase('en'));
 }

@@ -332,6 +332,8 @@ export function buildVehicleOpenGraphMeta(vehicle, doc = {}, origin = DEFAULT_OR
     title,
     description,
     imageUrl,
+    imageAlt: `${carTitle} — Danny Recon Select`,
+    locale: 'en_MY',
     canonicalUrl,
     brand: make || 'Recond',
     priceAmount: numericPrice,
@@ -373,6 +375,10 @@ export function injectVehicleOpenGraphHtml(html, vehicle, doc = {}, origin = DEF
   out = out.replace(/<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/gi, `<meta name="twitter:image" content="${escapeAttr(meta.imageUrl)}">`);
 
   const productTags = [
+    `<meta property="og:locale" content="${escapeAttr(meta.locale || 'en_MY')}">`,
+    `<meta property="og:image:alt" content="${escapeAttr(meta.imageAlt || meta.title)}">`,
+    `<meta property="og:image:width" content="1200">`,
+    `<meta property="og:image:height" content="630">`,
     `<meta property="product:brand" content="${escapeAttr(meta.brand)}">`,
     `<meta property="product:availability" content="${escapeAttr(meta.availability)}">`,
     `<meta property="product:condition" content="used">`,

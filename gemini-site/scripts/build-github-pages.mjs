@@ -1,6 +1,8 @@
 import {cp, link, mkdir, readFile, readdir, rm, stat, unlink, writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {transform} from 'esbuild';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outputDirectory = path.resolve(projectRoot, process.env.PAGES_OUTPUT || 'dist-pages');
@@ -14,6 +16,7 @@ const requestedBase = process.env.PAGES_BASE_PATH || defaultBase;
 const segments=requestedBase.split('/').filter(Boolean);
 const basePath = segments.length ? `/${segments.join('/')}/` : '/';
 const baseWithoutTrailingSlash = basePath.slice(0, -1);
+const siteOrigin = process.env.OWNER_WORKER_BUILD === '1' ? 'https://danny.stocklist.workers.dev' : 'https://danielong-bit.github.io';
 const previewEditor=process.env.PREVIEW_EDITOR==='1';
 if(previewEditor&&(process.env.OWNER_WORKER_BUILD==='1'||outputDirectory!==path.join(projectRoot,'dist-preview')))throw new Error('The preview editor may only be built into dist-preview.');
 import {publicDocument} from '../lib/cms/contracts.mjs';
@@ -35,6 +38,14 @@ const excludedPublicFiles = new Set([
   'cms-studio.js',
   'cms-import.js',
   'cms-charts.js',
+  'cms-calculator.js',
+  'cms-calculator-v26.js',
+  'enhancements.css',
+  'finance-planner.css',
+  'showroom-data.js',
+  'showroom.css',
+  'site-languages.css',
+  'site-languages.js',
   'assets/configs/leads.json',
 ]);
 
@@ -135,12 +146,69 @@ function escapeAttr(value = '') {
     .replaceAll('"', '&quot;');
 }
 
-async function renderTemplate(templateName, {route = '', title} = {}) {
+const cssBundleCache = new Map();
+
+function normalizeBundleCssUrls(css, cssRelDir) {
+  return css.replace(/url\(\s*(["']?)([^)"']+)\1\s*\)/gi, (full, quote, rawUrl) => {
+    const trimmed = rawUrl.trim();
+    if (!trimmed || /^(?:data:|https?:|\/\/|#|\/)/i.test(trimmed)) return full;
+    const resolved = path.posix.normalize(path.posix.join('/', cssRelDir === '.' ? '' : cssRelDir, trimmed));
+    return `url(${quote}${prefixRootPath(resolved)}${quote})`;
+  });
+}
+
+async function bundleStylesheets(html) {
+  const linkRe = /<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi;
+  const matches = [];
+  for (const match of html.matchAll(linkRe)) {
+    const tag = match[0];
+    const hrefMatch = tag.match(/href=["']([^"']+)["']/i);
+    if (!hrefMatch) continue;
+    const rawHref = hrefMatch[1].split('?')[0].split('#')[0];
+    if (/^(?:https?:|\/\/)/i.test(rawHref)) continue;
+    let relPath = rawHref;
+    if (baseWithoutTrailingSlash && relPath.startsWith(baseWithoutTrailingSlash + '/')) {
+      relPath = relPath.slice(baseWithoutTrailingSlash.length);
+    }
+    relPath = relPath.replace(/^\/+/, '');
+    if (!relPath) continue;
+    matches.push({tag, relPath, index: match.index});
+  }
+  if (matches.length <= 1) return html;
+  const cacheKey = matches.map(m => m.relPath).join('|');
+  let bundleHref = cssBundleCache.get(cacheKey);
+  if (!bundleHref) {
+    const chunks = [];
+    for (const item of matches) {
+      const filePath = path.join(outputDirectory, item.relPath);
+      const css = await readFile(filePath, 'utf8').catch(() => null);
+      if (css == null) return html;
+      chunks.push(normalizeBundleCssUrls(css, path.posix.dirname(item.relPath)));
+    }
+    const {code} = await transform(chunks.join('\n'), {loader: 'css', minify: true});
+    const hash = createHash('sha1').update(code).digest('hex').slice(0, 10);
+    const bundleFile = `bundle-${hash}.css`;
+    await writeFile(path.join(outputDirectory, bundleFile), code);
+    bundleHref = prefixRootPath(`/${bundleFile}`);
+    cssBundleCache.set(cacheKey, bundleHref);
+  }
+  let replacedFirst = false;
+  return html.replace(linkRe, tag => {
+    if (!matches.some(m => m.tag === tag)) return tag;
+    if (!replacedFirst) {
+      replacedFirst = true;
+      return `<link rel="stylesheet" href="${bundleHref}">`;
+    }
+    return '';
+  });
+}
+
+async function renderTemplate(templateName, {route = '', title, bundleCss = true} = {}) {
   let html = await readFile(path.join(templatesPath, templateName), 'utf8');
   if (title) html = html.replace(/<title>[^<]*<\/title>/i, `<title>${String(title).replaceAll('&','&amp;').replaceAll('<','&lt;')}</title>`);
 
   const canonicalPath = route ? `${basePath}${route.replace(/^\/+|\/+$/g, '')}/` : basePath;
-  const canonicalUrl = `https://danielong-bit.github.io${canonicalPath}`;
+  const canonicalUrl = `${siteOrigin}${canonicalPath}`;
   const isVehicleTemplate = ['cms-vehicle.html', 'audi.html'].includes(templateName);
   const key = isVehicleTemplate ? decodeURIComponent(route.split('/').at(-1) || '') : '';
   const vehicle = isVehicleTemplate
@@ -162,7 +230,7 @@ async function renderTemplate(templateName, {route = '', title} = {}) {
     : (existingDescMatch ? existingDescMatch[1] : 'Selected Japanese and continental reconditioned cars in Bukit Jelutong, Shah Alam — inspect photos, compare models, and message Danny on WhatsApp.');
 
   const rawImage = (vehicle && vehicle.gallery?.find(m => m.visible !== false && !m.video)?.url) || '/assets/audi-s5-v2/cover-front-left.webp';
-  const imageUrl = /^https?:\/\//i.test(rawImage) ? rawImage : `https://danielong-bit.github.io${prefixRootPath(rawImage)}`;
+  const imageUrl = /^https?:\/\//i.test(rawImage) ? rawImage : `${siteOrigin}${prefixRootPath(rawImage)}`;
 
   const schemaObj = vehicle ? {
     '@context': 'https://schema.org',
@@ -211,7 +279,8 @@ async function renderTemplate(templateName, {route = '', title} = {}) {
   }
   const descMeta = !existingDescMatch ? `<meta name="description" content="${escapeAttr(resolvedDescription)}">` : '';
   const schemaScript = schemaObj ? `<script type="application/ld+json">${safeInlineJson(schemaObj)}</script>` : '';
-  const metadata = `${descMeta}<link rel="canonical" href="${canonicalUrl}"><meta property="og:site_name" content="Danny Recon Select"><meta property="og:type" content="${vehicle ? 'product' : 'website'}"><meta property="og:title" content="${escapeAttr(resolvedTitle)}"><meta property="og:description" content="${escapeAttr(resolvedDescription)}"><meta property="og:image" content="${escapeAttr(imageUrl)}"><meta property="og:url" content="${canonicalUrl}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeAttr(resolvedTitle)}"><meta name="twitter:description" content="${escapeAttr(resolvedDescription)}"><meta name="twitter:image" content="${escapeAttr(imageUrl)}">${schemaScript}`;
+  const productMeta = vehicle ? `<meta property="product:brand" content="${escapeAttr(vehicle.make || vehicle.brand || 'Recond')}"><meta property="product:availability" content="${vehicle.status === 'sold' ? 'oos' : vehicle.status === 'reserved' ? 'pending' : 'instock'}"><meta property="product:retailer_item_id" content="${escapeAttr(vehicle.stockId || vehicle.id)}">${vehicle.priceRm != null ? `<meta property="product:price:amount" content="${escapeAttr(Math.round(Number(vehicle.priceRm)))}"><meta property="product:price:currency" content="MYR">` : ''}` : '';
+  const metadata = `${descMeta}<link rel="canonical" href="${canonicalUrl}"><meta property="og:site_name" content="Danny Recon Select"><meta property="og:locale" content="en_MY"><meta property="og:type" content="${vehicle ? 'product' : 'website'}"><meta property="og:title" content="${escapeAttr(resolvedTitle)}"><meta property="og:description" content="${escapeAttr(resolvedDescription)}"><meta property="og:image" content="${escapeAttr(imageUrl)}"><meta property="og:image:alt" content="${escapeAttr(vehicleTitle || resolvedTitle)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="${canonicalUrl}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeAttr(resolvedTitle)}"><meta name="twitter:description" content="${escapeAttr(resolvedDescription)}"><meta name="twitter:image" content="${escapeAttr(imageUrl)}">${productMeta}${schemaScript}`;
   const runtime = `<base href="${basePath}"><script>window.SITE_BASE=${safeInlineJson(basePath)};window.GITHUB_PAGES_STATIC=true;window.DANNY_PREVIEW_EDITOR=${previewEditor};window.CMS_DATA=${safeInlineJson(publicData)};</script>`;
   if (!/<head(?:\s[^>]*)?>/i.test(html) || !/<\/body>/i.test(html)) {
     throw new Error(`Template ${templateName} is missing its document head or body.`);
@@ -220,18 +289,20 @@ async function renderTemplate(templateName, {route = '', title} = {}) {
   if (vehicle) {
     html = html.replace(/(<main[^>]*id="vehicleContent"[^>]*>)[\s\S]*?(<\/main>)/, (_match, open, close) => open + initialVehicleMarkup(vehicle, publicData, {base: basePath, pathname: canonicalPath}) + close);
   }
-  return rewriteMarkupPaths(html);
+  const rewritten = rewriteMarkupPaths(html);
+  return bundleCss ? bundleStylesheets(rewritten) : rewritten;
 }
 
 async function dashboardPage() {
-  const page = await renderTemplate('workbench.html', {route:'studio',title:'Inventory workbench · Danny Recond Select'});
-  return page
+  const page = await renderTemplate('workbench.html', {route:'studio',title:'Inventory workbench · Danny Recond Select', bundleCss: false});
+  const styled = page
     .replace(/<head(?:\s[^>]*)?>/i,match=>match+welcomeHeadMarkup)
     .replace(/<body\b[^>]*>/i,match=>match+welcomeInitialMarkup)
     .replace(/<aside class="wb-sidebar">[\s\S]*?<\/aside>/,()=>ownerSidebarMarkup('/'))
     .replace('<div id="workspaceContent">', (previewEditor?'<p class="preview-editor-notice" role="status">Preview workspace · Changes are saved in this browser. The live website stays unchanged.</p>':'')+'<div id="workspaceContent">')
-    .replace('</head>', '<link rel="stylesheet" href="/assets/workbench-ui.css?v=owner-ui-20261026a"><link rel="stylesheet" href="/workbench-hierarchy.css?v=owner-nav-20261023b"></head>')
-    .replace('</body>', '<div id="workbenchUiMount"></div><script type="module" src="/assets/workbench-ui.js?v=owner-ui-20261026a"></script></body>');
+    .replace('</head>', `<link rel="stylesheet" href="${prefixRootPath('/assets/workbench-ui.css?v=owner-ui-20261026a')}"><link rel="stylesheet" href="${prefixRootPath('/workbench-hierarchy.css?v=owner-nav-20261023b')}"></head>`)
+    .replace('</body>', `<div id="workbenchUiMount"></div><script type="module" src="${prefixRootPath('/assets/workbench-ui.js?v=owner-ui-20261026a')}"></script></body>`);
+  return bundleStylesheets(styled);
 }
 
 const snapshot = JSON.parse(await readFile(publicDataPath, 'utf8'));

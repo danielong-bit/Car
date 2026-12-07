@@ -24,6 +24,7 @@ export const FB_COPY_LANGUAGES=[
 
 export const FB_COPY_TONES=[
  {id:'standard',label:'Showroom Full'},
+ {id:'editorial',label:'Apple Editorial / 极简高级'},
  {id:'concierge',label:'VIP Concierge'},
  {id:'urgent',label:'Hot Arrival'},
  {id:'marketplace',label:'Marketplace Clean'},
@@ -78,6 +79,11 @@ function buildLocalizedPost(vehicle,profile,origin,options,lang,tone){
 
  if(lang==='zh'){
   const zhStatus={sold:'已售 SOLD',reserved:'已预订 BOOKED'}[v.status]||'现车在售 FOR SALE';
+  if(tone==='editorial'){
+   const facts=[year?`${year}年`:null,v.exteriorColor||v.color,kmText].filter(Boolean).join(' · ');
+   const lines=[`${promo?promo+' — ':''}${name}`,facts||null,priceText?`${priceText}${monthly?` · 月供约 RM${monthly.toLocaleString('en-MY')}/月`:''}`:null,grade?`拍卖评级 Grade ${grade}${v.conditionExample?' (示例)':' · 原装拍卖报告可供核对'}`:null,extras.length?extras.slice(0,4).map(clean).join(' · '):null,'',`Danny Ong 亲自甄选 · ${clean(v.location||profile.location||'Shah Alam')}`,phone?`WhatsApp Danny: https://wa.me/${phone}`:null,link?`实拍画廊与月供试算 → ${link}`:null,tagLine].filter(Boolean);
+   return lines.join('\n');
+  }
   const hook=tone==='urgent'?'⚡ 热门现车刚到港 · 手快有手慢无':tone==='concierge'?'🎩 Danny 甄选日本/英国进口现车 · 一对一私人鉴赏':'';
   const lines=[`${promo?promo+' — ':''}🔥 ${zhStatus} | ${name.toUpperCase()}`];
   if(hook)lines.push(hook);
@@ -97,6 +103,11 @@ function buildLocalizedPost(vehicle,profile,origin,options,lang,tone){
 
  if(lang==='ms'){
   const msStatus={sold:'TERJUAL | SOLD',reserved:'DITEMPAH | BOOKED'}[v.status]||'UNTUK DIJUAL | READY STOCK';
+  if(tone==='editorial'){
+   const facts=[year,v.exteriorColor||v.color,kmText].filter(Boolean).join(' · ');
+   const lines=[`${promo?promo+' — ':''}${name}`,facts||null,priceText?`${priceText}${monthly?` · Anggaran RM${monthly.toLocaleString('en-MY')}/bln`:''}`:null,grade?`Gred Lelong ${grade}${v.conditionExample?' (contoh)':' · Laporan Asal Disediakan'}`:null,extras.length?extras.slice(0,4).map(clean).join(' · '):null,'',`Pilihan Danny Ong · ${clean(v.location||profile.location||'Shah Alam')}`,phone?`WhatsApp Danny: https://wa.me/${phone}`:null,link?`Galeri HD & kalkulator ansuran → ${link}`:null,tagLine].filter(Boolean);
+   return lines.join('\n');
+  }
   const hook=tone==='urgent'?'⚡ Unit Terhangat Baru Tiba · Sedia Untuk Viewing!':tone==='concierge'?'🎩 Koleksi Terpilih Danny Recon Select · Pemeriksaan Laporan Lelong Asal':'';
   const lines=[`${promo?promo+' — ':''}🔥 ${msStatus} | ${name.toUpperCase()}`];
   if(hook)lines.push(hook);
@@ -116,6 +127,11 @@ function buildLocalizedPost(vehicle,profile,origin,options,lang,tone){
 
  if(lang==='bi'){
   const biStatus={sold:'SOLD 已售',reserved:'BOOKED 已预订'}[v.status]||'FOR SALE 现车在售';
+  if(tone==='editorial'){
+   const facts=[year,v.exteriorColor||v.color,kmText].filter(Boolean).join(' · ');
+   const lines=[`${promo?promo+' — ':''}${name}`,'Japan Recond · Selected by Danny Ong / Danny 甄选日本进口现车',facts||null,priceText?`${priceText}${monthly?` · Est. RM${monthly.toLocaleString('en-MY')}/mo`:''}`:null,grade?`Grade ${grade}${v.conditionExample?' (example)':' · Original Auction Sheet Available'}`:null,extras.length?extras.slice(0,4).map(clean).join(' · '):null,'',phone?`Direct WhatsApp: https://wa.me/${phone}`:null,link?`HD Gallery & Calculator / 实拍图库与月供 → ${link}`:null,tagLine].filter(Boolean);
+   return lines.join('\n');
+  }
   const lines=[`${promo?promo+' — ':''}🔥 ${biStatus} | ${name.toUpperCase()}`];
   lines.push('🇯🇵 Curated Unregistered Recond · 日本原装甄选进口现车');
   if(phone)lines.push(`💬 Direct WhatsApp: https://wa.me/${phone}`);
@@ -135,6 +151,11 @@ function buildLocalizedPost(vehicle,profile,origin,options,lang,tone){
 
  // Default English ('en') — preserves exact test contract when tone === 'standard'
  const status={sold:'SOLD',reserved:'BOOKED'}[v.status]||'FOR SALE';
+ if(tone==='editorial'){
+  const facts=[year,v.exteriorColor||v.color,kmText].filter(Boolean).join(' · ');
+  const lines=[`${promo?promo+' — ':''}${name}`,facts||null,priceText?`${priceText}${monthly?` · Est. RM${monthly.toLocaleString('en-MY')}/mo`:''}`:null,grade?`Grade ${grade}${v.conditionExample?' (example)':' · Original auction sheet ready for viewing'}`:null,extras.length?extras.slice(0,4).map(clean).join(' · '):null,'',`Personally selected by ${clean(profile.name||'Danny Ong')} · ${clean(v.location||profile.location||'Shah Alam')}`,phone?`WhatsApp Danny: https://wa.me/${phone}`:null,link?`Full gallery & monthly calculator → ${link}`:null,[...new Set([hashtag(v.make||v.brand),hashtag((v.make||v.brand||'')+' '+(v.model||'')),'recondcarmalaysia','DannyReconSelect'].filter(Boolean))].map(value=>'#'+value).join(' ')].filter(Boolean);
+  return lines.join('\n');
+ }
  const lines=[`${promo?promo+' — ':''}🔥 ${status} | ${name.toUpperCase()}`];
  if(tone==='concierge')lines.push('🎩 Private Showroom Viewing · Original Auction Sheet Verification');
  else if(tone==='urgent')lines.push('⚡ High-Demand Spec Just Landed · Arrange Immediate Inspection');
@@ -227,6 +248,25 @@ export function buildFacebookAdCampaignData(vehicle,profile={},origin=DEFAULT_OR
   whatsappUrl:phone?`https://wa.me/${phone}?text=${encodeURIComponent(`Hi Danny, saw your Facebook post for ${carTitle} (#${v.stockId}). Is it still available?\n${adUrl}`)}`:'',
   isLive,
   status:v.status||'draft',
+ };
+}
+
+export function buildMetaAdsManagerPack(vehicle,profile={},origin=DEFAULT_ORIGIN,options={}){
+ const campaignData=buildFacebookAdCampaignData(vehicle,profile,origin,options);
+ const packLines=[
+  `=== META ADS MANAGER PACK (${campaignData.campaign}) ===`,
+  `Headline: ${campaignData.headline}`,
+  `Description: ${campaignData.linkDescription}`,
+  `CTA Button: ${campaignData.ctaLabel}`,
+  `Destination URL: ${campaignData.adUrl}`,
+  campaignData.whatsappUrl?`Click-to-WhatsApp URL: ${campaignData.whatsappUrl}`:'',
+  '',
+  '--- Primary Text ---',
+  campaignData.postText,
+ ].filter(line=>line!=='');
+ return {
+  ...campaignData,
+  formattedPack:packLines.join('\n'),
  };
 }
 
@@ -376,6 +416,7 @@ export function openFacebookAdStudio(vehicle,profile={},doc=document,options={})
       <input id="facebookAdLink" type="text" readonly>
       <button type="button" class="button quiet small" data-copy-link>Copy URL</button>
       <a class="button quiet small" id="facebookShareDirect" target="_blank" rel="noopener">Share to FB ↗</a>
+      <a class="button quiet small" id="facebookOgDebugger" target="_blank" rel="noopener" title="Refresh Facebook OpenGraph preview card">OG Debugger ↗</a>
       <a class="button quiet small" id="facebookAdPreviewLink" target="_blank" rel="noopener">Landing ↗</a>
      </div>
     </div>
@@ -398,6 +439,7 @@ export function openFacebookAdStudio(vehicle,profile={},doc=document,options={})
    <span role="status" aria-live="polite"></span>
    <div class="fb-footer-actions">
     <button type="button" class="button quiet" data-copy-mp>Copy Marketplace Title + Price</button>
+    <button type="button" class="button quiet" data-copy-ads-pack>Copy Ads Manager Pack</button>
     <button type="button" class="button" data-copy-post>Copy full ad copy</button>
    </div>
   </footer>`;
@@ -406,6 +448,7 @@ export function openFacebookAdStudio(vehicle,profile={},doc=document,options={})
  const linkInput=dialog.querySelector('#facebookAdLink');
  const previewAnchor=dialog.querySelector('#facebookAdPreviewLink');
  const shareAnchor=dialog.querySelector('#facebookShareDirect');
+ const ogDebugAnchor=dialog.querySelector('#facebookOgDebugger');
  const campaignSel=dialog.querySelector('#fbCampaignSelect');
  const toneSel=dialog.querySelector('#fbToneSelect');
  const monthlyChk=dialog.querySelector('#fbIncludeMonthly');
@@ -426,6 +469,7 @@ export function openFacebookAdStudio(vehicle,profile={},doc=document,options={})
   linkInput.value=campaignData.adUrl;
   previewAnchor.href=campaignData.adUrl||'#/';
   shareAnchor.href=campaignData.shareUrl||campaignData.adUrl||'#/';
+  if(ogDebugAnchor)ogDebugAnchor.href=campaignData.adUrl?`https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(campaignData.adUrl)}`:'#';
   if(!preserveEditedText)text.value=campaignData.postText;
   else campaignData.postText=text.value;
   if(mockupMount)mockupMount.innerHTML=renderFacebookAdPreviewMarkup(campaignData,vehicle,profile,activePreview,doc.defaultView?.SITE_BASE||'/');
@@ -473,6 +517,10 @@ export function openFacebookAdStudio(vehicle,profile={},doc=document,options={})
  };
 
  dialog.querySelector('[data-copy-link]').onclick=()=>copyText(linkInput.value,'Ad link copied! Paste into Facebook Ads Manager Destination URL.');
+ dialog.querySelector('[data-copy-ads-pack]')?.addEventListener('click',()=>{
+  const pack=buildMetaAdsManagerPack(vehicle,profile,origin,{campaign:activeCampaign,lang:activeLang,tone:activeTone,includeMonthly,finance:options.finance,promoHeadline,includeDraftLink:true});
+  void copyText(pack.formattedPack,'Full Meta Ads Manager pack copied (Headline, Description, CTA, URL & Copy)!');
+ });
  dialog.querySelector('[data-copy-post]').onclick=()=>copyText(text.value,'Ad post copied! Logged to recent Facebook ad activity.');
  dialog.querySelector('[data-copy-mp]').onclick=()=>{
   const mp=buildMarketplaceListingFields(vehicle,profile,origin,options.finance||{});
