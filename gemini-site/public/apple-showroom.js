@@ -749,28 +749,6 @@
     if (!state.ownerAuthed) state.ownerMode = false;
     document.getElementById('ownerBar').classList.toggle('hidden', !(state.ownerAuthed && state.ownerMode));
   }
-  let loginPreVerified = false;
-  function setLoginStatus(type, message) {
-    const box = document.getElementById('loginStatusBox');
-    const errEl = document.getElementById('loginError');
-    if (errEl) errEl.classList.add('hidden');
-    if (!box) return;
-    if (!type || !message) {
-      box.className = 'hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2 border';
-      box.innerHTML = '';
-      return;
-    }
-    const styles = {
-      ok: 'bg-emerald-500/12 border-emerald-500/35 text-emerald-400',
-      error: 'bg-rose-500/12 border-rose-500/35 text-rose-400',
-      info: 'bg-[var(--accent)]/12 border-[var(--accent)]/35 text-[var(--accent)]',
-    };
-    const icon = type === 'ok' ? 'check-circle-2' : (type === 'error' ? 'x-circle' : 'loader-2');
-    const spin = type === 'info' ? ' animate-spin' : '';
-    box.className = `rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2 border ${styles[type] || styles.info}`;
-    box.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0${spin}"></i><span>${esc(message)}</span>`;
-    if (window.lucide) lucide.createIcons();
-  }
   function triggerLoginShake() {
     const panel = document.getElementById('ownerLoginPanel');
     if (!panel) return;
@@ -778,32 +756,31 @@
     void panel.offsetWidth;
     panel.classList.add('shake-error');
   }
-  function resetLoginPassVisibility() {
+  function setLoginPassVisible(visible) {
     const passEl = document.getElementById('loginPass');
-    const iconEl = document.getElementById('toggleLoginPassIcon');
+    const showIcon = document.getElementById('eyeShowIcon');
+    const hideIcon = document.getElementById('eyeHideIcon');
     const btnEl = document.getElementById('toggleLoginPassBtn');
-    if (passEl) {
-      passEl.type = 'password';
-      passEl.classList.add('tracking-widest');
-      passEl.classList.remove('tracking-normal', 'font-mono');
-    }
-    if (iconEl) iconEl.setAttribute('data-lucide', 'eye');
-    if (btnEl) btnEl.setAttribute('aria-label', 'Show password');
+    if (!passEl) return;
+    passEl.type = visible ? 'text' : 'password';
+    passEl.classList.toggle('tracking-widest', !visible);
+    passEl.classList.toggle('tracking-normal', visible);
+    passEl.classList.toggle('font-mono', visible);
+    if (showIcon) showIcon.classList.toggle('hidden', visible);
+    if (hideIcon) hideIcon.classList.toggle('hidden', !visible);
+    if (btnEl) btnEl.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
   }
   function openOwnerLogin() {
-    loginPreVerified = false;
     const userEl = document.getElementById('loginUser');
     const passEl = document.getElementById('loginPass');
-    const submitBtn = document.getElementById('submitLoginBtn');
+    const errEl = document.getElementById('loginError');
     const capsEl = document.getElementById('capsLockHint');
     if (userEl) userEl.value = '';
     if (passEl) passEl.value = '';
+    if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
     if (capsEl) capsEl.classList.add('hidden');
-    if (submitBtn) submitBtn.innerHTML = '<span>Unlock Admin Panel</span>';
-    resetLoginPassVisibility();
-    setLoginStatus(null, '');
+    setLoginPassVisible(false);
     document.getElementById('ownerLoginModal').classList.add('open');
-    if (window.lucide) lucide.createIcons();
     setTimeout(() => { if (userEl) userEl.focus(); }, 60);
   }
   function openAdminPanel() {
@@ -1057,83 +1034,12 @@
 
   // === REAL SERVER-SIDE CLOUDFLARE WORKER LOGIN & LOGOUT ===
   document.getElementById('ownerLoginModal').addEventListener('click', (e) => { if (e.target.id === 'ownerLoginModal') closeAllModals(); });
-  async function verifyOwnerCredentials(openAfter) {
-    const userEl = document.getElementById('loginUser');
+
+  document.getElementById('toggleLoginPassBtn')?.addEventListener('click', (e) => {
+    e.preventDefault();
     const passEl = document.getElementById('loginPass');
-    const submitBtn = document.getElementById('submitLoginBtn');
-    const checkBtn = document.getElementById('checkLoginBtn');
-    const username = (userEl?.value || '').trim();
-    const password = passEl?.value || '';
-
-    if (!username || !password) {
-      loginPreVerified = false;
-      setLoginStatus('error', !username ? 'Please enter your Owner ID first.' : 'Please enter your passcode.');
-      triggerLoginShake();
-      if (!username && userEl) userEl.focus();
-      else if (passEl) passEl.focus();
-      return;
-    }
-
-    if (openAfter && loginPreVerified && state.ownerAuthed) {
-      document.getElementById('ownerLoginModal').classList.remove('open');
-      await checkServerSession();
-      syncAuthChrome(); renderHero(); renderGrid(); openAdminPanel();
-      showToast('Signed in via Cloudflare Auth ✓');
-      return;
-    }
-
-    if (submitBtn) submitBtn.disabled = true;
-    if (checkBtn) checkBtn.disabled = true;
-    setLoginStatus('info', openAfter ? 'Verifying & unlocking…' : 'Checking credentials…');
-    try {
-      const res = await fetch('/api/owner/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ username, password }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) {
-        state.ownerAuthed = true;
-        state.ownerMode = true;
-        loginPreVerified = true;
-        if (openAfter) {
-          document.getElementById('ownerLoginModal').classList.remove('open');
-          await checkServerSession();
-          syncAuthChrome(); renderHero(); renderGrid(); openAdminPanel();
-          showToast('Signed in via Cloudflare Auth ✓');
-        } else {
-          setLoginStatus('ok', 'Correct ID & passcode — press Enter to unlock.');
-          if (submitBtn) submitBtn.innerHTML = '<span>Enter Admin Panel →</span>';
-        }
-      } else {
-        loginPreVerified = false;
-        setLoginStatus('error', data.error || 'Incorrect Owner ID or passcode.');
-        triggerLoginShake();
-      }
-    } catch (err) {
-      loginPreVerified = false;
-      setLoginStatus('error', 'Owner login requires Cloudflare deployment.');
-      triggerLoginShake();
-    } finally {
-      if (submitBtn) submitBtn.disabled = false;
-      if (checkBtn) checkBtn.disabled = false;
-    }
-  }
-
-  document.getElementById('toggleLoginPassBtn')?.addEventListener('click', () => {
-    const passEl = document.getElementById('loginPass');
-    const iconEl = document.getElementById('toggleLoginPassIcon');
-    const btnEl = document.getElementById('toggleLoginPassBtn');
     if (!passEl) return;
-    const revealing = passEl.type === 'password';
-    passEl.type = revealing ? 'text' : 'password';
-    passEl.classList.toggle('tracking-widest', !revealing);
-    passEl.classList.toggle('tracking-normal', revealing);
-    passEl.classList.toggle('font-mono', revealing);
-    if (iconEl) iconEl.setAttribute('data-lucide', revealing ? 'eye-off' : 'eye');
-    if (btnEl) btnEl.setAttribute('aria-label', revealing ? 'Hide password' : 'Show password');
-    if (window.lucide) lucide.createIcons();
+    setLoginPassVisible(passEl.type === 'password');
     passEl.focus();
   });
 
@@ -1148,12 +1054,7 @@
 
   ['loginUser', 'loginPass'].forEach((id) => {
     document.getElementById(id)?.addEventListener('input', () => {
-      if (loginPreVerified) {
-        loginPreVerified = false;
-        const submitBtn = document.getElementById('submitLoginBtn');
-        if (submitBtn) submitBtn.innerHTML = '<span>Unlock Admin Panel</span>';
-      }
-      setLoginStatus(null, '');
+      document.getElementById('loginError')?.classList.add('hidden');
     });
   });
 
@@ -1164,11 +1065,47 @@
     }
   });
 
-  document.getElementById('checkLoginBtn')?.addEventListener('click', () => verifyOwnerCredentials(false));
-
   document.getElementById('ownerLoginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    await verifyOwnerCredentials(true);
+    const errEl = document.getElementById('loginError');
+    const submitBtn = document.getElementById('submitLoginBtn');
+    const username = (document.getElementById('loginUser')?.value || '').trim();
+    const password = document.getElementById('loginPass')?.value || '';
+    errEl.classList.add('hidden');
+    if (!username || !password) {
+      errEl.textContent = !username ? 'Enter owner ID.' : 'Enter passcode.';
+      errEl.classList.remove('hidden');
+      triggerLoginShake();
+      return;
+    }
+    submitBtn.disabled = true; submitBtn.textContent = 'Verifying…';
+    try {
+      const res = await fetch('/api/owner/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        state.ownerAuthed = true;
+        state.ownerMode = true;
+        document.getElementById('ownerLoginModal').classList.remove('open');
+        await checkServerSession();
+        syncAuthChrome(); renderHero(); renderGrid(); openAdminPanel();
+        showToast('Signed in ✓');
+      } else {
+        errEl.textContent = data.error || 'Incorrect owner ID or passcode.';
+        errEl.classList.remove('hidden');
+        triggerLoginShake();
+      }
+    } catch (err) {
+      errEl.textContent = 'Owner login requires Cloudflare deployment.';
+      errEl.classList.remove('hidden');
+      triggerLoginShake();
+    } finally {
+      submitBtn.disabled = false; submitBtn.textContent = 'Unlock Admin Panel';
+    }
   });
 
   document.getElementById('adminPanelModal').addEventListener('click', (e) => { if (e.target.id === 'adminPanelModal') closeAllModals(); });
