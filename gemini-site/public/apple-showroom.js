@@ -256,7 +256,7 @@
     }
   }
 
-  async function compressImageForUpload(file, maxEdge = 1280, quality = 0.78) {
+  async function compressImageForUpload(file, maxEdge = 1600, quality = 0.85) {
     if (!file || (file.type && !/^image\//i.test(file.type))) return file;
     try {
       let srcW = 0, srcH = 0, drawSource = null, cleanup = () => {};
@@ -287,9 +287,9 @@
     } catch (e) {}
     return file;
   }
-  async function uploadMediaToCloudflare(file) {
+  async function uploadMediaToCloudflare(file, maxEdge = 1600, quality = 0.85) {
     try {
-      const payload = await compressImageForUpload(file);
+      const payload = await compressImageForUpload(file, maxEdge, quality);
       const mime = payload.type || file.type || 'image/webp';
       const res = await fetch('/api/owner/media', { method: 'POST', headers: { 'Content-Type': mime }, body: payload, credentials: 'same-origin' });
       if (res.ok) {
@@ -1239,7 +1239,7 @@
     const urls = new Set();
     state.vehicles.forEach((v) => {
       if (v.image && v.image.includes('/assets/uploads/')) urls.add(v.image);
-      (v.gallery || []).forEach((g) => { if (g.src && g.src.includes('/assets/uploads/')) urls.add(g.src); });
+      (v.gallery || []).forEach((g) => { if (g.src && g.src.includes('/assets/uploads/') && g.cat !== 'Docs' && !g.isDoc) urls.add(g.src); });
     });
     const list = Array.from(urls);
     if (!list.length) { showToast('No uploaded photos to optimize'); return; }
@@ -1253,8 +1253,8 @@
         const resp = await fetch(oldUrl, { credentials: 'same-origin' });
         if (!resp.ok) continue;
         const origBlob = await resp.blob();
-        if (origBlob.size <= 240 * 1024) continue;
-        const small = await compressImageForUpload(origBlob, 1280, 0.78);
+        if (origBlob.size <= 350 * 1024) continue;
+        const small = await compressImageForUpload(origBlob, 1600, 0.85);
         if (!small || small.size >= origBlob.size * 0.85) continue;
         const upRes = await fetch('/api/owner/media', { method: 'POST', headers: { 'Content-Type': small.type || 'image/jpeg' }, body: small, credentials: 'same-origin' });
         if (!upRes.ok) continue;
@@ -1269,6 +1269,7 @@
           if (replaced.has(v.image)) v.image = replaced.get(v.image);
           (v.gallery || []).forEach((g) => { if (replaced.has(g.src)) g.src = replaced.get(g.src); });
         });
+        preloadedImgs.clear();
         await publishToCloudflare(true);
         renderHero(); renderGrid(); renderAdminPanel();
         showToast(`Optimized ${replaced.size} photos (saved ${(savedBytes / (1024 * 1024)).toFixed(1)} MB) ✓`);
@@ -1341,7 +1342,7 @@
     const f = e.target.files?.[0]; if (!f) return;
     const c = state.vehicles.find((v) => v.id === state.activeEditId); if (!c) return;
     showToast('Uploading auction sheet…');
-    c.auctionSheet = await uploadMediaToCloudflare(f);
+    c.auctionSheet = await uploadMediaToCloudflare(f, 2200, 0.88);
     saveVehicles(); showToast('Auction sheet uploaded'); e.target.value = '';
   });
   document.getElementById('ownerGalleryAdd').addEventListener('change', async (e) => {
