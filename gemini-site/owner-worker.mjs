@@ -32,7 +32,7 @@ async function correctPassword(password,stored){
 }
 function protectResponse(response){return new Response(response.body,{status:response.status,statusText:response.statusText,headers:new Headers([...response.headers,...Object.entries(privateHeaders)])});}
 export default{
- async fetch(request,env){
+ async fetch(request,env,ctx){
   const url=new URL(request.url);let path;
   try{path=decodeURIComponent(url.pathname).replace(/\/+/g,'/').toLowerCase();}catch{return new Response('Invalid path',{status:400});}
   if(path==='/api/analytics/visit'||path==='/api/analytics/event'){
@@ -72,10 +72,19 @@ export default{
   if(path==='/api/content/published'||path.startsWith('/assets/uploads/')){
    if(!['GET','HEAD'].includes(request.method))return json({error:'Method not allowed.'},405);
    if(!env.CONTENT_STORE)return path.startsWith('/assets/')?env.ASSETS.fetch(request):json({document:null,revision:0});
+   const edgeCache=path.startsWith('/assets/uploads/')&&request.method==='GET'&&typeof caches!=='undefined'?caches.default:null;
+   const cacheKey=edgeCache?new Request(url.origin+url.pathname,{method:'GET'}):null;
+   if(edgeCache&&cacheKey){const cached=await edgeCache.match(cacheKey);if(cached)return cached;}
    const headers=new Headers(request.headers);headers.delete('X-Owner-Media');if(path.startsWith('/assets/')&&await authenticated(request,env))headers.set('X-Owner-Media','1');
    const response=await env.CONTENT_STORE.get(env.CONTENT_STORE.idFromName('showroom')).fetch(new Request(request,{headers}));
    if(response.status===404&&path.startsWith('/assets/'))return env.ASSETS.fetch(request);
-   const result=new Response(request.method==='HEAD'?null:response.body,response);if(path==='/api/content/published')result.headers.set('Access-Control-Allow-Origin','*');return result;
+   const result=new Response(request.method==='HEAD'?null:response.body,response);
+   if(path==='/api/content/published')result.headers.set('Access-Control-Allow-Origin','*');
+   if(edgeCache&&cacheKey&&result.ok&&result.headers.get('Cache-Control')?.includes('public')){
+    const toCache=result.clone();
+    if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(edgeCache.put(cacheKey,toCache));else await edgeCache.put(cacheKey,toCache);
+   }
+   return result;
   }
   if(path.startsWith('/api/owner/')){
    if(!['/api/owner/login','/api/owner/logout'].includes(path)){
