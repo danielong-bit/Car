@@ -256,17 +256,34 @@
     }
   }
 
-  async function compressImageForUpload(file, maxEdge = 1600, quality = 0.82) {
-    if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type)) return file;
+  async function compressImageForUpload(file, maxEdge = 1280, quality = 0.78) {
+    if (!file || (file.type && !/^image\//i.test(file.type))) return file;
     try {
-      const bmp = await createImageBitmap(file);
-      const scale = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
-      const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+      let srcW = 0, srcH = 0, drawSource = null, cleanup = () => {};
+      if (typeof createImageBitmap === 'function') {
+        const bmp = await createImageBitmap(file);
+        srcW = bmp.width; srcH = bmp.height; drawSource = bmp;
+        cleanup = () => { try { bmp.close(); } catch (e) {} };
+      } else {
+        const url = URL.createObjectURL(file);
+        const im = await new Promise((resolve, reject) => {
+          const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = url;
+        });
+        srcW = im.naturalWidth; srcH = im.naturalHeight; drawSource = im;
+        cleanup = () => URL.revokeObjectURL(url);
+      }
+      const scale = Math.min(1, maxEdge / Math.max(srcW, srcH));
+      const w = Math.max(1, Math.round(srcW * scale)), h = Math.max(1, Math.round(srcH * scale));
       const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
-      canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
-      bmp.close();
-      const blob = await new Promise((res) => canvas.toBlob(res, 'image/webp', quality));
-      if (blob && blob.size > 0 && blob.size < file.size) return blob;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(drawSource, 0, 0, w, h);
+      cleanup();
+      let blob = await new Promise((res) => canvas.toBlob(res, 'image/webp', quality));
+      if (!blob || blob.type !== 'image/webp') {
+        blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', quality));
+      }
+      if (blob && blob.size > 0 && (blob.size < file.size || scale < 1)) return blob;
     } catch (e) {}
     return file;
   }
@@ -1215,6 +1232,56 @@
   document.getElementById('adminImportInput').addEventListener('change', importHandler);
   document.getElementById('resetDemoBtn').addEventListener('click', () => { loadLivePublishedData(true); showToast('Reloaded live stock'); });
   document.getElementById('adminPublishNowBtn')?.addEventListener('click', () => publishToCloudflare(true));
+  document.getElementById('adminOptimizePhotosBtn')?.addEventListener('click', async () => {
+    if (!state.ownerAuthed) { openOwnerLogin(); return; }
+    const btn = document.getElementById('adminOptimizePhotosBtn');
+    const lbl = document.getElementById('adminOptimizeLabel');
+    const urls = new Set();
+    state.vehicles.forEach((v) => {
+      if (v.image && v.image.includes('/assets/uploads/')) urls.add(v.image);
+      (v.gallery || []).forEach((g) => { if (g.src && g.src.includes('/assets/uploads/')) urls.add(g.src); });
+    });
+    const list = Array.from(urls);
+    if (!list.length) { showToast('No uploaded photos to optimize'); return; }
+    btn.disabled = true;
+    const replaced = new Map();
+    let savedBytes = 0, done = 0;
+    try {
+      for (const oldUrl of list) {
+        done++;
+        if (lbl) lbl.textContent = `Optimizing ${done}/${list.length}…`;
+        const resp = await fetch(oldUrl, { credentials: 'same-origin' });
+        if (!resp.ok) continue;
+        const origBlob = await resp.blob();
+        if (origBlob.size <= 240 * 1024) continue;
+        const small = await compressImageForUpload(origBlob, 1280, 0.78);
+        if (!small || small.size >= origBlob.size * 0.85) continue;
+        const upRes = await fetch('/api/owner/media', { method: 'POST', headers: { 'Content-Type': small.type || 'image/jpeg' }, body: small, credentials: 'same-origin' });
+        if (!upRes.ok) continue;
+        const upData = await upRes.json().catch(() => ({}));
+        if (upData.url) {
+          replaced.set(oldUrl, upData.url);
+          savedBytes += (origBlob.size - small.size);
+        }
+      }
+      if (replaced.size > 0) {
+        state.vehicles.forEach((v) => {
+          if (replaced.has(v.image)) v.image = replaced.get(v.image);
+          (v.gallery || []).forEach((g) => { if (replaced.has(g.src)) g.src = replaced.get(g.src); });
+        });
+        await publishToCloudflare(true);
+        renderHero(); renderGrid(); renderAdminPanel();
+        showToast(`Optimized ${replaced.size} photos (saved ${(savedBytes / (1024 * 1024)).toFixed(1)} MB) ✓`);
+      } else {
+        showToast('All photos are already fast & optimized ✓');
+      }
+    } catch (err) {
+      showToast('Optimization paused — please retry');
+    } finally {
+      btn.disabled = false;
+      if (lbl) lbl.textContent = 'Optimize Photos';
+    }
+  });
 
   document.getElementById('adminInventoryList').addEventListener('click', (e) => {
     const ed = e.target.closest('[data-admin-edit]'); if (ed) { closeAllModals(); openOwnerDrawer(ed.dataset.adminEdit); return; }
