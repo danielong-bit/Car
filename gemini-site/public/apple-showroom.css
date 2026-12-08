@@ -270,3 +270,10 @@ header.safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .reveal { opacity: 1 !important; transform: none !important; }
 }
+
+@keyframes loginShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+.shake-error { animation: loginShake 0.36s cubic-bezier(.36,.07,.19,.97) both; }

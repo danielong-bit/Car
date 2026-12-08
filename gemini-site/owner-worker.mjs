@@ -20,7 +20,7 @@ async function authenticated(request,env){
   if(!await crypto.subtle.verify('HMAC',await sessionKey(env),fromBase64(signature),encoder.encode(payload)))return false;
   const data=JSON.parse(new TextDecoder().decode(fromBase64(payload)));
   const now=Math.floor(Date.now()/1000);
-  return data.sub==='DannyOng'&&Number.isInteger(data.exp)&&data.exp>now&&data.exp<=now+MAX_AGE;
+  return data.sub==='danny'&&Number.isInteger(data.exp)&&data.exp>now&&data.exp<=now+MAX_AGE;
  }catch{return false;}
 }
 async function correctPassword(password,stored){
@@ -97,8 +97,8 @@ export default{
    let data;try{data=JSON.parse(body);}catch{return json({error:'Invalid request.'},400);}
    if(typeof data.username!=='string'||typeof data.password!=='string'||data.password.length>128)return json({error:'Incorrect owner name or password.'},401);
    const valid=await correctPassword(data.password,env.OWNER_PASSWORD_HASH);
-   if(data.username!=='DannyOng'||!valid)return json({error:'Incorrect owner name or password.'},401);
-   const payload=bytesToBase64(encoder.encode(JSON.stringify({sub:'DannyOng',exp:Math.floor(Date.now()/1000)+MAX_AGE,nonce:crypto.randomUUID()})));
+   if(data.username!=='danny'||!valid)return json({error:'Incorrect owner name or password.'},401);
+   const payload=bytesToBase64(encoder.encode(JSON.stringify({sub:'danny',exp:Math.floor(Date.now()/1000)+MAX_AGE,nonce:crypto.randomUUID()})));
    const signature=bytesToBase64(await crypto.subtle.sign('HMAC',await sessionKey(env),encoder.encode(payload)));
    return json({ok:true},200,{'Set-Cookie':`${COOKIE}=${payload}.${signature}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${MAX_AGE}`});
   }
