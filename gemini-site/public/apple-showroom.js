@@ -180,10 +180,13 @@
     };
   }
 
+  const BOOT_CMS_DOC = (window.CMS_DATA && Array.isArray(window.CMS_DATA.vehicles) && window.CMS_DATA.vehicles.length) ? window.CMS_DATA : null;
+  const INITIAL_VEHICLES = BOOT_CMS_DOC ? BOOT_CMS_DOC.vehicles.map(mapCmsVehicle) : structuredClone(DEFAULT_VEHICLES);
+
   const state = {
-    vehicles: structuredClone(DEFAULT_VEHICLES),
-    cmsDocument: null,
-    heroId: DEFAULT_VEHICLES[0].id,
+    vehicles: INITIAL_VEHICLES,
+    cmsDocument: BOOT_CMS_DOC,
+    heroId: INITIAL_VEHICLES[0].id,
     lang: loadPref(LANG_KEY, 'en'),
     theme: loadPref(THEME_KEY, 'obsidian'),
     ownerAuthed: false,
@@ -215,7 +218,8 @@
   };
 
   // === CLOUDFLARE WORKER LIVE DATA & SERVER-SIDE AUTH ===
-  async function loadLivePublishedData() {
+  async function loadLivePublishedData(force = false) {
+    if (!force && window.CMS_CONTENT_CURRENT && state.cmsDocument) return;
     try {
       const res = await fetch('/api/content/published', { credentials: 'same-origin' });
       if (!res.ok) return;
@@ -431,10 +435,18 @@
     state.heroId = car.id;
     const idx = state.vehicles.findIndex((v) => v.id === car.id);
     const img = document.getElementById('heroImage');
-    img.src = car.image; img.alt = `${car.brand} ${car.model}`;
+    img.alt = `${car.brand} ${car.model}`;
     img.style.objectPosition = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`;
     img.style.transform = `scale(${(car.zoom ?? 100) / 100})`;
-    img.className = 'w-full h-full object-cover transition-all duration-700 ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
+    const baseHeroCls = 'w-full h-full object-cover transition-opacity duration-300 ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
+    if (img.getAttribute('src') !== car.image) {
+      img.className = baseHeroCls + ' opacity-0';
+      img.onload = () => { img.className = baseHeroCls + ' opacity-100'; };
+      img.src = car.image;
+      if (img.complete && img.naturalWidth > 0) img.className = baseHeroCls + ' opacity-100';
+    } else {
+      img.className = baseHeroCls + ' opacity-100';
+    }
 
     const badge = document.getElementById('heroStatusBadge');
     badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase backdrop-blur-md ' + statusPillClass(car.status);
@@ -655,11 +667,54 @@
     if (car.auctionSheet) list.push({ label: 'Auction Sheet', cat: 'Docs', src: car.auctionSheet, isDoc: true });
     return list;
   }
+  const preloadedImgs = new Map();
+  function warmImage(src) {
+    if (!src || preloadedImgs.has(src)) return;
+    const im = new Image();
+    im.decoding = 'async';
+    im.src = src;
+    preloadedImgs.set(src, im);
+    if (typeof im.decode === 'function') im.decode().catch(() => {});
+  }
+  function preloadNeighbors(list, idx) {
+    if (!list || !list.length) return;
+    [idx + 1, idx - 1, idx + 2].forEach((n) => {
+      const item = list[(n + list.length) % list.length];
+      if (item && item.src) warmImage(item.src);
+    });
+  }
+  let activeImgSwapSeq = 0;
   function setDetailMainImage(src, car) {
     const img = document.getElementById('detailImage');
-    img.src = src; img.style.objectPosition = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`;
+    const shimmer = document.getElementById('detailStageShimmer');
+    const seq = ++activeImgSwapSeq;
+    const baseCls = 'w-full h-full object-cover transition-opacity duration-200 ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
+    img.style.objectPosition = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`;
     img.style.transform = `scale(${(car.zoom ?? 100) / 100})`;
-    img.className = 'w-full h-full object-cover ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
+    const cached = preloadedImgs.get(src);
+    if (cached && cached.complete && cached.naturalWidth > 0) {
+      if (shimmer) shimmer.classList.add('hidden');
+      img.className = baseCls + ' opacity-100';
+      img.src = src;
+      return;
+    }
+    if (shimmer) shimmer.classList.remove('hidden');
+    const loader = new Image();
+    loader.decoding = 'async';
+    loader.onload = () => {
+      if (seq !== activeImgSwapSeq) return;
+      preloadedImgs.set(src, loader);
+      img.src = src;
+      img.className = baseCls + ' opacity-100';
+      if (shimmer) shimmer.classList.add('hidden');
+    };
+    loader.onerror = () => {
+      if (seq !== activeImgSwapSeq) return;
+      img.src = src;
+      img.className = baseCls + ' opacity-100';
+      if (shimmer) shimmer.classList.add('hidden');
+    };
+    loader.src = src;
   }
   function renderDetailGallery(car) {
     const full = getCarFullGallery(car), filtered = state.galleryCat === 'All' ? full : full.filter((g) => g.cat === state.galleryCat);
@@ -667,23 +722,25 @@
     if (state.galleryIdx >= activeList.length) state.galleryIdx = 0;
     const current = activeList[state.galleryIdx] || activeList[0];
     if (current) setDetailMainImage(current.src, car);
+    preloadNeighbors(activeList, state.galleryIdx);
     const multi = activeList.length > 1;
     const counter = document.getElementById('detailPhotoCounter');
     counter.classList.toggle('hidden', !multi); counter.textContent = `${state.galleryIdx + 1} / ${activeList.length}`;
     ['detailPrevPhotoBtn', 'detailNextPhotoBtn'].forEach((id) => { const b = document.getElementById(id); b.classList.toggle('hidden', !multi); b.classList.toggle('flex', multi); });
     const tabsEl = document.getElementById('detailGalleryTabs');
-    if (full.length >= 4) {
-      const cats = ['All', ...new Set(full.map((g) => g.cat))];
+    const hasCockpit = full.length >= 2 && !full[1].isDoc;
+    if (full.length >= 4 || hasCockpit) {
+      const cats = full.length >= 4 ? ['All', ...new Set(full.map((g) => g.cat))] : [];
       tabsEl.classList.remove('hidden');
-      tabsEl.innerHTML = cats.map((cat) => {
+      const pillsHtml = cats.map((cat) => {
         const cnt = cat === 'All' ? full.length : full.filter((g) => g.cat === cat).length, act = state.galleryCat === cat;
         return `<button type="button" data-gal-cat="${esc(cat)}" class="px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition-all ${act ? 'bg-[var(--text-primary)] text-[var(--bg-base)]' : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}">${esc(cat)} <span class="opacity-70">${cnt}</span></button>`;
       }).join('');
+      const splitBtn = hasCockpit ? `<button type="button" id="toggleSplitCompareBtn" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-[11px] font-bold hover:border-[var(--accent)] transition-colors"><i data-lucide="split-square-horizontal" class="w-3.5 h-3.5"></i><span>Split</span></button>` : '';
+      tabsEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${pillsHtml}</div>${splitBtn}`;
     } else { tabsEl.classList.add('hidden'); tabsEl.innerHTML = ''; }
-    const hasCockpit = full.length >= 2 && !full[1].isDoc;
     document.getElementById('detailGalleryThumbs').innerHTML = full.length > 1
-      ? activeList.map((g, gi) => `<button type="button" data-gallery-idx="${gi}" class="gal-thumb-btn shrink-0 flex items-center gap-2 p-1 pr-3 rounded-xl bg-[var(--bg-subtle)] border ${gi === state.galleryIdx ? 'border-[var(--accent)]' : 'border-[var(--border-subtle)]'} hover:border-[var(--accent)] text-xs font-semibold transition-colors"><img src="${g.src}" alt="${esc(g.label)}" loading="lazy" class="w-12 h-8 rounded-lg object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><span>${esc(g.label)}</span></button>`).join('') +
-        (hasCockpit ? `<button type="button" id="toggleSplitCompareBtn" class="shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-bold hover:border-[var(--accent)]"><i data-lucide="split-square-horizontal" class="w-4 h-4"></i><span>Split Compare</span></button>` : '')
+      ? activeList.map((g, gi) => `<button type="button" data-gallery-idx="${gi}" title="${esc(g.label)}" class="gal-thumb-btn relative aspect-[16/10] rounded-lg overflow-hidden bg-zinc-900 border-2 transition-all cursor-pointer ${gi === state.galleryIdx ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60 opacity-100 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'}"><img src="${g.src}" alt="${esc(g.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /></button>`).join('')
       : '';
     if (window.lucide) lucide.createIcons();
   }
@@ -980,8 +1037,17 @@
     renderCompareDock(); renderGrid();
   });
   document.getElementById('detailGalleryTabs').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-gal-cat]'), car = state.vehicles.find((v) => v.id === state.activeDetailId);
-    if (b && car) { state.splitCompareActive = false; document.getElementById('compareSplitOverlay').classList.add('hidden'); state.galleryCat = b.dataset.galCat; state.galleryIdx = 0; renderDetailGallery(car); }
+    const car = state.vehicles.find((v) => v.id === state.activeDetailId);
+    if (!car) return;
+    if (e.target.closest('#toggleSplitCompareBtn')) {
+      const full = getCarFullGallery(car); if (full.length < 2) return;
+      state.splitCompareActive = !state.splitCompareActive;
+      const ov = document.getElementById('compareSplitOverlay');
+      if (state.splitCompareActive) { setDetailMainImage(full[0].src, car); document.getElementById('compareSplitTopImg').src = full[1].src; ov.classList.remove('hidden'); document.getElementById('magnifierLoupe').classList.remove('active'); } else ov.classList.add('hidden');
+      return;
+    }
+    const b = e.target.closest('[data-gal-cat]');
+    if (b) { state.splitCompareActive = false; document.getElementById('compareSplitOverlay').classList.add('hidden'); state.galleryCat = b.dataset.galCat; state.galleryIdx = 0; renderDetailGallery(car); }
   });
   document.getElementById('detailGalleryThumbs').addEventListener('click', (e) => {
     const car = state.vehicles.find((v) => v.id === state.activeDetailId); if (!car) return;
@@ -1008,14 +1074,24 @@
   const stageFrame = document.getElementById('detailStageFrame'), loupe = document.getElementById('magnifierLoupe');
   if (window.matchMedia('(pointer: fine)').matches) {
     stageFrame.addEventListener('mousemove', (e) => {
-      if (state.splitCompareActive) { loupe.classList.remove('active'); return; }
+      if (state.splitCompareActive || e.target.closest('button')) { loupe.classList.remove('active'); return; }
       const img = document.getElementById('detailImage'), r = stageFrame.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (x < 62 || x > r.width - 62) { loupe.classList.remove('active'); return; }
       loupe.style.left = (x - 75) + 'px'; loupe.style.top = (y - 75) + 'px';
       loupe.style.backgroundImage = `url("${img.src}")`; loupe.style.backgroundSize = `${r.width * 2}px ${r.height * 2}px`; loupe.style.backgroundPosition = `${(x / r.width) * 100}% ${(y / r.height) * 100}%`;
       loupe.classList.add('active');
     });
     stageFrame.addEventListener('mouseleave', () => loupe.classList.remove('active'));
   }
+
+  // Hover/touch prefetch of car gallery photos for 0ms modal open
+  document.getElementById('vehicleGrid').addEventListener('pointerenter', (e) => {
+    const card = e.target.closest('[data-open-detail]');
+    if (!card) return;
+    const car = state.vehicles.find((v) => v.id === card.dataset.openDetail);
+    if (!car) return;
+    getCarFullGallery(car).slice(0, 4).forEach((g) => warmImage(g.src));
+  }, true);
 
   document.getElementById('bentoBudgetSlider').addEventListener('input', updateBudgetBento);
   document.getElementById('bentoFilterJumpBtn').addEventListener('click', () => { state.maxBudgetFilter = Number(document.getElementById('bentoBudgetSlider').value) || 4500; state.category = 'All'; renderCategories(); renderGrid(); document.getElementById('showroom').scrollIntoView({ behavior: 'smooth' }); });
@@ -1137,7 +1213,7 @@
   const importHandler = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (Array.isArray(d) && d.length) { state.vehicles = d; state.heroId = d[0].id; saveVehicles(); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); renderAdminPanel(); showToast(`Imported ${d.length}`); } } catch (err) { showToast('Invalid JSON'); } }; r.readAsText(f); e.target.value = ''; };
   document.getElementById('importJsonInput').addEventListener('change', importHandler);
   document.getElementById('adminImportInput').addEventListener('change', importHandler);
-  document.getElementById('resetDemoBtn').addEventListener('click', () => { loadLivePublishedData(); showToast('Reloaded live stock'); });
+  document.getElementById('resetDemoBtn').addEventListener('click', () => { loadLivePublishedData(true); showToast('Reloaded live stock'); });
   document.getElementById('adminPublishNowBtn')?.addEventListener('click', () => publishToCloudflare(true));
 
   document.getElementById('adminInventoryList').addEventListener('click', (e) => {
@@ -1176,7 +1252,7 @@
     state.siteConfig.portrait = await uploadMediaToCloudflare(f);
     saveSiteConfig(); applySiteConfig(); showToast('Portrait updated'); e.target.value = '';
   });
-  document.getElementById('adminResetAllBtn').addEventListener('click', () => { loadLivePublishedData(); showToast('Synced from Cloudflare'); });
+  document.getElementById('adminResetAllBtn').addEventListener('click', () => { loadLivePublishedData(true); showToast('Synced from Cloudflare'); });
 
   document.getElementById('doneEditBtn').addEventListener('click', () => { publishToCloudflare(true); closeAllModals(); });
   document.getElementById('ownerDrawer').addEventListener('click', (e) => { if (e.target.id === 'ownerDrawer') closeAllModals(); });
