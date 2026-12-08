@@ -451,22 +451,55 @@
     document.getElementById('compareCountText').textContent = `${state.compareIds.length} Selected`;
   }
 
+  // === BULLETPROOF MODAL OPEN/CLOSE (NO HASH RE-OPEN RACE!) ===
   let modalHistoryPushed = false;
-  function markModalOpened() {
+  let suppressHashCheck = false;
+
+  function markModalOpened(targetHash = null) {
     document.body.style.overflow = 'hidden';
-    if (!modalHistoryPushed) { try { history.pushState({ drsModal: true }, ''); modalHistoryPushed = true; } catch (e) {} }
+    if (!modalHistoryPushed) {
+      try {
+        history.pushState({ drsModal: true }, '', targetHash || (location.pathname + location.search + location.hash));
+        modalHistoryPushed = true;
+      } catch (e) {}
+    } else if (targetHash) {
+      try { history.replaceState({ drsModal: true }, '', targetHash); } catch (e) {}
+    }
   }
+
   function closeAllModals(fromPop = false) {
     ['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal'].forEach((id) => {
-      const el = document.getElementById(id); if (el) el.classList.remove('open');
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('open');
     });
     document.body.style.overflow = '';
-    if (modalHistoryPushed && !fromPop) { modalHistoryPushed = false; try { if (history.state && history.state.drsModal) history.back(); } catch (e) {} } else modalHistoryPushed = false;
-    try { if (location.hash.startsWith('#car/')) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    suppressHashCheck = true;
+    try {
+      if (location.hash.startsWith('#car/') || location.hash === '#admin') {
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    } catch (e) {}
+    if (modalHistoryPushed && !fromPop) {
+      modalHistoryPushed = false;
+      try { if (history.state && history.state.drsModal) history.back(); } catch (e) {}
+    } else {
+      modalHistoryPushed = false;
+    }
+    setTimeout(() => { suppressHashCheck = false; }, 120);
   }
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-close-modal]')) { e.preventDefault(); e.stopPropagation(); closeAllModals(); } }, true);
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close-modal]')) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeAllModals();
+    }
+  }, true);
+
   window.addEventListener('popstate', () => {
-    if (['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal'].some((id) => document.getElementById(id)?.classList.contains('open'))) closeAllModals(true);
+    if (['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal'].some((id) => document.getElementById(id)?.classList.contains('open'))) {
+      closeAllModals(true);
+    }
   });
 
   function getCarFullGallery(car) {
@@ -524,7 +557,6 @@
     state.activeDetailId = carId;
     state.galleryCat = 'All'; state.galleryIdx = 0; state.splitCompareActive = false;
     document.getElementById('compareSplitOverlay').classList.add('hidden');
-    try { history.replaceState(null, '', '#car/' + car.id); } catch (e) {}
 
     const badge = document.getElementById('detailStatusBadge');
     badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span><span>${esc(car.status)}</span>`;
@@ -545,7 +577,7 @@
     document.getElementById('detailCompareLabel').textContent = state.compareIds.includes(carId) ? 'Added ✓' : 'Compare';
     updateLoanCalc();
     document.getElementById('detailModal').classList.add('open');
-    markModalOpened();
+    markModalOpened('#car/' + car.id);
     if (window.lucide) lucide.createIcons();
   }
 
@@ -597,7 +629,6 @@
     img.src = car.image;
   }
 
-  // Owner Auth & Admin Panel
   function syncAuthChrome() {
     const navAdmin = document.getElementById('ownerModeToggleBtn'), navWa = document.getElementById('navPublicWhatsapp'), fLbl = document.getElementById('footerOwnerLabel');
     navAdmin.classList.toggle('hidden', !state.ownerAuthed); navAdmin.classList.toggle('flex', state.ownerAuthed);
@@ -814,7 +845,6 @@
     if (b) { state.splitCompareActive = false; document.getElementById('compareSplitOverlay').classList.add('hidden'); state.galleryIdx = Number(b.dataset.galleryIdx) || 0; renderDetailGallery(car); }
   });
 
-  // Split Compare & Magnifier
   const splitOv = document.getElementById('compareSplitOverlay'); let splitDrag = false;
   const moveSplit = (e) => { const r = splitOv.getBoundingClientRect(), cx = e.touches ? e.touches[0].clientX : e.clientX, p = Math.max(5, Math.min(95, ((cx - r.left) / r.width) * 100)); document.getElementById('compareSplitTopImg').style.clipPath = `inset(0 ${100 - p}% 0 0)`; document.getElementById('compareSplitDivider').style.left = p + '%'; };
   splitOv.addEventListener('mousedown', (e) => { splitDrag = true; moveSplit(e); });
@@ -836,7 +866,6 @@
     stageFrame.addEventListener('mouseleave', () => loupe.classList.remove('active'));
   }
 
-  // Bento & Maps Events
   document.getElementById('bentoBudgetSlider').addEventListener('input', updateBudgetBento);
   document.getElementById('bentoFilterJumpBtn').addEventListener('click', () => { state.maxBudgetFilter = Number(document.getElementById('bentoBudgetSlider').value) || 4500; state.category = 'All'; renderCategories(); renderGrid(); document.getElementById('showroom').scrollIntoView({ behavior: 'smooth' }); });
   document.getElementById('deliveryRail').addEventListener('click', (e) => {
@@ -866,7 +895,6 @@
     }, () => { txt.textContent = 'Distance'; showToast('Allow location access'); }, { timeout: 6000 });
   });
 
-  // Owner Auth, Drawer & Admin Panel Listeners
   document.getElementById('ownerLoginModal').addEventListener('click', (e) => { if (e.target.id === 'ownerLoginModal') closeAllModals(); });
   document.getElementById('ownerLoginForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -921,7 +949,6 @@
   document.getElementById('adminPortraitUpload').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { state.siteConfig.portrait = r.result; saveSiteConfig(); applySiteConfig(); showToast('Portrait updated'); }; r.readAsDataURL(f); e.target.value = ''; });
   document.getElementById('adminResetAllBtn').addEventListener('click', () => { document.getElementById('resetDemoBtn').click(); try { localStorage.removeItem(SITE_CFG_KEY); } catch (e) {} state.siteConfig = loadSiteConfig(); applySiteConfig(); renderAdminPanel(); });
 
-  // Owner Drawer Inputs & Framing
   document.getElementById('doneEditBtn').addEventListener('click', () => { closeAllModals(); showToast('Saved'); });
   document.getElementById('ownerDrawer').addEventListener('click', (e) => { if (e.target.id === 'ownerDrawer') closeAllModals(); });
   ['editBrand', 'editModel', 'editPrice', 'editYear', 'editMileage', 'editColor', 'editEngine', 'editCategory', 'editShowroom', 'editVariant', 'editHighlights', 'editFocalX', 'editFocalY', 'editZoom'].forEach((id) => document.getElementById(id).addEventListener('input', commitEdit));
@@ -956,7 +983,6 @@
     showToast(`Deleted ${rem ? rem.model : 'car'}`, () => { state.vehicles = snap; saveVehicles(); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); });
   });
 
-  // Compare, Search, Keys, Swipe, Scroll Parallax
   document.getElementById('openCompareModalBtn').addEventListener('click', openCompareModal);
   document.getElementById('compareModal').addEventListener('click', (e) => { if (e.target.id === 'compareModal') closeAllModals(); });
   document.getElementById('clearCompareBtn').addEventListener('click', () => { state.compareIds = []; renderCompareDock(); renderGrid(); });
@@ -1009,7 +1035,6 @@
 
   window.addEventListener('resize', renderLocations);
 
-  // Boot
   applyTheme(state.theme);
   applyLanguage();
   applySiteConfig();
@@ -1026,6 +1051,7 @@
   if (window.lucide) lucide.createIcons();
 
   function checkDeepLink() {
+    if (suppressHashCheck) return;
     if (location.hash === '#admin') { openAdminPanel(); return; }
     const m = String(location.hash || '').match(/^#car\/([a-zA-Z0-9_-]+)$/);
     if (m && state.vehicles.some((v) => v.id === m[1])) openDetailModal(m[1]);
