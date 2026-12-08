@@ -252,11 +252,25 @@
     }
   }
 
+  async function compressImageForUpload(file, maxEdge = 1600, quality = 0.82) {
+    if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type)) return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
+      const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+      const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      bmp.close();
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/webp', quality));
+      if (blob && blob.size > 0 && blob.size < file.size) return blob;
+    } catch (e) {}
+    return file;
+  }
   async function uploadMediaToCloudflare(file) {
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch('/api/owner/media', { method: 'POST', body: fd, credentials: 'same-origin' });
+      const payload = await compressImageForUpload(file);
+      const mime = payload.type || file.type || 'image/webp';
+      const res = await fetch('/api/owner/media', { method: 'POST', headers: { 'Content-Type': mime }, body: payload, credentials: 'same-origin' });
       if (res.ok) {
         const data = await res.json();
         if (data.url) return data.url;
