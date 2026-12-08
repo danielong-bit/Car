@@ -1,0 +1,453 @@
+/* Apple x Porsche Studio Craft for /studio/ Workbench & Interactive Drag-to-Crop */
+
+/* 1. Kill Screenshot 3 empty beige voids: never stretch sibling photo tiles */
+.photo-editor-grid {
+ align-items: start;
+}
+
+html body.workbench .photo-editor-grid {
+ align-items: start !important;
+ gap: 14px !important;
+}
+
+/* 2. Smooth 120fps /studio/ hierarchy, tabular numbers & scroll performance */
+html body.workbench :is(
+ .owner-kpi strong,
+ .wb-kpis strong,
+ .row-price strong,
+ .owner-count-card > strong,
+ .visitor-totals strong
+) {
+ font-variant-numeric: tabular-nums;
+}
+
+html body.workbench :is(.wb-panel, .form-section, .owner-kpi) {
+ border-radius: 16px;
+ border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+ box-shadow: 0 2px 10px rgba(17, 19, 23, 0.04);
+}
+
+html[data-theme=dark] body.workbench :is(.wb-panel, .form-section, .owner-kpi) {
+ border-color: rgba(255, 255, 255, 0.1);
+ box-shadow: 0 4px 16px rgba(0, 0, 0, 0.34);
+}
+
+html body.workbench :is(.photo-tile, .wb-panel) {
+ content-visibility: auto;
+ contain-intrinsic-size: auto 260px;
+}
+
+html body.workbench .photo-tile {
+ border-radius: 14px;
+ overflow: hidden;
+ border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+ background: var(--surface);
+ box-shadow: 0 2px 8px rgba(17, 19, 23, 0.04);
+ transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.2s ease;
+}
+
+html[data-theme=dark] body.workbench .photo-tile {
+ border-color: rgba(255, 255, 255, 0.11);
+}
+
+@media (hover: hover) and (pointer: fine) {
+ html body.workbench .photo-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(17, 19, 23, 0.1);
+  border-color: color-mix(in srgb, var(--ink) 20%, transparent);
+ }
+}
+
+html body.workbench .photo-tile > div:first-child {
+ aspect-ratio: 16 / 10;
+ background: #0c0f14;
+}
+
+html body.workbench .photo-tile > div:first-child > img {
+ transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html body.workbench .photo-tile > .photo-actions {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 6px;
+ padding: 8px;
+ background: var(--surface-2);
+ border-top: 1px solid var(--line);
+}
+
+html body.workbench .photo-tile > .photo-actions button,
+html body.workbench .photo-adjust-crop-btn {
+ min-height: 36px;
+ padding: 6px 10px;
+ border-radius: 8px;
+ border: 1px solid var(--line);
+ background: var(--surface);
+ color: var(--ink);
+ font-size: 12px;
+ font-weight: 600;
+ cursor: pointer;
+ transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+html body.workbench :is(.photo-tile-crop-btn, .photo-adjust-crop-btn):hover {
+ border-color: color-mix(in srgb, var(--ink) 28%, transparent);
+ background: var(--surface-2);
+}
+
+html body.workbench .photo-tile .photo-options {
+ padding: 0 10px 8px;
+ border-top: 1px solid var(--line);
+ background: var(--surface);
+}
+
+html body.workbench .photo-tile .photo-options > summary {
+ cursor: pointer;
+ padding: 8px 0;
+ font-size: 12px;
+ font-weight: 600;
+ color: var(--muted);
+}
+
+/* 3. Apple Photos Interactive Drag-to-Crop Studio Dialog */
+@keyframes appleCropIn {
+ from {
+  opacity: 0;
+  transform: translateY(12px) scale(0.985);
+ }
+ to {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+ }
+}
+
+html body.workbench dialog.crop-studio-dialog {
+ width: min(940px, calc(100vw - 24px));
+ max-width: none;
+ max-height: min(92dvh, 780px);
+ margin: auto;
+ padding: 0;
+ border-radius: 20px;
+ border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+ background: var(--surface);
+ color: var(--ink);
+ box-shadow: 0 32px 96px rgba(0, 0, 0, 0.42);
+ overflow: hidden;
+ z-index: 95;
+}
+
+html body.workbench dialog.crop-studio-dialog[open] {
+ display: flex;
+ flex-direction: column;
+ animation: appleCropIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html body.workbench dialog.crop-studio-dialog::backdrop {
+ background: rgba(9, 12, 18, 0.64);
+ backdrop-filter: blur(14px) saturate(140%);
+ -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+html body.workbench .crop-studio-head {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 16px;
+ padding: 14px 20px;
+ border-bottom: 1px solid var(--line);
+}
+
+html body.workbench .crop-studio-eyebrow {
+ display: block;
+ font-size: 10px;
+ font-weight: 750;
+ letter-spacing: 0.14em;
+ text-transform: uppercase;
+ color: var(--muted);
+}
+
+html body.workbench .crop-studio-head h2 {
+ margin: 2px 0 0;
+ font-size: 18px;
+ font-weight: 700;
+ letter-spacing: -0.02em;
+ color: var(--ink);
+}
+
+html body.workbench .crop-studio-close {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ width: 44px;
+ height: 44px;
+ min-width: 44px;
+ min-height: 44px;
+ border-radius: 50%;
+ border: 1px solid var(--line);
+ background: var(--surface-2);
+ color: var(--ink);
+ font-size: 20px;
+ cursor: pointer;
+}
+
+html body.workbench .crop-studio-body {
+ flex: 1 1 auto;
+ min-height: 0;
+ overflow-y: auto;
+ display: grid;
+ grid-template-columns: minmax(0, 1.45fr) minmax(240px, 0.85fr);
+ gap: 20px;
+ padding: 18px 20px;
+ align-items: start;
+}
+
+html body.workbench .crop-studio-main {
+ display: flex;
+ flex-direction: column;
+ gap: 12px;
+ min-width: 0;
+}
+
+html body.workbench .crop-studio-stage {
+ position: relative;
+ width: 100%;
+ aspect-ratio: 16 / 10;
+ border-radius: 14px;
+ overflow: hidden;
+ background: #0c0f14;
+ border: 1px solid var(--line);
+ cursor: grab;
+ touch-action: none;
+ user-select: none;
+}
+
+html body.workbench .crop-studio-stage.is-dragging {
+ cursor: grabbing;
+}
+
+html body.workbench .crop-studio-stage img {
+ display: block;
+ width: 100%;
+ height: 100%;
+ object-fit: cover;
+ pointer-events: none;
+ user-select: none;
+}
+
+html body.workbench .crop-grid-overlay {
+ position: absolute;
+ inset: 0;
+ pointer-events: none;
+ opacity: 0;
+ transition: opacity 0.18s ease;
+}
+
+html body.workbench .crop-studio-stage.is-dragging .crop-grid-overlay,
+html body.workbench .crop-studio-stage:focus-visible .crop-grid-overlay {
+ opacity: 1;
+}
+
+html body.workbench .crop-grid-overlay span:nth-child(1),
+html body.workbench .crop-grid-overlay span:nth-child(2) {
+ position: absolute;
+ top: 0;
+ bottom: 0;
+ width: 1px;
+ background: rgba(255, 255, 255, 0.5);
+ box-shadow: 0 0 4px rgba(0, 0, 0, 0.45);
+}
+
+html body.workbench .crop-grid-overlay span:nth-child(1) {
+ left: 33.333%;
+}
+
+html body.workbench .crop-grid-overlay span:nth-child(2) {
+ left: 66.666%;
+}
+
+html body.workbench .crop-grid-overlay span:nth-child(3),
+html body.workbench .crop-grid-overlay span:nth-child(4) {
+ position: absolute;
+ left: 0;
+ right: 0;
+ height: 1px;
+ background: rgba(255, 255, 255, 0.5);
+ box-shadow: 0 0 4px rgba(0, 0, 0, 0.45);
+}
+
+html body.workbench .crop-grid-overlay span:nth-child(3) {
+ top: 33.333%;
+}
+
+html body.workbench .crop-grid-overlay span:nth-child(4) {
+ top: 66.666%;
+}
+
+html body.workbench .crop-stage-hint {
+ position: absolute;
+ left: 12px;
+ bottom: 10px;
+ padding: 4px 10px;
+ border-radius: 999px;
+ background: rgba(11, 14, 20, 0.78);
+ color: #f8fafc;
+ border: 1px solid rgba(255, 255, 255, 0.18);
+ backdrop-filter: blur(8px);
+ -webkit-backdrop-filter: blur(8px);
+ font-size: 11px;
+ font-weight: 600;
+ pointer-events: none;
+}
+
+html body.workbench .crop-studio-presets {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 6px;
+}
+
+html body.workbench .crop-preset-btn {
+ min-height: 36px;
+ padding: 6px 12px;
+ border-radius: 999px;
+ border: 1px solid var(--line);
+ background: var(--surface-2);
+ color: var(--ink);
+ font-size: 12px;
+ font-weight: 600;
+ cursor: pointer;
+ transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+html:not([data-theme=dark]) body.workbench .crop-preset-btn.is-active {
+ background: #111317;
+ border-color: #111317;
+ color: #ffffff;
+}
+
+html[data-theme=dark] body.workbench .crop-preset-btn.is-active {
+ background: #79ba98;
+ border-color: #79ba98;
+ color: #0b0c0e;
+}
+
+html body.workbench .crop-zoom-control {
+ display: flex;
+ align-items: center;
+ gap: 12px;
+ padding: 10px 12px;
+ border-radius: 12px;
+ border: 1px solid var(--line);
+ background: var(--surface-2);
+ font-size: 12.5px;
+ font-weight: 600;
+ color: var(--ink);
+}
+
+html body.workbench .crop-zoom-control strong {
+ margin-left: 6px;
+ font-variant-numeric: tabular-nums;
+}
+
+html body.workbench .crop-zoom-control input[type=range] {
+ flex: 1;
+ min-width: 0;
+ min-height: 28px;
+ accent-color: #111317;
+ cursor: pointer;
+}
+
+html[data-theme=dark] body.workbench .crop-zoom-control input[type=range] {
+ accent-color: #79ba98;
+}
+
+html body.workbench .crop-studio-sidebar {
+ display: flex;
+ flex-direction: column;
+ gap: 12px;
+ min-width: 0;
+}
+
+html body.workbench .crop-studio-previews {
+ display: grid;
+ gap: 12px;
+}
+
+html body.workbench .crop-preview-box {
+ display: grid;
+ gap: 5px;
+}
+
+html body.workbench .crop-preview-box small {
+ font-size: 11px;
+ font-weight: 600;
+ color: var(--muted);
+}
+
+html body.workbench .crop-preview-frame {
+ width: 100%;
+ border-radius: 10px;
+ overflow: hidden;
+ background: #0c0f14;
+ border: 1px solid var(--line);
+}
+
+html body.workbench .crop-preview-card {
+ aspect-ratio: 4 / 3;
+}
+
+html body.workbench .crop-preview-detail {
+ aspect-ratio: 16 / 10;
+}
+
+html body.workbench .crop-preview-frame img {
+ display: block;
+ width: 100%;
+ height: 100%;
+ object-fit: cover;
+}
+
+html body.workbench .crop-studio-coords {
+ margin: 0;
+ font-size: 12px;
+ color: var(--muted);
+ font-variant-numeric: tabular-nums;
+}
+
+html body.workbench .crop-studio-foot {
+ display: flex;
+ align-items: center;
+ justify-content: flex-end;
+ gap: 10px;
+ padding: 12px 20px;
+ border-top: 1px solid var(--line);
+ background: var(--surface);
+}
+
+html body.workbench .crop-studio-foot .button {
+ min-height: 44px;
+}
+
+@media (max-width: 768px) {
+ html body.workbench .crop-studio-body {
+  grid-template-columns: 1fr;
+  padding: 14px;
+ }
+ html body.workbench .crop-studio-previews {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+ }
+ html body.workbench :is(.crop-preset-btn, .photo-tile-crop-btn, .photo-adjust-crop-btn, .photo-tile > .photo-actions button) {
+  min-height: 44px;
+ }
+}
+
+@media (prefers-reduced-motion: reduce) {
+ html body.workbench dialog.crop-studio-dialog[open] {
+  animation: none !important;
+ }
+ html body.workbench .photo-tile,
+ html body.workbench .photo-tile > div:first-child > img,
+ html body.workbench .crop-grid-overlay {
+  transition: none !important;
+ }
+}

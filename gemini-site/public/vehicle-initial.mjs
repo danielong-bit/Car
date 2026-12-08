@@ -16,20 +16,34 @@ export function initialVehicleMarkup(input,document,{base='/',pathname=''}={}){
  const enquiryLabel=unavailable?'Enquire about similar stock':'Enquire';
  const photos=v.gallery.filter(m=>m.visible!==false&&!m.video);
  const sections=[['vehicleGallery','Photos'],['vehicleSpecifications','Equipment & specs'],['vehicleCalculator','Loan calculator'],['vehicleContact','Enquire & visit']];
- const facts=[['calendar','Year',v.year],['mileage','Mileage',v.mileage],['gear','Transmission',v.transmission],['grid','Body',v.body]];
+ const factCandidates=[
+  ['calendar','Year',v.year?String(v.year):''],
+  ['mileage','Mileage',v.mileage||(v.mileageKm!=null?Number(v.mileageKm).toLocaleString('en-MY')+' km':'')],
+  ['gear','Transmission',v.transmission||''],
+  ['grid','Body',v.body||''],
+  ['car','Colour',v.exteriorColor||v.color||''],
+  ['gear','Engine',v.engineCc?`${v.engineCc} cc`:(v.engine||'')]
+ ];
+ const facts=factCandidates.filter(([,,val])=>val&&!/^(?:not provided|—|-)$/i.test(String(val).trim())).slice(0,4);
+ if(facts.length<4){
+  for(const item of factCandidates){
+   if(facts.length>=4)break;
+   if(!facts.some(([,k])=>k===item[1]))facts.push([item[0],item[1],'—']);
+  }
+ }
  const specs=buyerSpecificationGroups(v,conditionValues(v)).core;
  const gallery=galleryMarkup(photos,title,'en');
  const askWa=q=>'https://wa.me/'+phone+'?text='+encodeURIComponent(`Hi Danny, ${title} (Stock #${v.stockId}): ${q}`);
  const quickChips=[
-  [unavailable?'Similar stock available?':'Still available?',unavailable?`Please share similar available stock to ${title} (Stock #${v.stockId}).`:`Is ${title} (Stock #${v.stockId}) still available for viewing?`],
-  ['Send auction sheet',`Please send the original Japanese auction sheet for ${title} (Stock #${v.stockId}).`],
-  ['Calculate 9-yr loan',`Please calculate a 9-year bank loan quote for ${title} (Stock #${v.stockId}${v.priceRm!=null?', '+money(v.priceRm):''}).`],
-  ['Book viewing today',`I would like to book a showroom viewing today for ${title} (Stock #${v.stockId}).`]
+  [unavailable?'Similar stock?':'Still available?',unavailable?`Please share similar available stock to ${title} (Stock #${v.stockId}).`:`Is ${title} (Stock #${v.stockId}) still available for viewing?`],
+  ['Original auction sheet',`Please send the original Japanese auction sheet for ${title} (Stock #${v.stockId}).`],
+  ['9-yr loan quote',`Please calculate a 9-year bank loan quote for ${title} (Stock #${v.stockId}${v.priceRm!=null?', '+money(v.priceRm):''}).`],
+  ['Warranty & condition',`Please explain the vehicle condition, inspection report, and warranty options for ${title} (Stock #${v.stockId}).`]
  ];
  return `<div class="detail-topline"><a class="detail-back-btn" href="${esc(stock)}" id="detailBackBtn"><span class="back-arrow" aria-hidden="true">←</span><span>Back to Stock</span></a><a class="mobile-detail-wordmark" href="${esc(base)}" aria-label="Danny Recon Select"><span class="brand-logo full-brand" aria-hidden="true"><img class="brand-logo-img brand-wordmark logo-dark" src="${esc(base)}assets/brand-wordmark-black.png" alt="" width="28" height="20" decoding="async"><img class="brand-logo-img brand-wordmark logo-light" src="${esc(base)}assets/brand-wordmark-white.png" alt="" width="28" height="20" decoding="async"></span><span class="brand-wordmark-text"><span>DANNY</span><small>RECON SELECT</small></span></a><div class="breadcrumbs"><a href="${esc(base)}">Home</a><span>/</span><a href="${esc(stock)}">Stock</a><span>/</span><span>${esc(v.stockId)}</span></div></div>
  <nav class="detail-section-nav" aria-label="Vehicle sections">${sections.map(([id,name],i)=>`<a href="${esc(pathname)}#${id}" data-detail-section="${id}" ${i===0?'aria-current="location"':''}>${name}</a>`).join('')}</nav>
  <div class="detail-grid" data-initial-vehicle="${esc(v.id)}"><div class="vehicle-reading-column">${gallery}<section class="detail-info vehicle-specifications" id="vehicleSpecifications"><h2 class="spec-list-heading">Key specifications</h2><dl class="full-spec-list">${specs.filter(([,value])=>value).map(([name,value])=>`<div><dt>${name}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section></div>
  <aside class="detail-purchase" aria-label="Vehicle summary and enquiries"><section class="purchase-heading" aria-labelledby="vehicleTitle"><div class="detail-status"><span class="detail-eyebrow-meta">${esc(v.year)} · ${esc(v.conditionType==='Recond'?'JAPAN RECOND':v.conditionType)}</span><span class="vehicle-availability" data-status="${esc(v.status)}">${v.status==='reserved'?'Booked':v.status==='sold'?'Sold':'Available'}</span></div><h1 id="vehicleTitle">${esc(v.make+' '+v.model)}</h1>${v.variant?`<p class="vehicle-variant">${esc(v.variant)}</p>`:''}<div class="purchase-price-row"><div class="purchase-price-main"><p class="stock-price${v.status==='sold'?' is-sold':''}">${v.status==='sold'?'SOLD':money(v.priceRm)}</p>${monthly!=null?`<p class="detail-monthly-est">≈ ${money(monthly)}/month est.</p>`:''}</div><div class="purchase-stock-actions"><button type="button" class="share-car-btn" id="shareCarButton">${icon('share')}<span>Share car</span></button><button type="button" class="share-car-btn share-family-btn" id="shareFamilyButton">${icon('wa')}<span>Share to Family</span></button></div></div><p class="vehicle-stock-ref">Stock reference <code>${esc(v.stockId)}</code></p></section>
- <section class="purchase-summary"><h2 class="detail-card-title">At a glance</h2><div class="purchase-facts">${facts.map(([ico,name,value])=>`<div>${icon(ico)}<span><small>${name}</small><strong>${esc(value||'Not provided')}</strong></span></div>`).join('')}</div></section>
+ <section class="purchase-summary"><h2 class="detail-card-title">At a glance</h2><div class="purchase-facts">${facts.map(([ico,name,value])=>`<div>${icon(ico)}<span><small>${name}</small><strong>${esc(value)}</strong></span></div>`).join('')}</div></section>
  <section class="vehicle-contact" id="vehicleContact"><h2 class="detail-card-title">Talk to Danny</h2><p class="contact-card-copy">Ask a question or arrange to see this car.</p><a class="button vehicle-primary-enquiry" data-wa-vehicle="${esc(v.id)}" href="${esc(enquiry)}" target="_blank" rel="noopener">${icon('wa')}<span>${enquiryLabel}</span>${icon('arrow')}</a><div class="detail-quick-chips" aria-label="Quick questions">${quickChips.map(([label,prompt])=>`<a class="detail-quick-chip" data-wa-vehicle="${esc(v.id)}" href="${esc(askWa(prompt))}" target="_blank" rel="noopener">${esc(label)}</a>`).join('')}</div><div class="danny-trust-strip" aria-label="Danny Recon Select assurance"><div class="danny-trust-item"><span class="danny-trust-dot" aria-hidden="true"></span><span><strong>Direct with Danny</strong><span>Shah Alam showroom</span></span></div><div class="danny-trust-item"><span class="danny-trust-dot" aria-hidden="true"></span><span><strong>Original Auction Sheet</strong><span>Inspection welcome</span></span></div><div class="danny-trust-item"><span class="danny-trust-dot" aria-hidden="true"></span><a class="danny-trust-link" href="${esc(base)}services/"><strong>XPEL / 3M Tint Ready</strong><span>Tint packages ↗</span></a></div></div></section>${calculatorMarkup(v,document.finance,'en')}</aside></div>`;
 }

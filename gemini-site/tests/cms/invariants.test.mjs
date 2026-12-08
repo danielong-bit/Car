@@ -31,6 +31,7 @@ import {
 import {jpjComplianceForVlt, renderServiceCare} from '../../public/service-care.mjs';
 import {renderBuyingTools} from '../../public/buying-tools.mjs';
 import {optimizedPhotoMeta, optimizedPhotos} from '../../public/optimized-photos.mjs';
+import {clampCropState, openInteractiveCropper} from '../../public/photo-framing.mjs';
 
 test('invariant: finance monthly payments obey monotonicity and principal conservation across grid', () => {
   const prices = [85000, 188000, 328000, 560000];
@@ -493,4 +494,77 @@ test('invariant: optimized-photos registers existing WebP variants and positive 
     const meta = optimizedPhotoMeta[key];
     assert.ok(meta && meta.width > 0 && meta.height > 0, `missing dimensions for ${key}`);
   }
+});
+
+test('invariant: workbench-apple.css compiles with zero warnings, balanced braces, and aligns photo-editor-grid start', async () => {
+  const raw = readFileSync(new URL('../../public/workbench-apple.css', import.meta.url), 'utf8');
+  const openCount = (raw.match(/\{/g) || []).length;
+  const closeCount = (raw.match(/\}/g) || []).length;
+  assert.equal(openCount, closeCount, `workbench-apple.css must have balanced braces (${openCount} vs ${closeCount})`);
+  const {code, warnings} = await transform(raw, {loader: 'css', minify: true});
+  assert.equal(warnings.length, 0);
+  assert.match(code, /\.photo-editor-grid\{align-items:start/);
+});
+
+test('invariant: photo-framing cropper and presets clamp cropX/cropY [0,100] and cropZoom [100,200]', async t => {
+  assert.deepEqual(clampCropState({cropX: -40, cropY: 190, cropZoom: 45}), {
+    framing: 'crop',
+    cropX: 0,
+    cropY: 100,
+    cropZoom: 100,
+  });
+  assert.deepEqual(clampCropState({framing: 'crop', cropX: 250, cropY: -5, cropZoom: 380}), {
+    framing: 'crop',
+    cropX: 100,
+    cropY: 0,
+    cropZoom: 200,
+  });
+
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  t.after(() => dom.window.close());
+  const photo = {url: '/assets/audi-s5/main-car-16x9.jpg', framing: 'crop', cropX: 140, cropY: -20, cropZoom: 280};
+  let applied = null;
+  const dialog = openInteractiveCropper(photo, '/assets/audi-s5/main-car-16x9.jpg', {
+    doc: dom.window.document,
+    onApply: next => { applied = {...next}; },
+  });
+  assert.ok(dialog);
+  await dialog.querySelector('[data-crop-preset="tight"]').onclick();
+  assert.equal(dom.window.document.getElementById('cropZoomSlider').value, '122');
+  dialog.querySelector('[data-crop-done]').onclick();
+  assert.ok(applied);
+  assert.ok(applied.cropX >= 0 && applied.cropX <= 100);
+  assert.ok(applied.cropY >= 0 && applied.cropY <= 100);
+  assert.equal(applied.cropZoom, 122);
+});
+
+test('invariant: vehicleContact in showroom.mjs and vehicle-initial.mjs omits legacy context-enquiries clutter and Not provided facts', () => {
+  const showroomSrc = readFileSync(new URL('../../public/showroom.mjs', import.meta.url), 'utf8');
+  const initialSrc = readFileSync(new URL('../../public/vehicle-initial.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(showroomSrc, /context-enquiries/);
+  assert.doesNotMatch(initialSrc, /context-enquiries/);
+
+  const html = initialVehicleMarkup(
+    {
+      id: 'bmw-m2',
+      stockId: 'M2-1',
+      make: 'BMW',
+      model: 'M2 Coupe',
+      year: 2023,
+      mileageKm: 12000,
+      transmission: 'Auto',
+      body: '',
+      exteriorColor: 'Brooklyn Grey',
+      engine: '3.0L TwinPower Turbo',
+      status: 'available',
+      priceRm: 438000,
+      gallery: [{id: 'g1', url: '/assets/car.webp', visible: true}],
+    },
+    {profile: {name: 'Danny Ong', phone: '60125686528'}, finance: {rate: 3.0, tenure: 7, downPayment: 10, method: 'reducing'}},
+    {base: '/', pathname: '/vehicle/bmw-m2/'},
+  );
+  assert.doesNotMatch(html, /Not provided/);
+  assert.doesNotMatch(html, /context-enquiries/);
+  assert.match(html, /detail-quick-chips/);
+  assert.match(html, /Brooklyn Grey/);
 });

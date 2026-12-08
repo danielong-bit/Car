@@ -951,6 +951,41 @@ html body .vehicle-reading-column > .detail-info {
  box-shadow: var(--apple-card-shadow);
 }
 
+html body .detail-purchase > .purchase-heading,
+html body #vehicleDetailModal .purchase-heading {
+ border-top: 1px solid var(--apple-glass-border) !important;
+}
+
+html body .detail-card-title,
+html body #vehicleDetailModal .detail-card-title {
+ font-size: 16px !important;
+ font-weight: 650;
+ letter-spacing: -0.018em;
+}
+
+html:not([data-theme=dark]) body .vehicle-availability[data-status=available] {
+ background: rgba(8, 127, 91, 0.1);
+ border-color: rgba(8, 127, 91, 0.25);
+ color: #087f5b;
+}
+
+html[data-theme=dark] body .vehicle-availability[data-status=available] {
+ background: rgba(121, 186, 152, 0.14);
+ border-color: rgba(121, 186, 152, 0.34);
+ color: #79ba98;
+}
+
+html body :is(.share-car-btn, .share-family-btn) {
+ background: transparent;
+ border: 1px solid var(--line);
+ color: var(--ink);
+}
+
+html body :is(.share-car-btn, .share-family-btn):hover {
+ background: var(--surface-2);
+ border-color: color-mix(in srgb, var(--ink) 24%, transparent);
+}
+
 html:not([data-theme=dark]) body .detail-purchase .vehicle-calculator .payment-result,
 html:not([data-theme=dark]) body #vehicleDetailModal #vehicleCalculator .payment-result {
  background: var(--surface-2) !important;
@@ -979,7 +1014,12 @@ html[data-theme=dark] body :is(.vehicle-calculator, #buyingLoan) input[type=rang
  accent-color: #79ba98;
 }
 
-/* Detail Quick-Question Chips & Share to Family */
+/* Detail Quick-Question Chips, Calm Concierge & Share to Family */
+html body .vehicle-contact .vehicle-primary-enquiry {
+ border-radius: 12px;
+ min-height: 48px;
+}
+
 html body .detail-quick-chips {
  display: grid;
  grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -995,23 +1035,48 @@ html body .detail-quick-chip {
  min-height: 44px;
  padding: 8px 10px;
  border-radius: 10px;
- border: 1px solid var(--apple-glass-border);
- background: var(--surface-2);
+ border: 1px solid var(--line);
+ background: var(--surface);
  color: var(--ink);
- font-size: 12px;
- font-weight: 600;
+ font-size: 12.5px;
+ font-weight: 550;
  line-height: 1.25;
  text-decoration: none;
 }
 
 html:not([data-theme=dark]) body .detail-quick-chip:hover {
  border-color: var(--apple-obsidian);
- background: var(--surface);
+ background: var(--surface-2);
 }
 
 html[data-theme=dark] body .detail-quick-chip:hover {
  border-color: #79ba98;
  background: color-mix(in srgb, #79ba98 10%, var(--surface-2));
+}
+
+html body .vehicle-contact .viewing-disclosure,
+html body .viewing-disclosure {
+ background: var(--surface);
+ border: 1px solid var(--line);
+ border-radius: 12px;
+ color: var(--ink);
+}
+
+html body .finance-documents-link {
+ display: inline-flex;
+ align-items: center;
+ min-height: 40px;
+ margin-top: 8px;
+ font-size: 12.5px;
+ font-weight: 500;
+ color: var(--muted);
+ text-decoration: none;
+}
+
+html body .finance-documents-link:hover {
+ color: var(--ink);
+ text-decoration: underline;
+ text-underline-offset: 3px;
 }
 
 html body .purchase-stock-actions {
@@ -1025,13 +1090,13 @@ html body .share-family-btn .icon {
  color: #087f5b;
 }
 
-/* 7. Personal Brand Trust Strip inside Vehicle Detail */
+/* 7. Personal Brand Trust Strip inside Vehicle Detail (1-col 3-row hairline checklist) */
 .danny-trust-strip {
  display: grid;
- grid-template-columns: repeat(3, minmax(0, 1fr));
- gap: 6px;
+ grid-template-columns: 1fr;
+ gap: 7px;
  margin: 14px 0 12px;
- padding: 10px;
+ padding: 11px 13px;
  border-radius: 12px;
  border: 1px solid var(--apple-glass-border);
  background: var(--surface-2);
@@ -1039,26 +1104,36 @@ html body .share-family-btn .icon {
 
 .danny-trust-item {
  display: flex;
- align-items: flex-start;
- gap: 7px;
+ align-items: center;
+ gap: 8px;
  min-width: 0;
- font-size: 11px;
+ font-size: 11.5px;
  line-height: 1.35;
  color: var(--muted);
+}
+
+.danny-trust-item > :is(span:last-child, a.danny-trust-link) {
+ display: flex;
+ align-items: baseline;
+ justify-content: space-between;
+ gap: 8px;
+ flex: 1;
+ min-width: 0;
+ flex-wrap: wrap;
 }
 
 .danny-trust-dot {
  flex: 0 0 auto;
  width: 7px;
  height: 7px;
- margin-top: 4px;
+ margin-top: 0;
  border-radius: 999px;
  background: var(--mint, #176b4a);
 }
 
 .danny-trust-item strong {
- display: block;
- font-size: 11px;
+ display: inline;
+ font-size: 11.5px;
  font-weight: 650;
  color: var(--ink);
 }
@@ -1071,13 +1146,6 @@ html body .share-family-btn .icon {
 .danny-trust-link:hover strong {
  text-decoration: underline;
  text-underline-offset: 2px;
-}
-
-@media (max-width: 640px) {
- .danny-trust-strip {
-  grid-template-columns: 1fr;
-  gap: 8px;
- }
 }
 
 /* 8. Cmd+K Spotlight Search Modal */
@@ -2089,9 +2157,10 @@ html body .mobile-sticky-thumb {
   margin: -9px -4px -9px 0;
  }
  html body .danny-trust-link {
-  display: inline-flex;
-  flex-direction: column;
-  justify-content: center;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
   min-height: 44px;
  }
  html body #inventory .stock-card-footer :is(.compare-check, .view-link) {
