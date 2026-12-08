@@ -14,7 +14,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'system-ui', 'sans-serif'] } } } };
   </script>
-  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209c" />
+  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209d" />
 </head>
 <body class="selection:bg-[#38bdf8]/30 selection:text-white">
   <div id="scrollProgress" aria-hidden="true"></div>
@@ -68,7 +68,7 @@
 
   <section id="hero" class="relative min-h-[100dvh] w-full flex flex-col justify-end overflow-hidden bg-[#050507] text-white">
     <div class="absolute inset-0 z-0 overflow-hidden">
-      <img id="heroImage" src="/assets/audi-s5/main-car-16x9.jpg" alt="Featured Vehicle" class="w-full h-full object-cover transition-all duration-700" decoding="async" />
+      <img id="heroImage" src="" alt="Featured Vehicle" fetchpriority="high" decoding="sync" class="w-full h-full object-cover opacity-0 transition-opacity duration-300" />
       <div class="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#050507] via-[#050507]/60 to-transparent pointer-events-none"></div>
       <div class="absolute inset-0 bg-gradient-to-r from-[#050507]/65 via-[#050507]/15 to-transparent pointer-events-none"></div>
     </div>
@@ -317,10 +317,11 @@
       <div class="modal-scroll-area overflow-y-auto p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-7 flex-1">
         <div class="lg:col-span-7 flex flex-col gap-3.5">
           <div id="detailStageFrame" class="relative rounded-2xl overflow-hidden bg-zinc-950 aspect-[16/10] border border-[var(--border-subtle)] cursor-crosshair">
-            <img id="detailImage" src="" alt="Vehicle" class="w-full h-full object-cover" />
-            <span id="detailPhotoCounter" class="hidden absolute bottom-3 right-3 z-20 px-2.5 py-1 rounded-full glass-obsidian text-[11px] font-mono font-bold text-white pointer-events-none">1 / 6</span>
-            <button id="detailPrevPhotoBtn" type="button" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full glass-obsidian text-white items-center justify-center" aria-label="Previous photo"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
-            <button id="detailNextPhotoBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full glass-obsidian text-white items-center justify-center" aria-label="Next photo"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+            <div id="detailStageShimmer" class="hidden absolute inset-0 z-10 img-shimmer pointer-events-none"></div>
+            <img id="detailImage" src="" alt="Vehicle" decoding="async" class="w-full h-full object-cover transition-opacity duration-200" />
+            <span id="detailPhotoCounter" class="hidden absolute bottom-3 right-3 z-30 px-2.5 py-1 rounded-full glass-obsidian text-[11px] font-mono font-bold text-white pointer-events-none">1 / 6</span>
+            <button id="detailPrevPhotoBtn" type="button" class="hidden absolute left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full glass-obsidian text-white hover:bg-black/85 hover:scale-105 active:scale-95 transition-all items-center justify-center shadow-lg cursor-pointer" aria-label="Previous photo"><i data-lucide="chevron-left" class="w-5 h-5 pointer-events-none"></i></button>
+            <button id="detailNextPhotoBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full glass-obsidian text-white hover:bg-black/85 hover:scale-105 active:scale-95 transition-all items-center justify-center shadow-lg cursor-pointer" aria-label="Next photo"><i data-lucide="chevron-right" class="w-5 h-5 pointer-events-none"></i></button>
             <div id="magnifierLoupe" aria-hidden="true"></div>
             <div id="compareSplitOverlay" class="hidden">
               <img id="compareSplitTopImg" src="" alt="Cockpit" class="w-full h-full object-cover pointer-events-none" style="clip-path: inset(0 50% 0 0);" />
@@ -329,8 +330,8 @@
               <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full glass-obsidian text-[10px] font-bold text-white pointer-events-none">Exterior</span>
             </div>
           </div>
-          <div id="detailGalleryTabs" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
-          <div id="detailGalleryThumbs" class="flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
+          <div id="detailGalleryTabs" class="hidden flex flex-wrap items-center justify-between gap-1.5"></div>
+          <div id="detailGalleryThumbs" class="grid grid-cols-5 sm:grid-cols-6 gap-1.5"></div>
           <div id="detailHighlights" class="flex flex-wrap gap-1.5"></div>
         </div>
 
@@ -560,6 +561,6 @@
     </div>
   </div>
 
-  <script defer src="/apple-showroom.js?v=apple-20261209c"></script>
+  <script defer src="/apple-showroom.js?v=apple-20261209d"></script>
 </body>
 </html>
