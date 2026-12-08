@@ -277,3 +277,13 @@ header.safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
   40%, 80% { transform: translateX(6px); }
 }
 .shake-error { animation: loginShake 0.36s cubic-bezier(.36,.07,.19,.97) both; }
+
+@keyframes imgShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.img-shimmer {
+  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.03) 75%);
+  background-size: 200% 100%;
+  animation: imgShimmer 1.2s ease-in-out infinite;
+}
