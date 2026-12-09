@@ -560,6 +560,7 @@
     const img = document.getElementById('heroImage');
     img.alt = `${car.brand} ${car.model}`;
     img.style.objectPosition = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`;
+    img.style.transformOrigin = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`;
     img.style.transform = `scale(${(car.zoom ?? 100) / 100})`;
     const baseHeroCls = 'w-full h-full object-cover ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
     if (img.getAttribute('src') !== car.image) {
@@ -572,6 +573,7 @@
         u.className = 'hero-stage-underlay absolute inset-0 w-full h-full object-cover pointer-events-none';
         u.src = prevSrc;
         u.style.objectPosition = img.style.objectPosition;
+        u.style.transformOrigin = img.style.transformOrigin;
         u.style.transform = img.style.transform;
         wrap.insertBefore(u, img);
         img.style.position = 'relative';
@@ -665,7 +667,7 @@
       const idx = state.vehicles.findIndex((v) => v.id === car.id);
       return `<article class="showroom-card rounded-[1.75rem] overflow-hidden flex flex-col">
         <div class="relative aspect-[16/10] overflow-hidden bg-zinc-950 cursor-pointer" data-open-detail="${esc(car.id)}">
-          <img src="${car.image}" alt="${esc(car.brand + ' ' + car.model)}" loading="lazy" decoding="async" class="card-img-zoom w-full h-full object-cover ${photoClass}" style="object-position:${car.focalX ?? 50}% ${car.focalY ?? 50}%;transform:scale(${(car.zoom ?? 100) / 100});" />
+          <img src="${car.image}" alt="${esc(car.brand + ' ' + car.model)}" loading="lazy" decoding="async" class="card-img-zoom w-full h-full object-cover ${photoClass}" style="object-position:${car.focalX ?? 50}% ${car.focalY ?? 50}%;transform-origin:${car.focalX ?? 50}% ${car.focalY ?? 50}%;transform:scale(${(car.zoom ?? 100) / 100});" />
           <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between pointer-events-none">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider backdrop-blur-md ${statusPillClass(car.status)}"><span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span>${esc(car.status)}</span>
             <div class="flex items-center gap-1.5">${isHero ? `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-[var(--accent)] text-[var(--accent-fg)]">HERO</span>` : ''}<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/65 text-white backdrop-blur-md">${car.year}</span></div>
@@ -876,18 +878,15 @@
   let lastDetailSrc = '';
   function syncDetailFitUI(car = null) {
     const frame = document.getElementById('detailStageFrame');
-    const lbl = document.getElementById('detailFitToggleLabel');
-    const btn = document.getElementById('detailFitToggleBtn');
+    const fitBtn = document.getElementById('detailModeFitBtn');
+    const fillBtn = document.getElementById('detailModeFillBtn');
     const isFit = state.detailFitMode === 'fit' && !state.splitCompareActive;
     if (frame) frame.classList.toggle('is-fit-mode', isFit);
-    if (btn) {
-      btn.innerHTML = isFit
-        ? '<i data-lucide="crop" class="w-3.5 h-3.5 pointer-events-none"></i><span id="detailFitToggleLabel">Fill</span>'
-        : '<i data-lucide="maximize-2" class="w-3.5 h-3.5 pointer-events-none"></i><span id="detailFitToggleLabel">Fit</span>';
-      btn.title = isFit ? 'Switch to Fill (edge-to-edge crop)' : 'Switch to Fit (show full photo)';
-      scheduleIcons();
-    } else if (lbl) {
-      lbl.textContent = isFit ? 'Fill' : 'Fit';
+    if (fitBtn && fillBtn) {
+      const actCls = 'h-7 px-2.5 rounded-full transition-all cursor-pointer bg-white text-zinc-950 shadow-sm';
+      const idleCls = 'h-7 px-2.5 rounded-full transition-all cursor-pointer text-white/80 hover:text-white';
+      fitBtn.className = isFit ? actCls : idleCls;
+      fillBtn.className = !isFit ? actCls : idleCls;
     }
     if (isFit) document.getElementById('magnifierLoupe')?.classList.remove('active');
     if (car) {
@@ -906,8 +905,9 @@
     const seq = ++activeImgSwapSeq;
     const isFit = state.detailFitMode === 'fit' && !state.splitCompareActive;
     const isCover = src === car.image;
-    const zoom = (!isFit && isCover) ? ((car.zoom ?? 100) / 100) : 1;
-    const pos = (!isFit && isCover) ? `${car.focalX ?? 50}% ${car.focalY ?? 50}%` : '50% 50%';
+    const zoom = (isFit && isCover) ? ((car.zoom ?? 100) / 100) : 1;
+    const origin = (isFit && isCover) ? `${car.focalX ?? 50}% ${car.focalY ?? 50}%` : '50% 50%';
+    const pos = '50% 50%';
     const fitCls = isFit ? 'object-contain' : 'object-cover';
     const baseCls = `relative z-[2] w-full h-full ${fitCls} ` + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
     if (frame) frame.classList.toggle('is-fit-mode', isFit);
@@ -927,6 +927,7 @@
         under.alt = '';
         under.className = `detail-stage-underlay absolute inset-0 z-[1] w-full h-full ${fitCls} pointer-events-none ` + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
         under.style.objectPosition = img.style.objectPosition || pos;
+        under.style.transformOrigin = img.style.transformOrigin || origin;
         under.style.transform = img.style.transform || `scale(${zoom})`;
         frame.insertBefore(under, img);
         const shift = dir > 0 ? 22 : dir < 0 ? -22 : 0;
@@ -935,6 +936,7 @@
         img.style.transition = 'none';
         img.style.opacity = '0';
         img.style.objectPosition = pos;
+        img.style.transformOrigin = origin;
         img.style.transform = `translate3d(${shift}px, 0, 0) scale(${zoom * 1.015})`;
         img.className = baseCls;
         img.src = src;
@@ -952,6 +954,7 @@
         img.style.transition = 'none';
         img.style.opacity = '1';
         img.style.objectPosition = pos;
+        img.style.transformOrigin = origin;
         img.style.transform = `scale(${zoom})`;
         img.className = baseCls;
         img.src = src;
@@ -1415,7 +1418,7 @@
   }
   function syncOwnerPreview(car) {
     const img = document.getElementById('ownerPreviewImg');
-    img.src = car.image; img.style.objectPosition = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`; img.style.transform = `scale(${(car.zoom ?? 100) / 100})`;
+    img.src = car.image; img.style.objectPosition = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`; img.style.transformOrigin = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`; img.style.transform = `scale(${(car.zoom ?? 100) / 100})`;
     img.className = 'w-full h-full object-cover pointer-events-none ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
     document.getElementById('ownerFocalDot').style.left = `${car.focalX ?? 50}%`; document.getElementById('ownerFocalDot').style.top = `${car.focalY ?? 50}%`;
     document.getElementById('ownerFocalReadout').textContent = `${Math.round(car.focalX ?? 50)}% · ${Math.round(car.focalY ?? 50)}% · ${Math.round(car.zoom ?? 100)}%`;
@@ -1612,11 +1615,15 @@
     document.getElementById('lightboxVideoLink')?.classList.add('hidden');
     document.getElementById('lightboxModal').classList.add('open');
   }
-  document.getElementById('detailFitToggleBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const car = state.vehicles.find((v) => v.id === state.activeDetailId);
-    state.detailFitMode = state.detailFitMode === 'fit' ? 'fill' : 'fit';
-    syncDetailFitUI(car);
+  document.querySelectorAll('#detailFitToggleGroup [data-detail-mode]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const nextMode = btn.dataset.detailMode === 'fill' ? 'fill' : 'fit';
+      if (state.detailFitMode === nextMode) return;
+      state.detailFitMode = nextMode;
+      const car = state.vehicles.find((v) => v.id === state.activeDetailId);
+      syncDetailFitUI(car);
+    });
   });
   document.getElementById('detailExpandBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1921,7 +1928,21 @@
     });
   });
   document.querySelectorAll('.edit-status-btn').forEach((b) => b.addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeEditId); if (c) { c.status = b.dataset.editStatus; state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); } }));
-  document.querySelectorAll('.aspect-preset-btn').forEach((b) => b.addEventListener('click', () => { const f = document.getElementById('ownerPreviewFrame'); f.classList.remove('aspect-[4/3]', 'aspect-[16/9]'); f.classList.add(b.dataset.aspect); }));
+  document.querySelectorAll('.aspect-preset-btn').forEach((b) => b.addEventListener('click', () => {
+    const f = document.getElementById('ownerPreviewFrame');
+    f.classList.remove('aspect-[16/10]', 'aspect-[4/3]', 'aspect-[16/9]');
+    f.classList.add(b.dataset.aspect);
+    document.querySelectorAll('.aspect-preset-btn').forEach((btn) => {
+      const act = btn === b;
+      btn.className = 'aspect-preset-btn px-2.5 py-1 rounded-lg ' + (act ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 font-bold' : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]');
+    });
+  }));
+  document.getElementById('ownerResetFocalBtn')?.addEventListener('click', () => {
+    document.getElementById('editFocalX').value = 50;
+    document.getElementById('editFocalY').value = 50;
+    document.getElementById('editZoom').value = 100;
+    commitEdit();
+  });
   const pFrame = document.getElementById('ownerPreviewFrame'); let pDrag = false;
   const setFocal = (e) => { const r = pFrame.getBoundingClientRect(), cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY; document.getElementById('editFocalX').value = Math.round(Math.max(0, Math.min(100, ((cx - r.left) / r.width) * 100))); document.getElementById('editFocalY').value = Math.round(Math.max(0, Math.min(100, ((cy - r.top) / r.height) * 100))); commitEdit(); };
   pFrame.addEventListener('mousedown', (e) => { pDrag = true; setFocal(e); }); window.addEventListener('mousemove', (e) => { if (pDrag) setFocal(e); }); window.addEventListener('mouseup', () => { pDrag = false; });
