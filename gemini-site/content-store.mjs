@@ -28,11 +28,11 @@ export class ShowroomContent{
   if(path.startsWith('/assets/uploads/')){
    const key='media:'+path,meta=await this.storage.get(key);const allowed=await this.storage.get('public-media')||[];
    if(!meta||(!request.headers.has('X-Owner-Media')&&!allowed.includes(path)))return new Response('Not found',{status:404});
-   const pieces=await Promise.all(Array.from({length:meta.chunks},(_,i)=>this.storage.get(key+':'+i)));return new Response(new Blob(pieces,{type:meta.type}),{headers:{'Content-Type':meta.type,'X-Content-Type-Options':'nosniff','Content-Disposition':meta.type==='application/pdf'?'inline':'inline','Cache-Control':allowed.includes(path)?'public, max-age=31536000, immutable':'private, no-store'}});
+   const pieces=await Promise.all(Array.from({length:meta.chunks},(_,i)=>this.storage.get(key+':'+i)));return new Response(new Blob(pieces,{type:meta.type}),{headers:{'Content-Type':meta.type,'X-Content-Type-Options':'nosniff','Content-Disposition':'inline','Cache-Control':allowed.includes(path)?'public, max-age=300, must-revalidate':'private, no-store'}});
   }
   if(path==='/api/owner/media'&&request.method==='POST'){
    const type=request.headers.get('Content-Type')?.split(';')[0],allowed=['image/jpeg','image/png','image/webp','application/pdf'];if(!allowed.includes(type))return json({error:'Upload JPG, PNG, WebP or PDF.'},400);
-   const bytes=new Uint8Array(await request.arrayBuffer());if(!bytes.length||bytes.length>10*1024*1024)return json({error:'Maximum file size is 10 MB.'},400);
+   const cl=Number(request.headers.get('Content-Length')||0);if(cl>10*1024*1024)return json({error:'Maximum file size is 10 MB.'},413);const bytes=new Uint8Array(await request.arrayBuffer());if(!bytes.length||bytes.length>10*1024*1024)return json({error:'Maximum file size is 10 MB.'},400);
    const valid=type==='application/pdf'?new TextDecoder().decode(bytes.slice(0,5))==='%PDF-':type==='image/jpeg'?bytes[0]===255&&bytes[1]===216:type==='image/png'?bytes[0]===137&&bytes[1]===80&&bytes[2]===78:new TextDecoder().decode(bytes.slice(0,4))==='RIFF'&&new TextDecoder().decode(bytes.slice(8,12))==='WEBP';
    if(!valid)return json({error:'The file content does not match its format.'},400);
    const ext={'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp','application/pdf':'.pdf'}[type],asset='/assets/uploads/'+crypto.randomUUID()+ext,key='media:'+asset,count=Math.ceil(bytes.length/CHUNK);
@@ -40,7 +40,7 @@ export class ShowroomContent{
   }
   if(path==='/api/owner/content'&&request.method==='GET'){return json({draft:await this.read('draft'),published:await this.read('published')});}
   if(['/api/owner/content','/api/owner/publish','/api/owner/rollback'].includes(path)&&request.method==='POST'){
-   let body;try{const text=await request.text();if(text.length>1600000)throw Error('Content is too large.');body=JSON.parse(text);}catch{return json({error:'Invalid content request.'},400);}
+   const cl=Number(request.headers.get('Content-Length')||0);if(cl>1600000)return json({error:'Content is too large.'},413);let body;try{const text=await request.text();if(text.length>1600000)throw Error('Content is too large.');body=JSON.parse(text);}catch{return json({error:'Invalid content request.'},400);}
    return this.storage.transaction(async txn=>{
     const store=Object.create(this);store.storage=txn;
     const old=await store.read('draft'),published=await store.read('published');
@@ -72,8 +72,10 @@ export class ShowroomContent{
      const files=referencedMedia(publicContent(input));for(const file of files){if(!await store.storage.get('media:'+file)){const existing=await this.env.ASSETS.fetch(new URL(file,request.url));if(!existing.ok)return json({error:'An uploaded file is missing. Re-upload it before publishing.'},400);}}
      if(published)await store.write('previous',published);await store.write('published',snapshot);await store.storage.put('public-media',files);
     }
-    const pendingChanges=body.scope?JSON.stringify(publicContent(draftInput))!==JSON.stringify(publicContent(input)):path==='/api/owner/content';
-    await store.write('draft',body.scope?{...snapshot,document:draftInput,pendingChanges}:{...snapshot,pendingChanges});return json({ok:true,revision:snapshot.revision,updatedAt:snapshot.updatedAt,pendingChanges,published:path!=='/api/owner/content'});
+    const isRollback=path.endsWith('/rollback');
+    const keptDraftDoc=isRollback&&old?.document?old.document:(body.scope?draftInput:input);
+    const pendingChanges=(isRollback||body.scope)?JSON.stringify(publicContent(keptDraftDoc))!==JSON.stringify(publicContent(input)):path==='/api/owner/content';
+    await store.write('draft',{...snapshot,document:keptDraftDoc,pendingChanges});return json({ok:true,revision:snapshot.revision,updatedAt:snapshot.updatedAt,pendingChanges,published:path!=='/api/owner/content'});
    });
   }
   return json({error:'Not found.'},404);

@@ -44,7 +44,7 @@ export default{
    if(/bot|crawler|spider|headless|preview/i.test(agent))return json({ok:true,excluded:true});
    const ip=request.headers.get('CF-Connecting-IP');
    if(ip&&env.LOGIN_LIMITER&&!(await env.LOGIN_LIMITER.limit({key:'visits:'+ip})).success)return json({error:'Please try later.'},429);
-   const text=await request.text();if(text.length>400)return json({error:'Invalid visit.'},400);
+   if(Number(request.headers.get('Content-Length')||0)>400)return json({error:'Invalid visit.'},413);const text=await request.text();if(text.length>400)return json({error:'Invalid visit.'},400);
    let data;try{data=JSON.parse(text);}catch{return json({error:'Invalid visit.'},400);}
    if(path==='/api/analytics/event'){
     const eventName=typeof data?.event==='string'?data.event.slice(0,32):'';
@@ -72,10 +72,11 @@ export default{
   if(path==='/api/content/published'||path.startsWith('/assets/uploads/')){
    if(!['GET','HEAD'].includes(request.method))return json({error:'Method not allowed.'},405);
    if(!env.CONTENT_STORE)return path.startsWith('/assets/')?env.ASSETS.fetch(request):json({document:null,revision:0});
-   const edgeCache=path.startsWith('/assets/uploads/')&&request.method==='GET'&&typeof caches!=='undefined'?caches.default:null;
+   const isOwner=path.startsWith('/assets/')?await authenticated(request,env):false;
+   const edgeCache=!isOwner&&path.startsWith('/assets/uploads/')&&request.method==='GET'&&typeof caches!=='undefined'?caches.default:null;
    const cacheKey=edgeCache?new Request(url.origin+url.pathname,{method:'GET'}):null;
    if(edgeCache&&cacheKey){const cached=await edgeCache.match(cacheKey);if(cached)return cached;}
-   const headers=new Headers(request.headers);headers.delete('X-Owner-Media');if(path.startsWith('/assets/')&&await authenticated(request,env))headers.set('X-Owner-Media','1');
+   const headers=new Headers(request.headers);headers.delete('X-Owner-Media');if(isOwner)headers.set('X-Owner-Media','1');
    const response=await env.CONTENT_STORE.get(env.CONTENT_STORE.idFromName('showroom')).fetch(new Request(request,{headers}));
    if(response.status===404&&path.startsWith('/assets/'))return env.ASSETS.fetch(request);
    const result=new Response(request.method==='HEAD'?null:response.body,response);
@@ -102,7 +103,7 @@ export default{
    const {success}=await env.LOGIN_LIMITER.limit({key:'owner-login:'+request.headers.get('CF-Connecting-IP')});
    if(!success)return json({error:'Too many attempts. Please wait one minute and try again.'},429,{'Retry-After':'60'});
    if(!request.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'Invalid request.'},400);
-   const body=await request.text();if(body.length>1024)return json({error:'Invalid request.'},400);
+   if(Number(request.headers.get('Content-Length')||0)>1024)return json({error:'Invalid request.'},413);const body=await request.text();if(body.length>1024)return json({error:'Invalid request.'},400);
    let data;try{data=JSON.parse(body);}catch{return json({error:'Invalid request.'},400);}
    if(typeof data.username!=='string'||typeof data.password!=='string'||data.password.length>128)return json({error:'Incorrect owner name or password.'},401);
    const valid=await correctPassword(data.password,env.OWNER_PASSWORD_HASH);
