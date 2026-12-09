@@ -248,7 +248,7 @@ input, textarea, select { color: var(--text-primary); }
 input::placeholder, textarea::placeholder { color: var(--text-secondary); }
 [contenteditable="true"] { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; padding: 0 4px; }
 
-#heroPrice, #heroSpecMonthly, #heroSpecMileage, #heroCounter, #detailPrice, #calcMonthlyOut, #calcRoadTaxOut, #bentoBudgetValue, #bentoMatchCount, #tintSelectedPrice, [data-inline-field="price"] {
+#heroPrice, #heroSpecMonthly, #heroSpecMileage, #heroCounter, #detailPrice, #calcMonthlyOut, #calcRoadTaxOut, #calcDownLabel, #bentoBudgetValue, #bentoMatchCount, #tintSelectedPrice, [data-inline-field="price"] {
   font-variant-numeric: tabular-nums; letter-spacing: -0.03em;
 }
 
@@ -559,3 +559,39 @@ html:not(.dark) #appleSelectMenu {
   opacity: 0;
 }
 .apple-select-opt.is-selected .apple-select-check { opacity: 1; }
+/* === CRISP MAP TILE (NO 3D RASTERIZATION BLUR) === */
+#location,
+.bento-tile.no-tilt {
+  transform-style: flat !important;
+  transform: none !important;
+  will-change: auto !important;
+}
+#location::after,
+.bento-tile.no-tilt::after {
+  display: none !important;
+}
+
+/* === 120FPS CAR-TO-CAR DETAIL MODAL TRANSITIONS === */
+@keyframes detailGlideNext {
+  0% { opacity: 0; transform: translate3d(18px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes detailGlidePrev {
+  0% { opacity: 0; transform: translate3d(-18px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.detail-glide-next {
+  animation: detailGlideNext 0.38s var(--apple-ease) both;
+  will-change: transform, opacity;
+}
+.detail-glide-prev {
+  animation: detailGlidePrev 0.38s var(--apple-ease) both;
+  will-change: transform, opacity;
+}
+.detail-glide-d1 { animation-delay: 24ms; }
+.detail-glide-d2 { animation-delay: 52ms; }
+.detail-glide-d3 { animation-delay: 76ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-glide-next, .detail-glide-prev { animation: none !important; }
+}
