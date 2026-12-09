@@ -30,7 +30,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'system-ui', 'sans-serif'] } } } };
   </script>
-  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209t" />
+  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209u" />
 </head>
 <body class="selection:bg-[#38bdf8]/30 selection:text-white">
   <div id="scrollProgress" aria-hidden="true"></div>
@@ -341,15 +341,11 @@
 
       <div class="modal-scroll-area overflow-y-auto p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-7 flex-1">
         <div class="lg:col-span-7 flex flex-col gap-3.5">
-          <div id="detailStageFrame" class="relative rounded-2xl overflow-hidden bg-zinc-950 aspect-[4/3] border border-[var(--border-subtle)] is-fit-mode">
+          <div id="detailStageFrame" class="relative rounded-2xl overflow-hidden bg-zinc-950 aspect-[4/3] border border-[var(--border-subtle)]">
             <img id="detailAmbientBg" src="" alt="" aria-hidden="true" class="detail-ambient-bg" />
             <div id="detailStageShimmer" class="hidden absolute inset-0 z-10 img-shimmer pointer-events-none"></div>
-            <img id="detailImage" src="" alt="Vehicle" decoding="async" class="relative z-[2] w-full h-full object-contain transition-opacity duration-200" />
+            <img id="detailImage" src="" alt="Vehicle" decoding="async" class="relative z-[2] w-full h-full object-cover transition-opacity duration-200" />
             <div id="detailStageTools" class="absolute top-3 right-3 z-30 flex items-center gap-1.5">
-              <div id="detailFitToggleGroup" class="h-8 p-0.5 rounded-full glass-obsidian inline-flex items-center text-[11px] font-semibold" role="group" aria-label="Photo framing mode">
-                <button id="detailModeFitBtn" type="button" data-detail-mode="fit" class="h-7 px-2.5 rounded-full transition-all cursor-pointer bg-white text-zinc-950 shadow-sm" title="Full photo with Studio framing">Fit</button>
-                <button id="detailModeFillBtn" type="button" data-detail-mode="fill" class="h-7 px-2.5 rounded-full transition-all cursor-pointer text-white/80 hover:text-white" title="Fill frame edge-to-edge">Fill</button>
-              </div>
               <button id="detailExpandBtn" type="button" class="w-8 h-8 rounded-full glass-obsidian text-white hover:bg-black/85 active:scale-95 transition-all inline-flex items-center justify-center cursor-pointer" title="View full screen" aria-label="View full screen"><i data-lucide="expand" class="w-3.5 h-3.5 pointer-events-none"></i></button>
             </div>
             <span id="detailPhotoCounter" class="hidden absolute bottom-3 right-3 z-30 px-2.5 py-1 rounded-full glass-obsidian text-[11px] font-mono font-bold text-white pointer-events-none">1 / 6</span>
@@ -647,6 +643,6 @@
     </div>
   </div>
 
-  <script defer src="/apple-showroom.js?v=apple-20261209t"></script>
+  <script defer src="/apple-showroom.js?v=apple-20261209u"></script>
 </body>
 </html>
