@@ -446,23 +446,43 @@
     document.getElementById('liveOpenLabel').className = 'text-[11px] font-bold uppercase tracking-wider ' + (open ? 'text-emerald-500' : 'text-amber-500');
   }
 
-  function applyTheme(theme) {
+  let iconRaf = 0;
+  function scheduleIcons() {
+    if (!window.lucide || iconRaf) return;
+    iconRaf = requestAnimationFrame(() => { iconRaf = 0; try { lucide.createIcons(); } catch (e) {} });
+  }
+
+  let themeTransitionTimer = null;
+  function applyTheme(theme, animate = false) {
     const valid = ['obsidian', 'titanium', 'porcelain'].includes(theme) ? theme : 'obsidian';
     state.theme = valid;
-    document.documentElement.classList.toggle('dark', valid !== 'porcelain');
-    document.documentElement.classList.toggle('theme-titanium', valid === 'titanium');
+    const root = document.documentElement;
+    root.classList.toggle('dark', valid !== 'porcelain');
+    root.classList.toggle('theme-titanium', valid === 'titanium');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', valid === 'porcelain' ? '#f5f4f0' : valid === 'titanium' ? '#0b0a09' : '#050507');
     const m = document.getElementById('themeIconMoon'), sp = document.getElementById('themeIconSparkle'), su = document.getElementById('themeIconSun');
     if (m) m.classList.toggle('hidden', valid !== 'obsidian');
     if (sp) sp.classList.toggle('hidden', valid !== 'titanium');
     if (su) su.classList.toggle('hidden', valid !== 'porcelain');
+    if (animate) {
+      const activeIcon = valid === 'obsidian' ? m : valid === 'titanium' ? sp : su;
+      if (activeIcon) { activeIcon.classList.remove('theme-icon-pop'); void activeIcon.offsetWidth; activeIcon.classList.add('theme-icon-pop'); }
+    }
     savePref(THEME_KEY, valid);
-    if (state.mapStyle !== 'satellite') { state.mapStyle = valid === 'porcelain' ? 'street' : 'dark'; updateGoogleMap(); }
+    if (state.mapStyle !== 'satellite') { state.mapStyle = valid === 'porcelain' ? 'street' : 'dark'; updateGoogleMap(false); }
   }
 
   function triggerThemeSwitch(nextTheme) {
-    if (typeof document.startViewTransition === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.startViewTransition(() => applyTheme(nextTheme));
-    } else applyTheme(nextTheme);
+    const root = document.documentElement;
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) { applyTheme(nextTheme, false); return; }
+    clearTimeout(themeTransitionTimer);
+    root.classList.add('theme-transitioning');
+    requestAnimationFrame(() => {
+      applyTheme(nextTheme, true);
+      themeTransitionTimer = setTimeout(() => { root.classList.remove('theme-transitioning'); }, 440);
+    });
   }
 
   function applyLanguage() {
@@ -483,14 +503,40 @@
     img.alt = `${car.brand} ${car.model}`;
     img.style.objectPosition = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`;
     img.style.transform = `scale(${(car.zoom ?? 100) / 100})`;
-    const baseHeroCls = 'w-full h-full object-cover transition-opacity duration-300 ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
+    const baseHeroCls = 'w-full h-full object-cover ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
     if (img.getAttribute('src') !== car.image) {
-      img.className = baseHeroCls + ' opacity-0';
-      img.onload = () => { img.className = baseHeroCls + ' opacity-100'; };
+      const prevSrc = img.getAttribute('src');
+      const wrap = img.parentElement;
+      if (prevSrc && wrap && img.complete && img.naturalWidth > 0) {
+        const oldU = wrap.querySelector('.hero-stage-underlay');
+        if (oldU) oldU.remove();
+        const u = document.createElement('img');
+        u.className = 'hero-stage-underlay absolute inset-0 w-full h-full object-cover pointer-events-none';
+        u.src = prevSrc;
+        u.style.objectPosition = img.style.objectPosition;
+        u.style.transform = img.style.transform;
+        wrap.insertBefore(u, img);
+        img.style.position = 'relative';
+        img.style.zIndex = '1';
+      }
+      const revealHero = () => {
+        img.className = baseHeroCls;
+        img.style.transition = 'opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
+        img.style.opacity = '1';
+        setTimeout(() => { const oldU = wrap && wrap.querySelector('.hero-stage-underlay'); if (oldU) oldU.remove(); }, 390);
+      };
+      img.style.transition = 'none';
+      img.style.opacity = '0';
+      img.className = baseHeroCls;
       img.src = car.image;
-      if (img.complete && img.naturalWidth > 0) img.className = baseHeroCls + ' opacity-100';
+      if (img.complete && img.naturalWidth > 0) {
+        requestAnimationFrame(() => requestAnimationFrame(revealHero));
+      } else {
+        img.onload = () => requestAnimationFrame(revealHero);
+      }
     } else {
-      img.className = baseHeroCls + ' opacity-100';
+      img.className = baseHeroCls;
+      img.style.opacity = '1';
     }
 
     const badge = document.getElementById('heroStatusBadge');
@@ -511,7 +557,7 @@
     document.getElementById('heroSwitcherDock').innerHTML = state.vehicles.map((v) => {
       const act = v.id === car.id;
       return `<button type="button" data-hero-switch="${esc(v.id)}" class="snap-start shrink-0 flex items-center gap-2.5 p-1.5 pr-3.5 rounded-2xl transition-all tap-target ${act ? 'bg-white text-zinc-950 shadow-lg' : 'glass-obsidian text-zinc-200 hover:bg-white/15'}">
-        <img src="${v.image}" alt="${esc(v.model)}" class="w-12 h-9 rounded-xl object-cover ${v.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%" />
+        <img src="${v.image}" alt="${esc(v.model)}" loading="lazy" decoding="async" class="w-12 h-9 rounded-xl object-cover ${v.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%" />
         <div class="text-left leading-tight"><div class="text-[11px] font-bold truncate max-w-[112px]">${esc(v.model)}</div><div class="text-[10px] ${act ? 'text-zinc-600' : 'text-zinc-400'}">${formatRM(v.price)}</div></div>
       </button>`;
     }).join('');
@@ -596,7 +642,7 @@
         </div>
       </article>`;
     }).join('');
-    if (window.lucide) lucide.createIcons();
+    scheduleIcons();
   }
 
   function updateBudgetBento() {
@@ -664,13 +710,19 @@
     const km = haversineKm(state.userCoords.lat, state.userCoords.lng, sr.lat, sr.lng);
     txt.textContent = `${km.toFixed(1)} km · ~${Math.max(3, Math.round(km * 2.1))} min`;
   }
-  function updateGoogleMap() {
+  let mapActivated = false;
+  function updateGoogleMap(forceLoad = true) {
     const frame = document.getElementById('googleMapFrame');
     if (!frame) return;
     const sr = SHOWROOMS.find((x) => x.id === state.activeLocId) || SHOWROOMS[0];
     const mode = state.mapStyle || 'dark', zoom = state.mapZoom || 16, tParam = mode === 'satellite' ? 'k' : 'm';
     const nextSrc = `https://maps.google.com/maps?q=${sr.lat},${sr.lng}(${encodeURIComponent(sr.name)})&t=${tParam}&z=${zoom}&output=embed&iwloc=`;
-    if (frame.getAttribute('data-current-src') !== nextSrc) { frame.src = nextSrc; frame.setAttribute('data-current-src', nextSrc); }
+    frame.setAttribute('data-deferred-src', nextSrc);
+    if ((forceLoad || mapActivated) && frame.getAttribute('data-current-src') !== nextSrc) {
+      mapActivated = true;
+      frame.src = nextSrc;
+      frame.setAttribute('data-current-src', nextSrc);
+    }
     frame.style.filter = mode === 'dark' ? 'invert(93%) hue-rotate(180deg) brightness(94%) contrast(94%) saturate(85%)' : 'none';
     document.querySelectorAll('.map-style-btn').forEach((b) => { b.className = 'map-style-btn px-2.5 py-1 rounded-full transition-all ' + (b.dataset.mapStyle === mode ? 'bg-white text-zinc-950 shadow-sm' : 'text-zinc-300 hover:text-white'); });
     document.querySelectorAll('.map-zoom-btn').forEach((b) => { b.className = 'map-zoom-btn px-2 py-1 rounded-full transition-all ' + (Number(b.dataset.mapZoom) === zoom ? 'bg-white text-zinc-950 shadow-sm' : 'text-zinc-300 hover:text-white'); });
@@ -691,7 +743,7 @@
     document.getElementById('locMapsLink').href = 'https://www.google.com/maps/search/?api=1&query=' + q;
     document.getElementById('locWazeLink').href = 'https://waze.com/ul?q=' + q + '&navigate=yes';
     document.getElementById('locUnitsBadge').textContent = `${count} ${count === 1 ? 'Unit' : 'Units'}`;
-    updateGoogleMap();
+    updateGoogleMap(mapActivated);
   }
   function renderCompareDock() {
     document.getElementById('compareDock').classList.toggle('hidden', state.compareIds.length < 2);
@@ -842,7 +894,7 @@
       thumbsEl.innerHTML = full.length > 1
         ? activeList.map((g, gi) => `<button type="button" data-gallery-idx="${gi}" title="${esc(g.label)}" class="gal-thumb-btn relative aspect-[16/10] rounded-lg overflow-hidden bg-zinc-900 border-2 transition-all cursor-pointer ${gi === state.galleryIdx ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60 opacity-100 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'}"><img src="${g.src}" alt="${esc(g.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /></button>`).join('')
         : '';
-      if (window.lucide) lucide.createIcons();
+      scheduleIcons();
     } else {
       thumbsEl.querySelectorAll('.gal-thumb-btn').forEach((btn, gi) => {
         const act = gi === state.galleryIdx;
@@ -879,7 +931,7 @@
     updateLoanCalc();
     document.getElementById('detailModal').classList.add('open');
     markModalOpened('#car/' + car.id);
-    if (window.lucide) lucide.createIcons();
+    scheduleIcons();
     setTimeout(() => document.getElementById('closeDetailBtn')?.focus?.(), 60);
   }
   function updateLoanCalc() {
@@ -975,7 +1027,7 @@
     renderAdminPanel();
     document.getElementById('adminPanelModal').classList.add('open');
     markModalOpened();
-    if (window.lucide) lucide.createIcons();
+    scheduleIcons();
   }
   function renderAdminPanel() {
     const avail = state.vehicles.filter((v) => v.status === 'In Stock');
@@ -1014,7 +1066,7 @@
     syncOwnerPreview(car);
     document.getElementById('ownerDrawer').classList.add('open');
     markModalOpened();
-    if (window.lucide) lucide.createIcons();
+    scheduleIcons();
   }
   function syncOwnerPreview(car) {
     const img = document.getElementById('ownerPreviewImg');
@@ -1107,7 +1159,7 @@
     state.layoutMode = state.layoutMode === 'grid' ? 'list' : 'grid';
     grid.classList.toggle('layout-list', state.layoutMode === 'list');
     document.getElementById('layoutMorphBtn').innerHTML = state.layoutMode === 'list' ? '<i data-lucide="layout-grid" class="w-4 h-4"></i>' : '<i data-lucide="layout-list" class="w-4 h-4"></i>';
-    if (window.lucide) lucide.createIcons();
+    scheduleIcons();
     cards.forEach((c) => { const f = first.get(c), l = c.getBoundingClientRect(); const dx = f.left - l.left, dy = f.top - l.top; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) { c.style.transition = 'none'; c.style.transform = `translate3d(${dx}px,${dy}px,0)`; requestAnimationFrame(() => { c.style.transition = 'transform 0.45s cubic-bezier(0.22,1,0.36,1)'; c.style.transform = 'translate3d(0,0,0)'; }); } });
   });
 
@@ -1534,20 +1586,40 @@
   document.querySelectorAll('.reveal').forEach((el) => obs.observe(el));
   window.addEventListener('resize', renderLocations);
 
-  applyTheme(state.theme);
+  // Stage 1: Paint above-the-fold immediately and glide page in
+  applyTheme(state.theme, false);
   applyLanguage();
   applySiteConfig();
   syncAuthChrome();
-  updateOpenStatus();
-  renderCategories();
   renderHero();
-  renderGrid();
-  updateBudgetBento();
-  renderDeliveries();
-  renderTintBento();
-  renderLocations();
-  renderCompareDock();
-  if (window.lucide) lucide.createIcons();
+  scheduleIcons();
+  requestAnimationFrame(() => {
+    document.documentElement.classList.remove('app-booting');
+    // Stage 2: Populate below-the-fold on next frame so initial paint is 60/120fps smooth
+    requestAnimationFrame(() => {
+      updateOpenStatus();
+      renderCategories();
+      renderGrid();
+      updateBudgetBento();
+      renderDeliveries();
+      renderTintBento();
+      renderLocations();
+      renderCompareDock();
+      scheduleIcons();
+      const locEl = document.getElementById('location');
+      if (locEl && 'IntersectionObserver' in window) {
+        const mapObs = new IntersectionObserver((entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            mapObs.disconnect();
+            updateGoogleMap(true);
+          }
+        }, { rootMargin: '500px 0px' });
+        mapObs.observe(locEl);
+      } else {
+        updateGoogleMap(true);
+      }
+    });
+  });
 
   // Boot live Cloudflare data & verify real HttpOnly session cookie
   loadLivePublishedData();
