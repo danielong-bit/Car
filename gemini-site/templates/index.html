@@ -30,7 +30,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'system-ui', 'sans-serif'] } } } };
   </script>
-  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209n" />
+  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209o" />
 </head>
 <body class="selection:bg-[#38bdf8]/30 selection:text-white">
   <div id="scrollProgress" aria-hidden="true"></div>
@@ -84,22 +84,25 @@
 
   <section id="hero" class="relative min-h-[100svh] w-full flex flex-col justify-end overflow-hidden bg-[#050507] text-white">
     <div class="absolute inset-0 z-0 overflow-hidden">
-      <img id="heroImage" src="" alt="Featured Vehicle" fetchpriority="high" decoding="sync" class="w-full h-full object-cover opacity-0 transition-opacity duration-300" />
-      <div class="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#050507] via-[#050507]/60 to-transparent pointer-events-none"></div>
-      <div class="absolute inset-0 bg-gradient-to-r from-[#050507]/65 via-[#050507]/15 to-transparent pointer-events-none"></div>
+      <div id="heroStageWrap" class="absolute inset-0 z-[1] overflow-hidden">
+        <img id="heroImage" src="" alt="Featured Vehicle" fetchpriority="high" decoding="sync" class="w-full h-full object-cover opacity-0 transition-opacity duration-300" />
+      </div>
+      <div class="hero-top-veil pointer-events-none"></div>
+      <div class="hero-glass-veil pointer-events-none"></div>
+      <div class="hero-spotlight-scrim pointer-events-none"></div>
     </div>
 
     <div class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-28 pb-8 sm:pb-12 flex flex-col justify-end gap-8">
       <div class="max-w-2xl">
         <div class="flex flex-wrap items-center gap-2 mb-3">
           <span id="heroStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase backdrop-blur-md"></span>
-          <span id="heroOriginBadge" class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium tracking-wider uppercase bg-white/10 text-zinc-200 border border-white/15 backdrop-blur-md"></span>
+          <span id="heroOriginBadge" class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium tracking-wider uppercase bg-black/35 text-zinc-100 border border-white/20 backdrop-blur-md"></span>
         </div>
-        <p id="heroBrand" class="text-xs sm:text-sm font-semibold tracking-[0.24em] uppercase text-zinc-300 mb-1.5"></p>
-        <h1 id="heroTitle" class="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-[-0.038em] leading-[1.01] text-white"></h1>
-        <p id="heroSubtitle" class="mt-2.5 text-sm sm:text-base text-zinc-300 font-normal tracking-wide"></p>
+        <p id="heroBrand" class="hero-text-shadow text-xs sm:text-sm font-semibold tracking-[0.24em] uppercase text-zinc-100 mb-1.5"></p>
+        <h1 id="heroTitle" class="hero-text-shadow text-4xl sm:text-6xl lg:text-7xl font-bold tracking-[-0.038em] leading-[1.01] text-white"></h1>
+        <p id="heroSubtitle" class="hero-text-shadow mt-2.5 text-sm sm:text-base text-zinc-100/90 font-medium tracking-wide"></p>
         <div class="mt-6 flex flex-wrap items-center gap-3">
-          <div id="heroPrice" class="text-2xl sm:text-3xl font-bold tracking-tight text-white mr-2"></div>
+          <div id="heroPrice" class="hero-text-shadow text-2xl sm:text-3xl font-bold tracking-tight text-white mr-2 tabular-nums"></div>
           <button id="heroInspectBtn" type="button" class="magnetic-btn tactile-btn tap-target px-6 py-3 rounded-full bg-white text-zinc-950 font-semibold text-sm hover:bg-zinc-200 flex items-center gap-2">
             <span data-i18n="explore">Explore</span><i data-lucide="arrow-up-right" class="w-4 h-4"></i>
           </button>
@@ -119,7 +122,7 @@
           <div class="border-l border-white/10 pl-3"><div class="text-[10px] uppercase tracking-widest text-zinc-400" data-i18n="specMonthly">Est. / mo</div><div id="heroSpecMonthly" class="text-sm sm:text-base font-semibold text-zinc-100 mt-0.5"></div></div>
         </div>
         <div class="lg:col-span-7 flex flex-col gap-2">
-          <div class="flex items-center justify-end text-[11px] font-mono text-zinc-400 px-1"><span id="heroCounter">01 / 06</span></div>
+          <div class="flex items-center justify-end text-[11px] font-mono text-zinc-200/90 hero-text-shadow px-1"><span id="heroCounter">01 / 06</span></div>
           <div id="heroSwitcherDock" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"></div>
         </div>
       </div>
@@ -408,9 +411,12 @@
       </div>
       <div class="modal-scroll-area overflow-y-auto p-5 space-y-5 flex-1">
         <div class="space-y-2.5">
-          <div class="flex items-center justify-between text-[11px] font-semibold">
-            <span id="ownerFocalReadout" class="font-mono text-[var(--text-secondary)]">50% · 50% · 100%</span>
-            <div class="flex gap-1.5"><button type="button" data-aspect="aspect-[4/3]" class="aspect-preset-btn px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)]">4:3</button><button type="button" data-aspect="aspect-[16/9]" class="aspect-preset-btn px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)]">16:9</button></div>
+          <div class="flex items-center justify-between gap-2 text-[11px] font-semibold">
+            <div class="flex items-center gap-2 min-w-0 flex-wrap">
+              <span id="ownerFocalReadout" class="font-mono text-[var(--text-secondary)]">50% · 50% · 100%</span>
+              <span id="ownerPhotoSizeBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border"></span>
+            </div>
+            <div class="flex gap-1.5 shrink-0"><button type="button" data-aspect="aspect-[4/3]" class="aspect-preset-btn px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)]">4:3</button><button type="button" data-aspect="aspect-[16/9]" class="aspect-preset-btn px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)]">16:9</button></div>
           </div>
           <div id="ownerPreviewFrame" class="relative rounded-2xl overflow-hidden bg-zinc-950 aspect-[16/9] border border-[var(--border-strong)] cursor-grab select-none">
             <img id="ownerPreviewImg" src="" alt="Preview" class="w-full h-full object-cover pointer-events-none" />
@@ -424,7 +430,10 @@
             <div class="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-3 py-2 flex flex-col justify-center"><span class="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)] mb-1.5">Zoom</span><input id="editZoom" type="range" min="100" max="140" value="100" /></div>
           </div>
           <div class="flex items-center justify-between gap-2 pt-1">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">Gallery Photos</span>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] shrink-0">Gallery Photos</span>
+              <span id="ownerGallerySizeTotal" class="text-[10px] font-mono font-semibold text-[var(--text-secondary)] truncate"></span>
+            </div>
             <div class="flex items-center gap-2">
               <select id="ownerUploadCat" data-apple-select="mini" aria-label="Photo category" class="h-7 px-2 rounded-lg bg-[var(--bg-subtle)] text-[11px] font-semibold"><option value="Exterior">Exterior</option><option value="Interior">Interior</option><option value="Engine">Engine</option><option value="Docs">Docs</option></select>
               <label class="text-[11px] font-bold text-[var(--accent)] cursor-pointer flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i><span>Add Photos</span><input id="ownerGalleryAdd" type="file" accept="image/*" multiple class="hidden" /></label>
@@ -617,6 +626,6 @@
     </div>
   </div>
 
-  <script defer src="/apple-showroom.js?v=apple-20261209n"></script>
+  <script defer src="/apple-showroom.js?v=apple-20261209o"></script>
 </body>
 </html>
