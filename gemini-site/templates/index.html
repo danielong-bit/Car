@@ -30,7 +30,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'system-ui', 'sans-serif'] } } } };
   </script>
-  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209q" />
+  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209r" />
 </head>
 <body class="selection:bg-[#38bdf8]/30 selection:text-white">
   <div id="scrollProgress" aria-hidden="true"></div>
@@ -346,7 +346,10 @@
             <div id="detailStageShimmer" class="hidden absolute inset-0 z-10 img-shimmer pointer-events-none"></div>
             <img id="detailImage" src="" alt="Vehicle" decoding="async" class="relative z-[2] w-full h-full object-contain transition-opacity duration-200" />
             <div id="detailStageTools" class="absolute top-3 right-3 z-30 flex items-center gap-1.5">
-              <button id="detailFitToggleBtn" type="button" class="h-8 px-2.5 rounded-full glass-obsidian text-[11px] font-semibold text-white hover:bg-black/85 active:scale-95 transition-all inline-flex items-center gap-1.5 cursor-pointer" title="Switch between Full Fit and Fill Crop" aria-label="Toggle Fit or Fill"><i data-lucide="crop" class="w-3.5 h-3.5 pointer-events-none"></i><span id="detailFitToggleLabel">Fill</span></button>
+              <div id="detailFitToggleGroup" class="h-8 p-0.5 rounded-full glass-obsidian inline-flex items-center text-[11px] font-semibold" role="group" aria-label="Photo framing mode">
+                <button id="detailModeFitBtn" type="button" data-detail-mode="fit" class="h-7 px-2.5 rounded-full transition-all cursor-pointer bg-white text-zinc-950 shadow-sm" title="Full photo with Studio framing">Fit</button>
+                <button id="detailModeFillBtn" type="button" data-detail-mode="fill" class="h-7 px-2.5 rounded-full transition-all cursor-pointer text-white/80 hover:text-white" title="Fill frame edge-to-edge">Fill</button>
+              </div>
               <button id="detailExpandBtn" type="button" class="w-8 h-8 rounded-full glass-obsidian text-white hover:bg-black/85 active:scale-95 transition-all inline-flex items-center justify-center cursor-pointer" title="View full screen" aria-label="View full screen"><i data-lucide="expand" class="w-3.5 h-3.5 pointer-events-none"></i></button>
             </div>
             <span id="detailPhotoCounter" class="hidden absolute bottom-3 right-3 z-30 px-2.5 py-1 rounded-full glass-obsidian text-[11px] font-mono font-bold text-white pointer-events-none">1 / 6</span>
@@ -421,9 +424,14 @@
               <span id="ownerFocalReadout" class="font-mono text-[var(--text-secondary)]">50% · 50% · 100%</span>
               <span id="ownerPhotoSizeBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border"></span>
             </div>
-            <div class="flex gap-1.5 shrink-0"><button type="button" data-aspect="aspect-[4/3]" class="aspect-preset-btn px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)]">4:3</button><button type="button" data-aspect="aspect-[16/9]" class="aspect-preset-btn px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)]">16:9</button></div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="ownerResetFocalBtn" type="button" class="px-2 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer" title="Reset focal point and zoom">Reset</button>
+              <button type="button" data-aspect="aspect-[16/10]" class="aspect-preset-btn px-2.5 py-1 rounded-lg bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 font-bold">16:10</button>
+              <button type="button" data-aspect="aspect-[4/3]" class="aspect-preset-btn px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] text-[var(--text-secondary)]">4:3</button>
+              <button type="button" data-aspect="aspect-[16/9]" class="aspect-preset-btn px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] text-[var(--text-secondary)]">16:9</button>
+            </div>
           </div>
-          <div id="ownerPreviewFrame" class="relative rounded-2xl overflow-hidden bg-zinc-950 aspect-[16/9] border border-[var(--border-strong)] cursor-grab select-none">
+          <div id="ownerPreviewFrame" class="relative rounded-2xl overflow-hidden bg-zinc-950 aspect-[16/10] border border-[var(--border-strong)] cursor-grab select-none">
             <img id="ownerPreviewImg" src="" alt="Preview" class="w-full h-full object-cover pointer-events-none" />
             <div id="ownerFocalDot" class="absolute w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-white bg-[var(--accent)] shadow-md pointer-events-none" style="left:50%;top:50%;"></div>
             <div id="ownerPreviewStatusPill" class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase"></div>
@@ -431,7 +439,7 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <label class="tap-target rounded-xl border border-dashed border-[var(--border-strong)] px-2 flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"><i data-lucide="image-plus" class="w-4 h-4 text-[var(--accent)]"></i><span>Photo</span><input id="ownerPhotoUpload" type="file" accept="image/*" class="hidden" /></label>
             <label class="tap-target rounded-xl border border-dashed border-[var(--border-strong)] px-2 flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"><i data-lucide="file-check-2" class="w-4 h-4 text-emerald-400"></i><span>Auction</span><input id="ownerAuctionUpload" type="file" accept="image/*" class="hidden" /></label>
-            <div class="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-3 py-2 flex flex-col justify-center"><span class="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)] mb-1.5">Focus X / Y</span><input id="editFocalX" type="range" min="0" max="100" value="50" /><input id="editFocalY" type="range" min="0" max="100" value="50" class="mt-2.5" /></div>
+            <div class="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-3 py-2 flex flex-col justify-center gap-1.5"><span class="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">Focus X / Y</span><div class="flex items-center gap-1.5"><span class="text-[9px] font-mono font-bold text-[var(--text-secondary)] w-2.5">X</span><input id="editFocalX" type="range" min="0" max="100" value="50" class="flex-1 min-w-0" /></div><div class="flex items-center gap-1.5"><span class="text-[9px] font-mono font-bold text-[var(--text-secondary)] w-2.5">Y</span><input id="editFocalY" type="range" min="0" max="100" value="50" class="flex-1 min-w-0" /></div></div>
             <div class="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-3 py-2 flex flex-col justify-center"><span class="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)] mb-1.5">Zoom</span><input id="editZoom" type="range" min="100" max="140" value="100" /></div>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -636,6 +644,6 @@
     </div>
   </div>
 
-  <script defer src="/apple-showroom.js?v=apple-20261209q"></script>
+  <script defer src="/apple-showroom.js?v=apple-20261209r"></script>
 </body>
 </html>
