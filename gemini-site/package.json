@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node scripts/preview-static.mjs",
     "build": "node scripts/build-preview.mjs",
-    "build:pages": "node scripts/build-github-pages.mjs",
+    "build:pages": "node scripts/build-pages-redirect.mjs",
     "build:preview": "node scripts/build-preview.mjs",
     "preview:local": "node scripts/preview-static.mjs",
     "start": "node scripts/preview-static.mjs",
