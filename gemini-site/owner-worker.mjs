@@ -156,7 +156,9 @@ export default{
       rewriter.on('meta[property="og:url"]',{element(el){el.setAttribute('content',ogMeta.canonicalUrl);}});
      }
      const extraHead=ogMeta?`<meta property="og:locale" content="${escAttr(ogMeta.locale||'en_MY')}"><meta property="og:image:alt" content="${escAttr(ogMeta.imageAlt||ogMeta.title)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="product:brand" content="${escAttr(ogMeta.brand)}"><meta property="product:availability" content="${escAttr(ogMeta.availability)}"><meta property="product:retailer_item_id" content="${escAttr(ogMeta.retailerItemId)}">${ogMeta.priceAmount!=null?`<meta property="product:price:amount" content="${escAttr(ogMeta.priceAmount)}"><meta property="product:price:currency" content="MYR">`:''}`:'';
-     response=rewriter.on('head',{element(element){element.append(`${extraHead}<script>window.CMS_DATA=${data};window.CMS_CONTENT_CURRENT=true;</script>`,{html:true});}}).transform(response);
+     let heroPreload='';
+     try{const firstV=document?.vehicles?.[0];const hUrl=firstV?.coverImageUrl||firstV?.imageUrl||firstV?.image||'';if(hUrl&&typeof hUrl==='string'&&!hUrl.startsWith('data:'))heroPreload=`<link rel="preload" as="image" href="${escAttr(hUrl)}" fetchpriority="high">`;}catch{}
+     response=rewriter.on('head',{element(element){element.append(`${extraHead}${heroPreload}<script>window.CMS_DATA=${data};window.CMS_CONTENT_CURRENT=true;</script>`,{html:true});}}).transform(response);
      const headers=new Headers(response.headers);headers.set('Cache-Control','no-store');headers.delete('ETag');headers.delete('Last-Modified');
      return new Response(response.body,{status:response.status,headers});
     }

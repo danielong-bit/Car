@@ -57,8 +57,12 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  transition: background-color 0.35s var(--apple-ease), color 0.3s var(--apple-ease);
+  opacity: 1;
+  transition: opacity 0.38s var(--apple-ease), background-color 0.42s var(--apple-ease), color 0.36s var(--apple-ease);
 }
+html.app-booting body { opacity: 0; }
+#showroom, #bento { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+footer { content-visibility: auto; contain-intrinsic-size: auto 120px; }
 
 #scrollProgress {
   position: fixed;
@@ -134,14 +138,14 @@ html:not(.dark) .bento-tile {
 .bento-tile:hover { border-color: var(--border-strong); }
 .bento-tile:hover::after { opacity: 1; }
 
-.reveal { opacity: 0; transform: translate3d(0, 22px, 0); transition: opacity 0.65s var(--apple-ease), transform 0.65s var(--apple-ease); }
+.reveal { opacity: 0; transform: translate3d(0, 14px, 0); transition: opacity 0.55s var(--apple-ease), transform 0.55s var(--apple-ease); }
 .reveal.is-visible { opacity: 1; transform: translate3d(0, 0, 0); }
 
 @keyframes heroMorphIn {
-  0% { opacity: 0; transform: translate3d(0, 12px, 0); filter: blur(6px); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-.morph-swap { animation: heroMorphIn 0.4s var(--apple-ease) both; }
+.morph-swap { animation: heroMorphIn 0.34s var(--apple-ease) both; }
 
 .magnetic-btn { transition: transform 0.28s var(--spring-ease), background-color 0.25s ease, opacity 0.25s ease; }
 .tactile-btn { box-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35); transition: transform 0.2s var(--spring-ease), box-shadow 0.2s ease, opacity 0.2s ease; }
@@ -291,3 +295,30 @@ header.safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
   background-size: 200% 100%;
   animation: imgShimmer 1.2s ease-in-out infinite;
 }
+
+html.theme-transitioning,
+html.theme-transitioning body,
+html.theme-transitioning header,
+html.theme-transitioning nav,
+html.theme-transitioning section,
+html.theme-transitioning main,
+html.theme-transitioning footer,
+html.theme-transitioning article,
+html.theme-transitioning div,
+html.theme-transitioning button,
+html.theme-transitioning a,
+html.theme-transitioning span,
+html.theme-transitioning p,
+html.theme-transitioning h1,
+html.theme-transitioning h2,
+html.theme-transitioning h3,
+html.theme-transitioning input,
+html.theme-transitioning select {
+  transition: background-color 0.42s var(--apple-ease), color 0.36s var(--apple-ease), border-color 0.4s var(--apple-ease), box-shadow 0.42s var(--apple-ease) !important;
+}
+#googleMapFrame { transition: filter 0.42s var(--apple-ease), opacity 0.35s var(--apple-ease); }
+@keyframes themeIconPop {
+  0% { opacity: 0.35; transform: rotate(-32deg) scale(0.76); }
+  100% { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+.theme-icon-pop { animation: themeIconPop 0.36s var(--spring-ease) both; }
