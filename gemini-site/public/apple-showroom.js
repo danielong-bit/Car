@@ -372,6 +372,56 @@
 
   const formatRM = (n) => 'RM ' + Math.max(0, Math.round(Number(n) || 0)).toLocaleString('en-MY');
   const formatPrice = (n) => (Number(n) > 0 ? formatRM(n) : 'Enquire');
+  const rmAnimMap = new WeakMap();
+  function animateRMValue(el, toVal, opts = {}) {
+    if (!el) return;
+    const { suffixHtml = '', prefixText = '', suffixText = '', fallback = 'Enquire', animate = true, duration = 420 } = opts;
+    const prev = rmAnimMap.get(el);
+    if (prev && prev.raf) cancelAnimationFrame(prev.raf);
+    const target = Number(toVal) || 0;
+    const renderVal = (v) => {
+      const formatted = `${prefixText}${formatRM(v)}${suffixText}`;
+      if (suffixHtml) el.innerHTML = formatted + suffixHtml;
+      else el.textContent = formatted;
+    };
+    if (target <= 0) {
+      rmAnimMap.set(el, { val: 0, raf: 0 });
+      el.textContent = fallback;
+      return;
+    }
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fromVal = prev && typeof prev.val === 'number' ? prev.val : 0;
+    if (!animate || reduced || fromVal <= 0 || fromVal === target) {
+      rmAnimMap.set(el, { val: target, raf: 0 });
+      renderVal(target);
+      return;
+    }
+    const start = performance.now();
+    const stateObj = { val: fromVal, raf: 0 };
+    rmAnimMap.set(el, stateObj);
+    const step = (now) => {
+      const p = Math.min(1, (now - start) / duration);
+      const ease = 1 - Math.pow(1 - p, 4);
+      const cur = Math.round(fromVal + (target - fromVal) * ease);
+      stateObj.val = cur;
+      renderVal(cur);
+      if (p < 1) {
+        stateObj.raf = requestAnimationFrame(step);
+      } else {
+        stateObj.val = target;
+        stateObj.raf = 0;
+        renderVal(target);
+      }
+    };
+    stateObj.raf = requestAnimationFrame(step);
+  }
+  function triggerDetailGlide(el, dir, delayClass = '') {
+    if (!el || !dir) return;
+    el.classList.remove('detail-glide-next', 'detail-glide-prev', 'detail-glide-d1', 'detail-glide-d2', 'detail-glide-d3');
+    void el.offsetWidth;
+    el.classList.add(dir > 0 ? 'detail-glide-next' : 'detail-glide-prev');
+    if (delayClass) el.classList.add(delayClass);
+  }
   const calcMonthly = (price, down = 10, yrs = 9, rate = 2.5) => {
     const p = Number(price) || 0;
     if (p <= 0) return 0;
@@ -550,10 +600,10 @@
     document.getElementById('heroBrand').textContent = car.brand;
     const ht = document.getElementById('heroTitle'); ht.textContent = car.model; ht.classList.remove('morph-swap'); void ht.offsetWidth; ht.classList.add('morph-swap');
     document.getElementById('heroSubtitle').textContent = car.variant;
-    document.getElementById('heroPrice').textContent = formatPrice(car.price);
+    animateRMValue(document.getElementById('heroPrice'), car.price, { fallback: 'Enquire', animate: true, duration: 380 });
     document.getElementById('heroSpecMileage').textContent = car.mileage || '—';
     document.getElementById('heroSpecEngine').textContent = car.engine || '—';
-    document.getElementById('heroSpecMonthly').textContent = car.price > 0 ? formatRM(calcMonthly(car.price)) : '—';
+    animateRMValue(document.getElementById('heroSpecMonthly'), car.price > 0 ? calcMonthly(car.price) : 0, { fallback: '—', animate: true, duration: 380 });
     document.getElementById('heroCounter').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(state.vehicles.length).padStart(2, '0')}`;
     document.getElementById('heroWhatsappLink').href = waUrl(`Hi Danny, interested in the ${car.year} ${car.brand} ${car.model} (${formatRM(car.price)}).`);
     document.getElementById('heroQuickEditBtn').classList.toggle('hidden', !(state.ownerAuthed && state.ownerMode));
@@ -834,20 +884,24 @@
         under.style.objectPosition = img.style.objectPosition || pos;
         under.style.transform = img.style.transform || `scale(${zoom})`;
         frame.insertBefore(under, img);
-        const shift = dir > 0 ? 14 : dir < 0 ? -14 : 0;
+        const shift = dir > 0 ? 22 : dir < 0 ? -22 : 0;
+        under.style.transition = 'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 340ms cubic-bezier(0.22, 1, 0.36, 1)';
+        under.style.opacity = '1';
         img.style.transition = 'none';
         img.style.opacity = '0';
         img.style.objectPosition = pos;
-        img.style.transform = `translate3d(${shift}px, 0, 0) scale(${zoom})`;
+        img.style.transform = `translate3d(${shift}px, 0, 0) scale(${zoom * 1.015})`;
         img.className = baseCls;
         img.src = src;
         lastDetailSrc = src;
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (seq !== activeImgSwapSeq) return;
-          img.style.transition = 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+          under.style.opacity = '0';
+          under.style.transform = `translate3d(${-shift * 0.45}px, 0, 0) scale(${zoom * 0.99})`;
+          img.style.transition = 'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 360ms cubic-bezier(0.22, 1, 0.36, 1)';
           img.style.opacity = '1';
           img.style.transform = `translate3d(0, 0, 0) scale(${zoom})`;
-          setTimeout(() => { if (under.parentNode) under.remove(); }, 270);
+          setTimeout(() => { if (under.parentNode) under.remove(); }, 370);
         }));
       } else {
         img.style.transition = 'none';
@@ -916,42 +970,69 @@
       });
     }
   }
-  function openDetailModal(carId) {
+  function openDetailModal(carId, switchDir = 0) {
     const car = state.vehicles.find((v) => v.id === carId);
     if (!car) return;
-    state.activeDetailId = carId; state.galleryCat = 'All'; state.galleryIdx = 0; state.splitCompareActive = false; lastGalleryKey = ''; lastDetailSrc = '';
+    const isSwitching = switchDir !== 0 && document.getElementById('detailModal').classList.contains('open');
+    state.activeDetailId = carId; state.galleryCat = 'All'; state.galleryIdx = 0; state.splitCompareActive = false; lastGalleryKey = '';
+    if (!isSwitching) lastDetailSrc = '';
     document.getElementById('compareSplitOverlay').classList.add('hidden');
     const badge = document.getElementById('detailStatusBadge');
     badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span><span>${esc(car.status)}</span>`;
     badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ' + statusPillClass(car.status);
-    document.getElementById('detailBrandTop').textContent = `${car.brand} · ${car.year}`;
-    document.getElementById('detailTitle').textContent = car.model;
-    document.getElementById('detailVariant').textContent = car.variant;
-    document.getElementById('detailPrice').textContent = formatPrice(car.price);
-    renderDetailGallery(car);
-    document.getElementById('detailHighlights').innerHTML = (car.highlights || []).map((h) => `<span class="px-3 py-1 rounded-full text-xs font-medium bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)]">${esc(h)}</span>`).join('');
+    const brandTop = document.getElementById('detailBrandTop');
+    const titleEl = document.getElementById('detailTitle');
+    const variantEl = document.getElementById('detailVariant');
+    const priceEl = document.getElementById('detailPrice');
+    const specsEl = document.getElementById('detailSpecsGrid');
+    const hiEl = document.getElementById('detailHighlights');
+    const thumbsEl = document.getElementById('detailGalleryThumbs');
+    brandTop.textContent = `${car.brand} · ${car.year}`;
+    titleEl.textContent = car.model;
+    variantEl.textContent = car.variant;
+    animateRMValue(priceEl, car.price, { fallback: 'Enquire', animate: isSwitching, duration: 420 });
+    renderDetailGallery(car, isSwitching ? switchDir : 0);
+    hiEl.innerHTML = (car.highlights || []).map((h) => `<span class="px-3 py-1 rounded-full text-xs font-medium bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)]">${esc(h)}</span>`).join('');
     const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
-    document.getElementById('detailSpecsGrid').innerHTML = [['Year', car.year], ['Mileage', car.mileage], ['Engine', car.engine], ['Showroom', sr.name]].map(([k, v]) => `<div class="rounded-xl p-3 bg-[var(--bg-subtle)]"><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(k)}</div><div class="font-semibold mt-0.5 truncate">${esc(v)}</div></div>`).join('');
+    specsEl.innerHTML = [['Year', car.year], ['Mileage', car.mileage], ['Engine', car.engine], ['Showroom', sr.name]].map(([k, v]) => `<div class="rounded-xl p-3 bg-[var(--bg-subtle)]"><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(k)}</div><div class="font-semibold mt-0.5 truncate">${esc(v)}</div></div>`).join('');
+    if (isSwitching) {
+      triggerDetailGlide(brandTop, switchDir);
+      triggerDetailGlide(badge, switchDir);
+      triggerDetailGlide(titleEl, switchDir, 'detail-glide-d1');
+      triggerDetailGlide(variantEl, switchDir, 'detail-glide-d1');
+      triggerDetailGlide(specsEl, switchDir, 'detail-glide-d2');
+      triggerDetailGlide(hiEl, switchDir, 'detail-glide-d3');
+      triggerDetailGlide(thumbsEl, switchDir, 'detail-glide-d2');
+    }
     const editBtn = document.getElementById('detailEditBtn');
     editBtn.classList.toggle('hidden', !(state.ownerAuthed && state.ownerMode));
     editBtn.classList.toggle('flex', state.ownerAuthed && state.ownerMode);
     document.getElementById('detailCompareLabel').textContent = state.compareIds.includes(carId) ? 'Added ✓' : 'Compare';
-    updateLoanCalc();
+    updateLoanCalc(isSwitching);
     document.getElementById('detailModal').classList.add('open');
     markModalOpened('#car/' + car.id);
     scheduleIcons();
-    setTimeout(() => document.getElementById('closeDetailBtn')?.focus?.(), 60);
+    // Prefetch adjacent cars' cover photos for instant arrow stepping
+    const curIdx = state.vehicles.findIndex((v) => v.id === carId);
+    if (curIdx >= 0 && state.vehicles.length > 1) {
+      [curIdx + 1, curIdx - 1].forEach((n) => {
+        const adj = state.vehicles[(n + state.vehicles.length) % state.vehicles.length];
+        if (adj && adj.image) warmImage(adj.image);
+      });
+    }
+    if (!isSwitching) setTimeout(() => document.getElementById('closeDetailBtn')?.focus?.(), 60);
   }
-  function updateLoanCalc() {
+  function updateLoanCalc(animateNums = false) {
     const car = state.vehicles.find((v) => v.id === state.activeDetailId); if (!car) return;
     const down = Number(document.getElementById('calcDownSlider').value) || 10, yrs = Number(document.getElementById('calcTenureSlider').value) || 9, rate = Number(document.getElementById('calcRateSlider').value) || 2.5;
     const monthly = calcMonthly(car.price, down, yrs, rate);
-    document.getElementById('calcDownLabel').textContent = `${down}% (${formatRM(car.price * down / 100)})`;
+    const downAmt = Math.round(car.price * down / 100);
+    animateRMValue(document.getElementById('calcDownLabel'), downAmt, { prefixText: `${down}% (`, suffixText: ')', fallback: `${down}% (RM 0)`, animate: animateNums, duration: 400 });
     document.getElementById('calcTenureLabel').textContent = `${yrs}Y`;
     document.getElementById('calcRateLabel').textContent = `${rate.toFixed(1)}%`;
-    document.getElementById('calcMonthlyOut').innerHTML = car.price > 0 ? `${formatRM(monthly)}<span class="text-xs font-normal text-[var(--text-secondary)]">/mo</span>` : '—';
+    animateRMValue(document.getElementById('calcMonthlyOut'), car.price > 0 ? monthly : 0, { suffixHtml: '<span class="text-xs font-normal text-[var(--text-secondary)]">/mo</span>', fallback: '—', animate: animateNums, duration: 420 });
     const rt = calcRoadTax(car);
-    document.getElementById('calcRoadTaxOut').textContent = rt != null ? formatRM(rt) : '—';
+    animateRMValue(document.getElementById('calcRoadTaxOut'), rt != null ? rt : 0, { fallback: '—', animate: animateNums, duration: 380 });
     document.getElementById('detailWhatsappLink').href = waUrl(`Hi Danny, interested in the ${car.year} ${car.brand} ${car.model} (${formatRM(car.price)}). Loan: ${down}% down, ${yrs} yrs (~${formatRM(monthly)}/mo).`);
   }
 
@@ -1227,7 +1308,7 @@
     if (dup) { const o = state.vehicles.find((v) => v.id === dup.dataset.ownerDup); if (o) { state.vehicles.push({ ...structuredClone(o), id: 'drs-' + Date.now(), model: o.model + ' (Copy)' }); saveVehicles(); renderHero(); renderGrid(); showToast('Duplicated'); } }
   });
 
-  function stepDetailCar(dir) { if (!state.activeDetailId) return; const i = state.vehicles.findIndex((v) => v.id === state.activeDetailId); openDetailModal(state.vehicles[(i + dir + state.vehicles.length) % state.vehicles.length].id); }
+  function stepDetailCar(dir) { if (!state.activeDetailId) return; const i = state.vehicles.findIndex((v) => v.id === state.activeDetailId); openDetailModal(state.vehicles[(i + dir + state.vehicles.length) % state.vehicles.length].id, dir); }
   function stepDetailPhoto(dir) {
     const car = state.vehicles.find((v) => v.id === state.activeDetailId); if (!car) return;
     const full = getCarFullGallery(car), list = state.galleryCat === 'All' ? full : full.filter((g) => g.cat === state.galleryCat);
@@ -1244,7 +1325,7 @@
   document.getElementById('detailShareLinkBtn').addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeDetailId); if (c) copyText(`${location.origin}${location.pathname}?vehicle=${encodeURIComponent(c.id)}`, `Share link copied`); });
   document.getElementById('detailPosterBtn').addEventListener('click', () => generateStoryPoster(state.activeDetailId));
   document.getElementById('drawerPosterBtn').addEventListener('click', () => generateStoryPoster(state.activeEditId));
-  ['calcDownSlider', 'calcTenureSlider', 'calcRateSlider'].forEach((id) => document.getElementById(id).addEventListener('input', updateLoanCalc));
+  ['calcDownSlider', 'calcTenureSlider', 'calcRateSlider'].forEach((id) => document.getElementById(id).addEventListener('input', () => updateLoanCalc(false)));
   document.getElementById('detailCompareToggleBtn').addEventListener('click', () => {
     const id = state.activeDetailId; if (!id) return;
     if (state.compareIds.includes(id)) state.compareIds = state.compareIds.filter((x) => x !== id);
@@ -1651,7 +1732,7 @@
   if (window.matchMedia('(pointer: fine)').matches) {
     const spot = document.getElementById('spotlight'); let pRaf = false;
     window.addEventListener('pointermove', (e) => { if (pRaf) return; pRaf = true; requestAnimationFrame(() => { spot.style.setProperty('--mx', e.clientX + 'px'); spot.style.setProperty('--my', e.clientY + 'px'); spot.classList.add('active'); pRaf = false; }); }, { passive: true });
-    document.querySelectorAll('.bento-tile').forEach((tile) => {
+    document.querySelectorAll('.bento-tile:not(.no-tilt):not(#location)').forEach((tile) => {
       tile.addEventListener('mousemove', (e) => { const r = tile.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; tile.style.setProperty('--tx', x + 'px'); tile.style.setProperty('--ty', y + 'px'); tile.style.transform = `perspective(900px) rotateX(${((y / r.height) - 0.5) * -3}deg) rotateY(${((x / r.width) - 0.5) * 3}deg)`; });
       tile.addEventListener('mouseleave', () => { tile.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)'; });
     });
