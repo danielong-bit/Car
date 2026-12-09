@@ -206,6 +206,10 @@
     compareIds: [],
     activeDetailId: null,
     activeEditId: null,
+    editSnapshot: null,
+    editIsNew: false,
+    editDirty: false,
+    editPrevHeroId: null,
     tintSize: 'Standard',
     tintId: 'xpel-titan',
     activeLocId: 'mai-auto',
@@ -761,6 +765,10 @@
     }
   }
   function closeAllModals(fromPop = false) {
+    closeAppleSelectMenu();
+    if (document.getElementById('ownerDrawer')?.classList.contains('open') && (state.editSnapshot || state.editIsNew)) {
+      cancelOwnerEdit();
+    }
     ['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal'].forEach((id) => {
       const el = document.getElementById(id); if (el) el.classList.remove('open');
     });
@@ -1051,10 +1059,46 @@
     if (document.getElementById('adminPanelModal').classList.contains('open')) renderAdminPanel();
   }
 
-  function openOwnerDrawer(carId) {
+  function updateEditDirtyUI() {
+    const badge = document.getElementById('ownerUnsavedBadge');
+    if (badge) badge.classList.toggle('hidden', !(state.editDirty || state.editIsNew));
+  }
+  function cancelOwnerEdit(silent = false) {
+    clearTimeout(savePublishTimer);
+    const wasDirty = state.editDirty;
+    const wasNew = state.editIsNew;
+    const targetId = state.activeEditId;
+    const snap = state.editSnapshot;
+    const prevHero = state.editPrevHeroId;
+    state.editSnapshot = null;
+    state.editIsNew = false;
+    state.editDirty = false;
+    state.editPrevHeroId = null;
+    state.activeEditId = null;
+    updateEditDirtyUI();
+    if (wasNew && targetId) {
+      state.vehicles = state.vehicles.filter((v) => v.id !== targetId);
+      state.heroId = prevHero || state.vehicles[0]?.id || null;
+      renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations();
+      if (!silent) showToast('New vehicle discarded');
+    } else if (snap && targetId) {
+      const idx = state.vehicles.findIndex((v) => v.id === targetId);
+      if (idx >= 0) state.vehicles[idx] = snap;
+      if (prevHero) state.heroId = prevHero;
+      renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations();
+      if (wasDirty && !silent) showToast('Changes discarded');
+    }
+  }
+  function openOwnerDrawer(carId, isNew = false) {
     if (!state.ownerAuthed) { openOwnerLogin(); return; }
     const car = state.vehicles.find((v) => v.id === carId); if (!car) return;
+    clearTimeout(savePublishTimer);
     state.activeEditId = carId;
+    state.editSnapshot = structuredClone(car);
+    state.editIsNew = Boolean(isNew);
+    state.editDirty = false;
+    state.editPrevHeroId = state.heroId;
+    updateEditDirtyUI();
     document.getElementById('ownerDrawerTitle').textContent = `${car.brand} ${car.model}`;
     document.getElementById('editBrand').value = car.brand; document.getElementById('editModel').value = car.model;
     document.getElementById('editPrice').value = car.price; document.getElementById('editYear').value = car.year;
@@ -1063,6 +1107,8 @@
     document.getElementById('editShowroom').value = car.showroomId || 'mai-auto';
     document.getElementById('editVariant').value = car.variant || ''; document.getElementById('editHighlights').value = (car.highlights || []).join(', ');
     document.getElementById('editFocalX').value = car.focalX ?? 50; document.getElementById('editFocalY').value = car.focalY ?? 50; document.getElementById('editZoom').value = car.zoom ?? 100;
+    syncAppleSelect(document.getElementById('editCategory'));
+    syncAppleSelect(document.getElementById('editShowroom'));
     syncOwnerPreview(car);
     document.getElementById('ownerDrawer').classList.add('open');
     markModalOpened();
@@ -1099,12 +1145,14 @@
     car.focalX = Number(document.getElementById('editFocalX').value);
     car.focalY = Number(document.getElementById('editFocalY').value);
     car.zoom = Number(document.getElementById('editZoom').value);
+    state.editDirty = true;
+    updateEditDirtyUI();
     document.getElementById('ownerDrawerTitle').textContent = `${car.brand} ${car.model}`;
-    syncOwnerPreview(car); saveVehicles(); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations();
+    syncOwnerPreview(car); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations();
   }
   function addNewCar() {
     const u = { id: 'drs-' + Date.now(), showroomId: state.activeLocId || 'mai-auto', brand: 'Porsche', model: 'New Arrival', variant: 'Japan Spec', category: 'Sports', year: 2025, price: 450000, status: 'In Stock', origin: 'Japan Spec', mileage: '5,000 km', engine: '3.0L Turbo', color: 'Silver', image: DEFAULT_VEHICLES[0].image, gallery: [{ label: 'Exterior', cat: 'Exterior', src: DEFAULT_VEHICLES[0].image }], focalX: 50, focalY: 54, zoom: 100, highlights: ['Direct AP'] };
-    state.vehicles.unshift(u); saveVehicles(); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); openOwnerDrawer(u.id);
+    state.vehicles.unshift(u); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); openOwnerDrawer(u.id, true);
   }
 
   function openCompareModal() {
@@ -1152,7 +1200,7 @@
   document.getElementById('searchInput').addEventListener('input', (e) => { state.search = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(renderGrid, 100); });
   document.getElementById('statusFilter').addEventListener('change', (e) => { state.statusFilter = e.target.value; renderGrid(); });
   document.getElementById('sortSelect').addEventListener('change', (e) => { state.sort = e.target.value; renderGrid(); });
-  document.getElementById('clearFiltersBtn').addEventListener('click', () => { state.category = 'All'; state.statusFilter = 'all'; state.search = ''; state.maxBudgetFilter = null; state.showroomFilter = null; state.savedOnly = false; document.getElementById('searchInput').value = ''; document.getElementById('statusFilter').value = 'all'; renderCategories(); renderGrid(); });
+  document.getElementById('clearFiltersBtn').addEventListener('click', () => { state.category = 'All'; state.statusFilter = 'all'; state.search = ''; state.maxBudgetFilter = null; state.showroomFilter = null; state.savedOnly = false; document.getElementById('searchInput').value = ''; document.getElementById('statusFilter').value = 'all'; syncAppleSelect(document.getElementById('statusFilter')); renderCategories(); renderGrid(); });
 
   document.getElementById('layoutMorphBtn').addEventListener('click', () => {
     const grid = document.getElementById('vehicleGrid'), cards = Array.from(grid.children), first = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
@@ -1486,10 +1534,33 @@
   });
   document.getElementById('adminResetAllBtn').addEventListener('click', () => { loadLivePublishedData(true); showToast('Synced from Cloudflare'); });
 
-  document.getElementById('doneEditBtn').addEventListener('click', () => { publishToCloudflare(true); closeAllModals(); });
+  document.getElementById('doneEditBtn').addEventListener('click', () => {
+    state.editSnapshot = null;
+    state.editIsNew = false;
+    state.editDirty = false;
+    state.editPrevHeroId = null;
+    updateEditDirtyUI();
+    publishToCloudflare(true);
+    closeAllModals();
+  });
+  document.getElementById('cancelEditBtn')?.addEventListener('click', () => { closeAllModals(); });
   document.getElementById('ownerDrawer').addEventListener('click', (e) => { if (e.target.id === 'ownerDrawer') closeAllModals(); });
   ['editBrand', 'editModel', 'editPrice', 'editYear', 'editMileage', 'editColor', 'editEngine', 'editCategory', 'editShowroom', 'editVariant', 'editHighlights', 'editFocalX', 'editFocalY', 'editZoom'].forEach((id) => document.getElementById(id).addEventListener('input', commitEdit));
-  document.querySelectorAll('.edit-status-btn').forEach((b) => b.addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeEditId); if (c) { c.status = b.dataset.editStatus; syncOwnerPreview(c); saveVehicles(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); } }));
+  document.querySelectorAll('.studio-step-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById(btn.dataset.stepTarget);
+      if (!inp) return;
+      const delta = Number(btn.dataset.stepDelta) || 0;
+      const cur = Number(inp.value) || (inp.id === 'editYear' ? 2024 : 0);
+      const min = inp.min !== '' ? Number(inp.min) : -Infinity;
+      const max = inp.max !== '' ? Number(inp.max) : Infinity;
+      const next = Math.max(min, Math.min(max, cur + delta));
+      inp.value = String(next);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
+  document.querySelectorAll('.edit-status-btn').forEach((b) => b.addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeEditId); if (c) { c.status = b.dataset.editStatus; state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); } }));
   document.querySelectorAll('.aspect-preset-btn').forEach((b) => b.addEventListener('click', () => { const f = document.getElementById('ownerPreviewFrame'); f.classList.remove('aspect-[4/3]', 'aspect-[16/9]'); f.classList.add(b.dataset.aspect); }));
   const pFrame = document.getElementById('ownerPreviewFrame'); let pDrag = false;
   const setFocal = (e) => { const r = pFrame.getBoundingClientRect(), cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY; document.getElementById('editFocalX').value = Math.round(Math.max(0, Math.min(100, ((cx - r.left) / r.width) * 100))); document.getElementById('editFocalY').value = Math.round(Math.max(0, Math.min(100, ((cy - r.top) / r.height) * 100))); commitEdit(); };
@@ -1500,14 +1571,16 @@
     const c = state.vehicles.find((v) => v.id === state.activeEditId); if (!c) return;
     showToast('Uploading photo…');
     c.image = await uploadMediaToCloudflare(f);
-    syncOwnerPreview(c); saveVehicles(); renderHero(); renderGrid(); showToast('Cover uploaded'); e.target.value = '';
+    state.editDirty = true; updateEditDirtyUI();
+    syncOwnerPreview(c); renderHero(); renderGrid(); showToast('Cover ready — tap Save to publish'); e.target.value = '';
   });
   document.getElementById('ownerAuctionUpload').addEventListener('change', async (e) => {
     const f = e.target.files?.[0]; if (!f) return;
     const c = state.vehicles.find((v) => v.id === state.activeEditId); if (!c) return;
     showToast('Uploading auction sheet…');
     c.auctionSheet = await uploadMediaToCloudflare(f, 2200, 0.88);
-    saveVehicles(); showToast('Auction sheet uploaded'); e.target.value = '';
+    state.editDirty = true; updateEditDirtyUI();
+    showToast('Auction sheet ready — tap Save'); e.target.value = '';
   });
   document.getElementById('ownerGalleryAdd').addEventListener('change', async (e) => {
     const files = Array.from(e.target.files || []), c = state.vehicles.find((v) => v.id === state.activeEditId);
@@ -1519,17 +1592,19 @@
       const url = await uploadMediaToCloudflare(f);
       c.gallery.push({ label: `${cat} ${c.gallery.length + 1}`, cat, src: url });
     }
-    syncOwnerPreview(c); saveVehicles(); showToast('Gallery uploaded'); e.target.value = '';
+    state.editDirty = true; updateEditDirtyUI();
+    syncOwnerPreview(c); showToast('Gallery ready — tap Save to publish'); e.target.value = '';
   });
   document.getElementById('ownerGalleryStrip').addEventListener('click', (e) => {
     const c = state.vehicles.find((v) => v.id === state.activeEditId); if (!c || !Array.isArray(c.gallery)) return;
-    const del = e.target.closest('[data-del-gal-idx]'); if (del && c.gallery.length > 1) { const rm = c.gallery.splice(Number(del.dataset.delGalIdx), 1)[0]; if (rm && rm.src === c.image) c.image = c.gallery[0].src; syncOwnerPreview(c); saveVehicles(); renderHero(); renderGrid(); return; }
-    const cov = e.target.closest('[data-set-cover-idx]'); if (cov) { const g = c.gallery[Number(cov.dataset.setCoverIdx)]; if (g) { c.image = g.src; syncOwnerPreview(c); saveVehicles(); renderHero(); renderGrid(); showToast('Cover updated'); } }
+    const del = e.target.closest('[data-del-gal-idx]'); if (del && c.gallery.length > 1) { const rm = c.gallery.splice(Number(del.dataset.delGalIdx), 1)[0]; if (rm && rm.src === c.image) c.image = c.gallery[0].src; state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); renderHero(); renderGrid(); return; }
+    const cov = e.target.closest('[data-set-cover-idx]'); if (cov) { const g = c.gallery[Number(cov.dataset.setCoverIdx)]; if (g) { c.image = g.src; state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); renderHero(); renderGrid(); showToast('Cover updated'); } }
   });
-  document.getElementById('pinHeroFromDrawerBtn').addEventListener('click', () => { if (state.activeEditId) { state.heroId = state.activeEditId; renderHero(); renderGrid(); showToast('Hero updated'); } });
+  document.getElementById('pinHeroFromDrawerBtn').addEventListener('click', () => { if (state.activeEditId) { state.heroId = state.activeEditId; state.editDirty = true; updateEditDirtyUI(); renderHero(); renderGrid(); showToast('Hero pinned'); } });
   document.getElementById('deleteCarBtn').addEventListener('click', () => {
     if (state.vehicles.length <= 1) { showToast('Keep 1 vehicle'); return; }
     const snap = structuredClone(state.vehicles), rem = state.vehicles.find((v) => v.id === state.activeEditId);
+    state.editSnapshot = null; state.editIsNew = false; state.editDirty = false; state.editPrevHeroId = null; updateEditDirtyUI();
     state.vehicles = state.vehicles.filter((v) => v.id !== state.activeEditId); state.compareIds = state.compareIds.filter((x) => x !== state.activeEditId);
     if (state.heroId === state.activeEditId) state.heroId = state.vehicles[0].id;
     saveVehicles(); closeAllModals(); renderCategories(); renderHero(); renderGrid(); renderCompareDock(); updateBudgetBento(); renderLocations();
@@ -1545,7 +1620,7 @@
 
   window.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
-    else if (e.key === 'Escape') closeAllModals();
+    else if (e.key === 'Escape') { if (activeAppleSelect) { closeAppleSelectMenu(); } else { closeAllModals(); } }
     else if (e.shiftKey && e.key.toLowerCase() === 'e' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) openAdminPanel();
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
       const dir = e.key === 'ArrowRight' ? 1 : -1;
@@ -1586,10 +1661,146 @@
   document.querySelectorAll('.reveal').forEach((el) => obs.observe(el));
   window.addEventListener('resize', renderLocations);
 
+  // === CUSTOM APPLE-STYLE DROPDOWN PORTAL ===
+  let activeAppleSelect = null;
+  const appleSelectMap = new WeakMap();
+  let appleSelectMenu = null;
+
+  function ensureAppleSelectMenu() {
+    if (appleSelectMenu) return appleSelectMenu;
+    appleSelectMenu = document.createElement('div');
+    appleSelectMenu.id = 'appleSelectMenu';
+    appleSelectMenu.setAttribute('role', 'listbox');
+    document.body.appendChild(appleSelectMenu);
+    return appleSelectMenu;
+  }
+
+  function syncAppleSelect(sel) {
+    if (!sel) return;
+    const trigger = appleSelectMap.get(sel);
+    if (!trigger) return;
+    const opt = sel.options[sel.selectedIndex] || sel.options[0];
+    const lbl = trigger.querySelector('.apple-select-label');
+    if (lbl && opt) lbl.textContent = opt.textContent;
+  }
+
+  function closeAppleSelectMenu() {
+    if (!activeAppleSelect) return;
+    const { trigger, field } = activeAppleSelect;
+    trigger.classList.remove('is-open');
+    trigger.setAttribute('aria-expanded', 'false');
+    if (field) field.classList.remove('is-select-open');
+    if (appleSelectMenu) appleSelectMenu.classList.remove('open');
+    activeAppleSelect = null;
+  }
+
+  function openAppleSelectMenu(sel, trigger) {
+    if (activeAppleSelect && activeAppleSelect.sel === sel) {
+      closeAppleSelectMenu();
+      return;
+    }
+    closeAppleSelectMenu();
+    const menu = ensureAppleSelectMenu();
+    const field = trigger.closest('.studio-field');
+    activeAppleSelect = { sel, trigger, field };
+    trigger.classList.add('is-open');
+    trigger.setAttribute('aria-expanded', 'true');
+    if (field) field.classList.add('is-select-open');
+
+    menu.innerHTML = Array.from(sel.options).map((opt) => {
+      const selected = opt.value === sel.value;
+      return `<button type="button" role="option" aria-selected="${selected}" data-opt-val="${esc(opt.value)}" class="apple-select-opt ${selected ? 'is-selected' : ''}">
+        <span class="truncate">${esc(opt.textContent)}</span>
+        <svg class="apple-select-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>`;
+    }).join('');
+
+    const anchorRect = (field || trigger).getBoundingClientRect();
+    const menuWidth = Math.max(anchorRect.width, 168);
+    menu.style.width = `${Math.min(menuWidth, window.innerWidth - 16)}px`;
+    const estH = Math.min(260, sel.options.length * 40 + 14);
+    const spaceBelow = window.innerHeight - anchorRect.bottom;
+    const flipUp = spaceBelow < estH + 12 && anchorRect.top > estH + 12;
+    menu.classList.toggle('flip-up', flipUp);
+    const left = Math.max(8, Math.min(anchorRect.left, window.innerWidth - menuWidth - 8));
+    menu.style.left = `${left}px`;
+    if (flipUp) {
+      menu.style.top = 'auto';
+      menu.style.bottom = `${window.innerHeight - anchorRect.top + 6}px`;
+    } else {
+      menu.style.bottom = 'auto';
+      menu.style.top = `${anchorRect.bottom + 6}px`;
+    }
+    requestAnimationFrame(() => menu.classList.add('open'));
+  }
+
+  function enhanceAppleSelects() {
+    const menu = ensureAppleSelectMenu();
+    menu.addEventListener('click', (e) => {
+      const optBtn = e.target.closest('[data-opt-val]');
+      if (!optBtn || !activeAppleSelect) return;
+      const { sel, trigger } = activeAppleSelect;
+      const nextVal = optBtn.dataset.optVal;
+      if (sel.value !== nextVal) {
+        sel.value = nextVal;
+        syncAppleSelect(sel);
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      closeAppleSelectMenu();
+      trigger.focus();
+    });
+
+    document.querySelectorAll('select[data-apple-select]').forEach((sel) => {
+      if (appleSelectMap.has(sel)) return;
+      const variant = sel.dataset.appleSelect || 'compact';
+      sel.classList.add('apple-select-native');
+      sel.setAttribute('tabindex', '-1');
+      sel.setAttribute('aria-hidden', 'true');
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = `apple-select-trigger variant-${variant}`;
+      trigger.setAttribute('aria-haspopup', 'listbox');
+      trigger.setAttribute('aria-expanded', 'false');
+      if (sel.getAttribute('aria-label')) trigger.setAttribute('aria-label', sel.getAttribute('aria-label'));
+      trigger.innerHTML = `<span class="apple-select-label truncate"></span><svg class="apple-select-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+      sel.parentNode.insertBefore(trigger, sel.nextSibling);
+      appleSelectMap.set(sel, trigger);
+      syncAppleSelect(sel);
+
+      const field = trigger.closest('.studio-select-field');
+      const openTarget = field || trigger;
+      openTarget.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openAppleSelectMenu(sel, trigger);
+      });
+      trigger.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          openAppleSelectMenu(sel, trigger);
+        }
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!activeAppleSelect) return;
+      if (appleSelectMenu && appleSelectMenu.contains(e.target)) return;
+      if (activeAppleSelect.trigger.contains(e.target)) return;
+      if (activeAppleSelect.field && activeAppleSelect.field.contains(e.target)) return;
+      closeAppleSelectMenu();
+    });
+    window.addEventListener('resize', closeAppleSelectMenu);
+    window.addEventListener('scroll', (e) => {
+      if (activeAppleSelect && e.target !== appleSelectMenu) closeAppleSelectMenu();
+    }, true);
+  }
+
   // Stage 1: Paint above-the-fold immediately and glide page in
   applyTheme(state.theme, false);
   applyLanguage();
   applySiteConfig();
+  enhanceAppleSelects();
   syncAuthChrome();
   renderHero();
   scheduleIcons();
