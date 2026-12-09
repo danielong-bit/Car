@@ -322,3 +322,43 @@ html.theme-transitioning select {
   100% { opacity: 1; transform: rotate(0deg) scale(1); }
 }
 .theme-icon-pop { animation: themeIconPop 0.36s var(--spring-ease) both; }
+
+.studio-field {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 12px 7px;
+  border-radius: 0.85rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  cursor: text;
+  transition: border-color 0.2s var(--apple-ease), background-color 0.2s var(--apple-ease), box-shadow 0.2s var(--apple-ease);
+}
+.studio-field:focus-within {
+  border-color: var(--accent);
+  background: var(--bg-elevated);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.studio-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: var(--text-secondary);
+  transition: color 0.2s var(--apple-ease);
+  user-select: none;
+}
+.studio-field:focus-within .studio-label { color: var(--accent); }
+.studio-input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--text-primary);
+  outline: none;
+}
+.studio-input::placeholder { color: var(--text-secondary); opacity: 0.55; font-weight: 400; }

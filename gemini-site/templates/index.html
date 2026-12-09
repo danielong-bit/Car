@@ -30,7 +30,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'system-ui', 'sans-serif'] } } } };
   </script>
-  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209j" />
+  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209k" />
 </head>
 <body class="selection:bg-[#38bdf8]/30 selection:text-white">
   <div id="scrollProgress" aria-hidden="true"></div>
@@ -268,19 +268,26 @@
             </div>
           </div>
 
-          <div class="lg:col-span-7 relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[#0c0d11] shadow-inner" style="height: 380px;">
-            <iframe id="googleMapFrame" title="Shah Alam Showroom Map" class="w-full h-full border-0 transition-all duration-500" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen src="about:blank" data-deferred-src="https://maps.google.com/maps?q=3.114111,101.553935&t=m&z=16&output=embed&iwloc="></iframe>
-            <button id="locateMeBtn" type="button" class="absolute top-3 left-3 z-20 px-3.5 py-1.5 rounded-full glass-obsidian text-[11px] font-semibold text-white hover:bg-white/15 flex items-center gap-1.5 shadow-lg"><i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-emerald-400"></i><span id="locateMeText">Distance</span></button>
-            <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5">
-              <div class="flex items-center gap-0.5 p-1 rounded-full glass-obsidian text-[11px] font-semibold text-white shadow-lg">
-                <button type="button" data-map-zoom="14" class="map-zoom-btn px-2 py-1 rounded-full">Area</button>
-                <button type="button" data-map-zoom="16" class="map-zoom-btn px-2 py-1 rounded-full">Close</button>
+          <div class="lg:col-span-7 flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button id="locateMeBtn" type="button" class="h-9 px-3.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 whitespace-nowrap transition-colors">
+                <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+                <span id="locateMeText">Distance</span>
+              </button>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <div class="flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-semibold">
+                  <button type="button" data-map-zoom="14" class="map-zoom-btn px-2.5 py-1 rounded-full transition-all">Area</button>
+                  <button type="button" data-map-zoom="16" class="map-zoom-btn px-2.5 py-1 rounded-full transition-all">Close</button>
+                </div>
+                <div class="flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-semibold">
+                  <button type="button" data-map-style="dark" class="map-style-btn px-2.5 py-1 rounded-full transition-all">Dark</button>
+                  <button type="button" data-map-style="street" class="map-style-btn px-2.5 py-1 rounded-full transition-all">Street</button>
+                  <button type="button" data-map-style="satellite" class="map-style-btn px-2.5 py-1 rounded-full transition-all">Sat</button>
+                </div>
               </div>
-              <div class="flex items-center gap-0.5 p-1 rounded-full glass-obsidian text-[11px] font-semibold text-white shadow-lg">
-                <button type="button" data-map-style="dark" class="map-style-btn px-2.5 py-1 rounded-full">Dark</button>
-                <button type="button" data-map-style="street" class="map-style-btn px-2.5 py-1 rounded-full">Street</button>
-                <button type="button" data-map-style="satellite" class="map-style-btn px-2.5 py-1 rounded-full">Sat</button>
-              </div>
+            </div>
+            <div class="relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[#0c0d11] shadow-inner" style="height: 360px;">
+              <iframe id="googleMapFrame" title="Shah Alam Showroom Map" class="w-full h-full border-0 transition-all duration-500" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen src="about:blank" data-deferred-src="https://maps.google.com/maps?q=3.114111,101.553935&t=m&z=16&output=embed&iwloc="></iframe>
             </div>
           </div>
         </div>
@@ -402,8 +409,8 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <label class="tap-target rounded-xl border border-dashed border-[var(--border-strong)] px-2 flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"><i data-lucide="image-plus" class="w-4 h-4 text-[var(--accent)]"></i><span>Photo</span><input id="ownerPhotoUpload" type="file" accept="image/*" class="hidden" /></label>
             <label class="tap-target rounded-xl border border-dashed border-[var(--border-strong)] px-2 flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"><i data-lucide="file-check-2" class="w-4 h-4 text-emerald-400"></i><span>Auction</span><input id="ownerAuctionUpload" type="file" accept="image/*" class="hidden" /></label>
-            <div class="rounded-xl bg-[var(--bg-subtle)] px-3 py-2 flex flex-col justify-center"><input id="editFocalX" type="range" min="0" max="100" value="50" /><input id="editFocalY" type="range" min="0" max="100" value="50" class="mt-2" /></div>
-            <div class="rounded-xl bg-[var(--bg-subtle)] px-3 py-2 flex flex-col justify-center"><span class="text-[10px] text-[var(--text-secondary)] mb-1">Zoom</span><input id="editZoom" type="range" min="100" max="140" value="100" /></div>
+            <div class="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-3 py-2 flex flex-col justify-center"><span class="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)] mb-1.5">Focus X / Y</span><input id="editFocalX" type="range" min="0" max="100" value="50" /><input id="editFocalY" type="range" min="0" max="100" value="50" class="mt-2.5" /></div>
+            <div class="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-3 py-2 flex flex-col justify-center"><span class="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)] mb-1.5">Zoom</span><input id="editZoom" type="range" min="100" max="140" value="100" /></div>
           </div>
           <div class="flex items-center justify-between gap-2 pt-1">
             <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">Gallery Photos</span>
@@ -412,28 +419,28 @@
               <label class="text-[11px] font-bold text-[var(--accent)] cursor-pointer flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i><span>Add Photos</span><input id="ownerGalleryAdd" type="file" accept="image/*" multiple class="hidden" /></label>
             </div>
           </div>
-          <div id="ownerGalleryStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+          <div id="ownerGalleryStrip" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pt-2.5 pr-2 pb-1"></div>
         </div>
         <div class="grid grid-cols-3 gap-2">
           <button type="button" data-edit-status="In Stock" class="edit-status-btn tap-target rounded-xl border text-xs font-bold">In Stock</button>
           <button type="button" data-edit-status="Booked" class="edit-status-btn tap-target rounded-xl border text-xs font-bold">Booked</button>
           <button type="button" data-edit-status="Sold" class="edit-status-btn tap-target rounded-xl border text-xs font-bold">Sold</button>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <input id="editBrand" type="text" placeholder="Brand" class="h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm" />
-          <input id="editModel" type="text" placeholder="Model" class="h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm font-semibold" />
-          <input id="editPrice" type="number" min="0" step="1000" placeholder="Price RM" class="h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm font-bold" />
-          <input id="editYear" type="number" min="1990" max="2030" placeholder="Year" class="h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm" />
-          <input id="editMileage" type="text" placeholder="Mileage" class="h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm" />
-          <input id="editColor" type="text" placeholder="Color" class="h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm" />
-          <input id="editEngine" type="text" placeholder="Engine" class="h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm" />
-          <select id="editCategory" class="h-11 px-3 rounded-xl bg-[var(--bg-subtle)] text-sm"><option value="Performance">Performance</option><option value="Luxury MPV">Luxury MPV</option><option value="Sports">Sports</option><option value="SUV / Crossover">SUV / Crossover</option></select>
-          <select id="editShowroom" class="col-span-2 h-11 px-3 rounded-xl bg-[var(--bg-subtle)] text-sm"><option value="mai-auto">Mai Auto (Bukit Jelutong)</option><option value="zaman-motors">Zaman Motors (Glenmarie)</option><option value="v-ventures">V Ventures (Glenmarie)</option></select>
-          <input id="editVariant" type="text" placeholder="Subtitle / Trim" class="col-span-2 h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm" />
-          <input id="editHighlights" type="text" placeholder="Tags (comma separated)" class="col-span-2 h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="studio-field"><span class="studio-label">Brand</span><input id="editBrand" type="text" placeholder="e.g. BMW" class="studio-input" /></label>
+          <label class="studio-field"><span class="studio-label">Model</span><input id="editModel" type="text" placeholder="e.g. M2 Coupe" class="studio-input font-semibold" /></label>
+          <label class="studio-field"><span class="studio-label">Price (RM)</span><input id="editPrice" type="number" min="0" step="1000" placeholder="e.g. 349800" class="studio-input font-bold" /></label>
+          <label class="studio-field"><span class="studio-label">Year</span><input id="editYear" type="number" min="1990" max="2030" placeholder="e.g. 2023" class="studio-input" /></label>
+          <label class="studio-field"><span class="studio-label">Mileage</span><input id="editMileage" type="text" placeholder="e.g. 24,000 km" class="studio-input" /></label>
+          <label class="studio-field"><span class="studio-label">Color</span><input id="editColor" type="text" placeholder="e.g. Black" class="studio-input" /></label>
+          <label class="studio-field"><span class="studio-label">Engine</span><input id="editEngine" type="text" placeholder="e.g. 3.0L Turbo" class="studio-input" /></label>
+          <label class="studio-field"><span class="studio-label">Category</span><select id="editCategory" class="studio-input"><option value="Performance">Performance</option><option value="Luxury MPV">Luxury MPV</option><option value="Sports">Sports</option><option value="SUV / Crossover">SUV / Crossover</option></select></label>
+          <label class="studio-field col-span-2"><span class="studio-label">Showroom</span><select id="editShowroom" class="studio-input"><option value="mai-auto">Mai Auto (Bukit Jelutong)</option><option value="zaman-motors">Zaman Motors (Glenmarie)</option><option value="v-ventures">V Ventures (Glenmarie)</option></select></label>
+          <label class="studio-field col-span-2"><span class="studio-label">Trim / Subtitle</span><input id="editVariant" type="text" placeholder="e.g. Japan Spec · Carbon Roof · M Sport" class="studio-input" /></label>
+          <label class="studio-field col-span-2"><span class="studio-label flex items-center justify-between"><span>Highlights</span><span class="font-normal normal-case tracking-normal opacity-75">comma-separated</span></span><input id="editHighlights" type="text" placeholder="e.g. LOW KM, Sunroof, 360 Cam" class="studio-input" /></label>
         </div>
       </div>
-      <div class="px-5 py-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
+      <div class="px-5 py-3.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0" style="padding-bottom: max(14px, env(safe-area-inset-bottom));">
         <button id="deleteCarBtn" type="button" class="tap-target px-3.5 rounded-xl text-xs font-semibold text-rose-500 flex items-center gap-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i><span>Delete</span></button>
         <div class="flex items-center gap-2">
           <button id="drawerPosterBtn" type="button" class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] text-xs font-bold flex items-center gap-1.5"><i data-lucide="smartphone" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span class="hidden sm:inline">9:16 Poster</span></button>
@@ -578,6 +585,6 @@
     </div>
   </div>
 
-  <script defer src="/apple-showroom.js?v=apple-20261209j"></script>
+  <script defer src="/apple-showroom.js?v=apple-20261209k"></script>
 </body>
 </html>
