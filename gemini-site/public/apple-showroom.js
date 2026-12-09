@@ -666,7 +666,7 @@
       const photoClass = car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable';
       const idx = state.vehicles.findIndex((v) => v.id === car.id);
       return `<article class="showroom-card rounded-[1.75rem] overflow-hidden flex flex-col">
-        <div class="relative aspect-[16/10] overflow-hidden bg-zinc-950 cursor-pointer" data-open-detail="${esc(car.id)}">
+        <div class="relative aspect-[4/3] overflow-hidden bg-zinc-950 cursor-pointer" data-open-detail="${esc(car.id)}">
           <img src="${car.image}" alt="${esc(car.brand + ' ' + car.model)}" loading="lazy" decoding="async" class="card-img-zoom w-full h-full object-cover ${photoClass}" style="object-position:${car.focalX ?? 50}% ${car.focalY ?? 50}%;transform-origin:${car.focalX ?? 50}% ${car.focalY ?? 50}%;transform:scale(${(car.zoom ?? 100) / 100});" />
           <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between pointer-events-none">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider backdrop-blur-md ${statusPillClass(car.status)}"><span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span>${esc(car.status)}</span>
@@ -1002,7 +1002,7 @@
         tabsEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${pillsHtml}</div>${splitBtn}`;
       } else { tabsEl.classList.add('hidden'); tabsEl.innerHTML = ''; }
       thumbsEl.innerHTML = full.length > 1
-        ? activeList.map((g, gi) => `<button type="button" data-gallery-idx="${gi}" title="${esc(g.label)}" class="gal-thumb-btn relative aspect-[16/10] rounded-lg overflow-hidden bg-zinc-900 border-2 transition-all cursor-pointer ${gi === state.galleryIdx ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60 opacity-100 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'}"><img src="${g.src}" alt="${esc(g.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /></button>`).join('')
+        ? activeList.map((g, gi) => `<button type="button" data-gallery-idx="${gi}" title="${esc(g.label)}" class="gal-thumb-btn relative aspect-[4/3] rounded-lg overflow-hidden bg-zinc-900 border-2 transition-all cursor-pointer ${gi === state.galleryIdx ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60 opacity-100 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'}"><img src="${g.src}" alt="${esc(g.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /></button>`).join('')
         : '';
       scheduleIcons();
     } else {
@@ -1044,7 +1044,7 @@
     rail.innerHTML = others.map((v) => {
       const photoCls = v.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable';
       return `<button type="button" data-more-car-id="${esc(v.id)}" class="detail-more-card w-[162px] sm:w-[184px] shrink-0 snap-start rounded-2xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-left cursor-pointer flex flex-col">
-        <div class="relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
+        <div class="relative aspect-[4/3] w-full overflow-hidden bg-zinc-950">
           <img src="${v.image}" alt="${esc(v.brand + ' ' + v.model)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${photoCls}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%;" />
           <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-black/70 text-white backdrop-blur-md">${esc(v.year)}</span>
           ${v.status !== 'In Stock' ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${statusPillClass(v.status)}">${esc(v.status)}</span>` : ''}
@@ -1462,7 +1462,7 @@
     const cars = state.compareIds.map((id) => state.vehicles.find((v) => v.id === id)).filter(Boolean);
     if (cars.length < 2) return;
     const rows = [['Price', (c) => `<span class="font-bold">${formatPrice(c.price)}</span>`], ['Est. / mo', (c) => c.price > 0 ? formatRM(calcMonthly(c.price)) : '—'], ['Road Tax', (c) => { const rt = calcRoadTax(c); return rt != null ? formatRM(rt) : '—'; }], ['Status', (c) => `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusPillClass(c.status)}">${esc(c.status)}</span>`], ['Year', (c) => esc(c.year)], ['Mileage', (c) => esc(c.mileage)], ['Engine', (c) => esc(c.engine)]];
-    document.getElementById('compareBody').innerHTML = `<table class="w-full text-left border-collapse min-w-[520px]"><thead><tr><th class="pb-4 pr-4 w-28"></th>${cars.map((c) => `<th class="pb-4 px-3 align-top"><img src="${c.image}" alt="${esc(c.model)}" class="w-full aspect-[16/10] object-cover rounded-xl mb-2 ${c.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(c.brand)}</div><div class="text-sm font-bold">${esc(c.model)}</div></th>`).join('')}</tr></thead><tbody class="divide-y divide-[var(--border-subtle)] text-sm">${rows.map(([l, fn]) => `<tr><td class="py-3 pr-4 text-xs font-semibold text-[var(--text-secondary)]">${l}</td>${cars.map((c) => `<td class="py-3 px-3">${fn(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    document.getElementById('compareBody').innerHTML = `<table class="w-full text-left border-collapse min-w-[520px]"><thead><tr><th class="pb-4 pr-4 w-28"></th>${cars.map((c) => `<th class="pb-4 px-3 align-top"><img src="${c.image}" alt="${esc(c.model)}" class="w-full aspect-[4/3] object-cover rounded-xl mb-2 ${c.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(c.brand)}</div><div class="text-sm font-bold">${esc(c.model)}</div></th>`).join('')}</tr></thead><tbody class="divide-y divide-[var(--border-subtle)] text-sm">${rows.map(([l, fn]) => `<tr><td class="py-3 pr-4 text-xs font-semibold text-[var(--text-secondary)]">${l}</td>${cars.map((c) => `<td class="py-3 px-3">${fn(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     document.getElementById('compareModal').classList.add('open'); markModalOpened();
   }
 
@@ -1930,7 +1930,7 @@
   document.querySelectorAll('.edit-status-btn').forEach((b) => b.addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeEditId); if (c) { c.status = b.dataset.editStatus; state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); } }));
   document.querySelectorAll('.aspect-preset-btn').forEach((b) => b.addEventListener('click', () => {
     const f = document.getElementById('ownerPreviewFrame');
-    f.classList.remove('aspect-[16/10]', 'aspect-[4/3]', 'aspect-[16/9]');
+    f.classList.remove('aspect-[4/3]', 'aspect-[16/9]');
     f.classList.add(b.dataset.aspect);
     document.querySelectorAll('.aspect-preset-btn').forEach((btn) => {
       const act = btn === b;
