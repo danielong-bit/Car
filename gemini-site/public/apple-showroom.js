@@ -112,11 +112,18 @@
       return s.startsWith('/') ? BASE + s : `${BASE}/${s}`;
     };
     const gal = Array.isArray(v.gallery) && v.gallery.length
-      ? v.gallery.filter((g) => g && (g.url || g.src) && g.visible !== false).map((g, i) => ({
-          label: g.label || g.category || `Photo ${i + 1}`,
-          cat: /interior|cockpit|seat|climate|boot/i.test(g.category || g.label || '') ? 'Interior' : /engine/i.test(g.category || g.label || '') ? 'Engine' : /doc|auction/i.test(g.category || g.label || '') ? 'Docs' : 'Exterior',
-          src: fixAsset(g.url || g.src),
-        }))
+      ? v.gallery.filter((g) => g && (g.url || g.src) && g.visible !== false).map((g, i) => {
+          const item = {
+            label: g.label || g.category || `Photo ${i + 1}`,
+            cat: /interior|cockpit|seat|climate|boot/i.test(g.category || g.label || '') ? 'Interior' : /engine/i.test(g.category || g.label || '') ? 'Engine' : /doc|auction/i.test(g.category || g.label || '') ? 'Docs' : 'Exterior',
+            src: fixAsset(g.url || g.src),
+          };
+          if (g.focalX != null && Number.isFinite(Number(g.focalX))) item.focalX = Number(g.focalX);
+          if (g.focalY != null && Number.isFinite(Number(g.focalY))) item.focalY = Number(g.focalY);
+          const fz = g.focalZoom ?? (g.zoom != null && Number(g.zoom) > 3 ? g.zoom : null);
+          if (fz != null && Number.isFinite(Number(fz))) item.focalZoom = Number(fz);
+          return item;
+        })
       : [{ label: 'Exterior', cat: 'Exterior', src: fixAsset(rawCover) }];
     const body = String(v.body || v.category || '');
     const category = /mpv/i.test(body) ? 'Luxury MPV' : /suv|crossover/i.test(body) ? 'SUV / Crossover' : /coupe|sport/i.test(body) ? 'Sports' : 'Performance';
@@ -178,7 +185,16 @@
       zoom: car.zoom,
       highlights: car.highlights,
       auctionReport: car.auctionSheet || raw.auctionReport || null,
-      gallery: (car.gallery || []).map((g, i) => ({ id: `${car.id}-g${i}`, url: g.src, category: g.cat || 'Exterior', label: g.label || `Photo ${i + 1}`, visible: true })),
+      gallery: (car.gallery || []).map((g, i) => ({
+        id: `${car.id}-g${i}`,
+        url: g.src,
+        category: g.cat || 'Exterior',
+        label: g.label || `Photo ${i + 1}`,
+        visible: true,
+        ...(g.focalX != null ? { focalX: g.focalX } : {}),
+        ...(g.focalY != null ? { focalY: g.focalY } : {}),
+        ...(g.focalZoom != null ? { focalZoom: g.focalZoom } : {}),
+      })),
     };
   }
 
@@ -206,6 +222,7 @@
     compareIds: [],
     activeDetailId: null,
     activeEditId: null,
+    activeEditPhotoIdx: 0,
     editSnapshot: null,
     editIsNew: false,
     editDirty: false,
@@ -897,6 +914,21 @@
       if (cur) setDetailMainImage(cur.src, car, 0);
     }
   }
+  function getPhotoFraming(car, photoOrSrc) {
+    const src = typeof photoOrSrc === 'string' ? photoOrSrc : (photoOrSrc && photoOrSrc.src) || '';
+    const item = typeof photoOrSrc === 'object' && photoOrSrc
+      ? photoOrSrc
+      : (car && Array.isArray(car.gallery) ? car.gallery.find((g) => g.src === src) : null);
+    const isCover = Boolean(car && src && src === car.image);
+    const fallbackX = isCover ? (car.focalX ?? 50) : 50;
+    const fallbackY = isCover ? (car.focalY ?? 54) : 50;
+    const fallbackZ = isCover ? (car.zoom ?? 100) : 100;
+    return {
+      focalX: item && item.focalX != null ? Number(item.focalX) : Number(fallbackX),
+      focalY: item && item.focalY != null ? Number(item.focalY) : Number(fallbackY),
+      zoom: item && item.focalZoom != null ? Number(item.focalZoom) : Number(fallbackZ),
+    };
+  }
   function setDetailMainImage(src, car, dir = 0) {
     const img = document.getElementById('detailImage');
     const ambient = document.getElementById('detailAmbientBg');
@@ -904,10 +936,10 @@
     const shimmer = document.getElementById('detailStageShimmer');
     const seq = ++activeImgSwapSeq;
     const isFit = state.detailFitMode === 'fit' && !state.splitCompareActive;
-    const isCover = src === car.image;
-    const zoom = (isFit && isCover) ? ((car.zoom ?? 100) / 100) : 1;
-    const origin = (isFit && isCover) ? `${car.focalX ?? 50}% ${car.focalY ?? 50}%` : '50% 50%';
-    const pos = '50% 50%';
+    const f = getPhotoFraming(car, src);
+    const zoom = (f.zoom ?? 100) / 100;
+    const origin = `${f.focalX ?? 50}% ${f.focalY ?? 50}%`;
+    const pos = isFit ? '50% 50%' : `${f.focalX ?? 50}% ${f.focalY ?? 50}%`;
     const fitCls = isFit ? 'object-contain' : 'object-cover';
     const baseCls = `relative z-[2] w-full h-full ${fitCls} ` + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
     if (frame) frame.classList.toggle('is-fit-mode', isFit);
@@ -1002,7 +1034,10 @@
         tabsEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${pillsHtml}</div>${splitBtn}`;
       } else { tabsEl.classList.add('hidden'); tabsEl.innerHTML = ''; }
       thumbsEl.innerHTML = full.length > 1
-        ? activeList.map((g, gi) => `<button type="button" data-gallery-idx="${gi}" title="${esc(g.label)}" class="gal-thumb-btn relative aspect-[4/3] rounded-lg overflow-hidden bg-zinc-900 border-2 transition-all cursor-pointer ${gi === state.galleryIdx ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60 opacity-100 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'}"><img src="${g.src}" alt="${esc(g.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /></button>`).join('')
+        ? activeList.map((g, gi) => {
+            const tf = getPhotoFraming(car, g);
+            return `<button type="button" data-gallery-idx="${gi}" title="${esc(g.label)}" class="gal-thumb-btn relative aspect-[4/3] rounded-lg overflow-hidden bg-zinc-900 border-2 transition-all cursor-pointer ${gi === state.galleryIdx ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60 opacity-100 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'}"><img src="${g.src}" alt="${esc(g.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${tf.focalX}% ${tf.focalY}%;" /></button>`;
+          }).join('')
         : '';
       scheduleIcons();
     } else {
@@ -1064,7 +1099,7 @@
     if (!car) return;
     const isSwitching = switchDir !== 0 && document.getElementById('detailModal').classList.contains('open');
     state.activeDetailId = carId; state.galleryCat = 'All'; state.galleryIdx = 0; state.splitCompareActive = false; lastGalleryKey = '';
-    if (!isSwitching) lastDetailSrc = '';
+    if (!isSwitching) { lastDetailSrc = ''; state.detailFitMode = 'fit'; }
     document.getElementById('compareSplitOverlay').classList.add('hidden');
     syncDetailFitUI();
     const badge = document.getElementById('detailStatusBadge');
@@ -1261,11 +1296,36 @@
       if (wasDirty && !silent) showToast('Changes discarded');
     }
   }
-  function openOwnerDrawer(carId, isNew = false) {
+  function ensureCarGallery(car) {
+    if (!Array.isArray(car.gallery) || !car.gallery.length) {
+      car.gallery = [{ label: 'Exterior', cat: 'Exterior', src: car.image }];
+    }
+    return car.gallery;
+  }
+  function getActiveEditPhoto(car) {
+    const gal = ensureCarGallery(car);
+    if (state.activeEditPhotoIdx < 0 || state.activeEditPhotoIdx >= gal.length) {
+      const covIdx = gal.findIndex((g) => g.src === car.image);
+      state.activeEditPhotoIdx = covIdx >= 0 ? covIdx : 0;
+    }
+    return gal[state.activeEditPhotoIdx] || gal[0];
+  }
+  function syncOwnerSlidersForActivePhoto(car) {
+    const active = getActiveEditPhoto(car);
+    const f = getPhotoFraming(car, active);
+    document.getElementById('editFocalX').value = f.focalX;
+    document.getElementById('editFocalY').value = f.focalY;
+    document.getElementById('editZoom').value = f.zoom;
+  }
+  function openOwnerDrawer(carId, isNew = false, initialPhotoSrc = null) {
     if (!state.ownerAuthed) { openOwnerLogin(); return; }
     const car = state.vehicles.find((v) => v.id === carId); if (!car) return;
     clearTimeout(savePublishTimer);
     state.activeEditId = carId;
+    const gal = ensureCarGallery(car);
+    let initIdx = initialPhotoSrc ? gal.findIndex((g) => g.src === initialPhotoSrc) : -1;
+    if (initIdx < 0) initIdx = gal.findIndex((g) => g.src === car.image);
+    state.activeEditPhotoIdx = initIdx >= 0 ? initIdx : 0;
     state.editSnapshot = structuredClone(car);
     state.editIsNew = Boolean(isNew);
     state.editDirty = false;
@@ -1278,7 +1338,7 @@
     document.getElementById('editEngine').value = car.engine || ''; document.getElementById('editCategory').value = car.category;
     document.getElementById('editShowroom').value = car.showroomId || 'mai-auto';
     document.getElementById('editVariant').value = car.variant || ''; document.getElementById('editHighlights').value = (car.highlights || []).join(', ');
-    document.getElementById('editFocalX').value = car.focalX ?? 50; document.getElementById('editFocalY').value = car.focalY ?? 50; document.getElementById('editZoom').value = car.zoom ?? 100;
+    syncOwnerSlidersForActivePhoto(car);
     syncAppleSelect(document.getElementById('editCategory'));
     syncAppleSelect(document.getElementById('editShowroom'));
     syncOwnerPreview(car);
@@ -1359,7 +1419,8 @@
       badge.title = bytes > 600 * 1024 ? 'Heavy image — may slow mobile loading. Use Optimize Photos in Admin Panel.' : 'Image file size';
     };
 
-    if (imageSizeCache.has(car.image)) applyCoverBadge(imageSizeCache.get(car.image));
+    const activeSrc = getActiveEditPhoto(car)?.src || car.image;
+    if (imageSizeCache.has(activeSrc)) applyCoverBadge(imageSizeCache.get(activeSrc));
     else if (badge) {
       badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]';
       badge.textContent = 'Checking…';
@@ -1368,7 +1429,7 @@
     const sizes = await Promise.all(urls.map((u) => getImageByteSize(u).then((b) => [u, b])));
     if (seq !== ownerSizeReqSeq || state.activeEditId !== car.id) return;
     const sizeMap = new Map(sizes);
-    applyCoverBadge(sizeMap.get(car.image));
+    applyCoverBadge(sizeMap.get(getActiveEditPhoto(car)?.src || car.image));
 
     let totalBytes = 0;
     let heavyCount = 0;
@@ -1417,19 +1478,35 @@
     }
   }
   function syncOwnerPreview(car) {
+    const gal = ensureCarGallery(car);
+    const active = getActiveEditPhoto(car);
+    const f = getPhotoFraming(car, active);
+    const isCover = active.src === car.image;
     const img = document.getElementById('ownerPreviewImg');
-    img.src = car.image; img.style.objectPosition = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`; img.style.transformOrigin = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`; img.style.transform = `scale(${(car.zoom ?? 100) / 100})`;
+    img.src = active.src;
+    img.style.objectPosition = `${f.focalX}% ${f.focalY}%`;
+    img.style.transformOrigin = `${f.focalX}% ${f.focalY}%`;
+    img.style.transform = `scale(${f.zoom / 100})`;
     img.className = 'w-full h-full object-cover pointer-events-none ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
-    document.getElementById('ownerFocalDot').style.left = `${car.focalX ?? 50}%`; document.getElementById('ownerFocalDot').style.top = `${car.focalY ?? 50}%`;
-    document.getElementById('ownerFocalReadout').textContent = `${Math.round(car.focalX ?? 50)}% · ${Math.round(car.focalY ?? 50)}% · ${Math.round(car.zoom ?? 100)}%`;
+    document.getElementById('ownerFocalDot').style.left = `${f.focalX}%`;
+    document.getElementById('ownerFocalDot').style.top = `${f.focalY}%`;
+    document.getElementById('ownerFocalReadout').textContent = `${Math.round(f.focalX)}% · ${Math.round(f.focalY)}% · ${Math.round(f.zoom)}%`;
+    const photoLbl = document.getElementById('ownerPreviewPhotoLabel');
+    if (photoLbl) photoLbl.textContent = `${isCover ? 'Cover' : 'Photo'} · ${state.activeEditPhotoIdx + 1} / ${gal.length}`;
+    const setCoverBtn = document.getElementById('ownerSetCoverBtn');
+    if (setCoverBtn) setCoverBtn.classList.toggle('hidden', isCover);
     const pill = document.getElementById('ownerPreviewStatusPill'); pill.textContent = car.status; pill.className = 'absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ' + statusPillClass(car.status);
     document.querySelectorAll('.edit-status-btn').forEach((b) => {
       const act = b.dataset.editStatus === car.status;
       b.className = 'edit-status-btn tap-target rounded-xl border text-xs font-bold ' + (act ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]' : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]');
     });
     const strip = document.getElementById('ownerGalleryStrip');
-    const gal = car.gallery && car.gallery.length ? car.gallery : [{ label: 'Cover', src: car.image }];
-    strip.innerHTML = gal.map((g, idx) => `<div class="relative shrink-0"><img src="${g.src}" alt="${esc(g.label)}" data-set-cover-idx="${idx}" class="w-16 h-11 rounded-lg object-cover cursor-pointer border-2 ${g.src === car.image ? 'border-[var(--accent)]' : 'border-transparent'}" /><span data-gal-size-idx="${idx}" class="hidden"></span>${gal.length > 1 ? `<button type="button" data-del-gal-idx="${idx}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">×</button>` : ''}</div>`).join('');
+    strip.innerHTML = gal.map((g, idx) => {
+      const selected = idx === state.activeEditPhotoIdx;
+      const isCov = g.src === car.image;
+      const gf = getPhotoFraming(car, g);
+      return `<div class="relative shrink-0"><img src="${g.src}" alt="${esc(g.label)}" data-select-gal-idx="${idx}" class="w-16 h-12 rounded-lg object-cover cursor-pointer border-2 transition-all ${selected ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/40' : 'border-transparent opacity-80 hover:opacity-100'}" style="object-position:${gf.focalX}% ${gf.focalY}%;" />${isCov ? '<span class="pointer-events-none absolute top-0.5 left-0.5 px-1 py-px rounded bg-black/75 text-white text-[8px] font-bold uppercase tracking-wider leading-tight">Cover</span>' : ''}<span data-gal-size-idx="${idx}" class="hidden"></span>${gal.length > 1 ? `<button type="button" data-del-gal-idx="${idx}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">×</button>` : ''}</div>`;
+    }).join('');
     refreshOwnerImageSizes(car);
   }
   function commitEdit() {
@@ -1445,9 +1522,20 @@
     car.showroomId = document.getElementById('editShowroom').value;
     car.variant = document.getElementById('editVariant').value.trim();
     car.highlights = document.getElementById('editHighlights').value.split(',').map((x) => x.trim()).filter(Boolean);
-    car.focalX = Number(document.getElementById('editFocalX').value);
-    car.focalY = Number(document.getElementById('editFocalY').value);
-    car.zoom = Number(document.getElementById('editZoom').value);
+    const fx = Number(document.getElementById('editFocalX').value);
+    const fy = Number(document.getElementById('editFocalY').value);
+    const fz = Number(document.getElementById('editZoom').value);
+    const activePhoto = getActiveEditPhoto(car);
+    if (activePhoto) {
+      activePhoto.focalX = fx;
+      activePhoto.focalY = fy;
+      activePhoto.focalZoom = fz;
+    }
+    if (!activePhoto || activePhoto.src === car.image) {
+      car.focalX = fx;
+      car.focalY = fy;
+      car.zoom = fz;
+    }
     state.editDirty = true;
     updateEditDirtyUI();
     document.getElementById('ownerDrawerTitle').textContent = `${car.brand} ${car.model}`;
@@ -1554,7 +1642,20 @@
   document.getElementById('detailPrevPhotoBtn').addEventListener('click', (e) => { e.stopPropagation(); stepDetailPhoto(-1); });
   document.getElementById('detailNextPhotoBtn').addEventListener('click', (e) => { e.stopPropagation(); stepDetailPhoto(1); });
   document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') closeAllModals(); });
-  document.getElementById('detailEditBtn').addEventListener('click', () => { const id = state.activeDetailId; closeAllModals(); openOwnerDrawer(id); });
+  document.getElementById('detailEditBtn').addEventListener('click', () => {
+    const id = state.activeDetailId;
+    const car = state.vehicles.find((v) => v.id === id);
+    let currentSrc = null;
+    if (car) {
+      const full = getCarFullGallery(car);
+      const filtered = state.galleryCat === 'All' ? full : full.filter((g) => g.cat === state.galleryCat);
+      const list = filtered.length ? filtered : full;
+      const cur = list[state.galleryIdx] || list[0];
+      if (cur && !cur.isDoc) currentSrc = cur.src;
+    }
+    closeAllModals();
+    openOwnerDrawer(id, false, currentSrc);
+  });
   document.getElementById('detailShareLinkBtn').addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeDetailId); if (c) copyText(`${location.origin}${location.pathname}?vehicle=${encodeURIComponent(c.id)}`, `Share link copied`); });
   document.getElementById('detailPosterBtn')?.addEventListener('click', () => generateStoryPoster(state.activeDetailId));
   document.getElementById('drawerPosterBtn').addEventListener('click', () => generateStoryPoster(state.activeEditId));
@@ -1945,13 +2046,32 @@
   });
   const pFrame = document.getElementById('ownerPreviewFrame'); let pDrag = false;
   const setFocal = (e) => { const r = pFrame.getBoundingClientRect(), cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY; document.getElementById('editFocalX').value = Math.round(Math.max(0, Math.min(100, ((cx - r.left) / r.width) * 100))); document.getElementById('editFocalY').value = Math.round(Math.max(0, Math.min(100, ((cy - r.top) / r.height) * 100))); commitEdit(); };
-  pFrame.addEventListener('mousedown', (e) => { pDrag = true; setFocal(e); }); window.addEventListener('mousemove', (e) => { if (pDrag) setFocal(e); }); window.addEventListener('mouseup', () => { pDrag = false; });
-  pFrame.addEventListener('touchstart', (e) => { pDrag = true; setFocal(e); }, { passive: true }); pFrame.addEventListener('touchmove', (e) => { if (pDrag) setFocal(e); }, { passive: true }); window.addEventListener('touchend', () => { pDrag = false; });
+  pFrame.addEventListener('mousedown', (e) => { if (e.target.closest('button')) return; pDrag = true; setFocal(e); }); window.addEventListener('mousemove', (e) => { if (pDrag) setFocal(e); }); window.addEventListener('mouseup', () => { pDrag = false; });
+  pFrame.addEventListener('touchstart', (e) => { if (e.target.closest('button')) return; pDrag = true; setFocal(e); }, { passive: true }); pFrame.addEventListener('touchmove', (e) => { if (pDrag) setFocal(e); }, { passive: true }); window.addEventListener('touchend', () => { pDrag = false; });
+  document.getElementById('ownerSetCoverBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const c = state.vehicles.find((v) => v.id === state.activeEditId);
+    if (!c) return;
+    const active = getActiveEditPhoto(c);
+    if (!active) return;
+    c.image = active.src;
+    const f = getPhotoFraming(c, active);
+    c.focalX = f.focalX; c.focalY = f.focalY; c.zoom = f.zoom;
+    state.editDirty = true; updateEditDirtyUI();
+    syncOwnerPreview(c); renderHero(); renderGrid();
+    showToast('Cover photo updated');
+  });
   document.getElementById('ownerPhotoUpload').addEventListener('change', async (e) => {
     const f = e.target.files?.[0]; if (!f) return;
     const c = state.vehicles.find((v) => v.id === state.activeEditId); if (!c) return;
     showToast('Uploading photo…');
-    c.image = await uploadMediaToCloudflare(f);
+    const url = await uploadMediaToCloudflare(f);
+    c.image = url;
+    const gal = ensureCarGallery(c);
+    const existingIdx = gal.findIndex((g) => g.src === url);
+    if (existingIdx >= 0) { state.activeEditPhotoIdx = existingIdx; }
+    else { gal.unshift({ label: 'Exterior', cat: 'Exterior', src: url, focalX: c.focalX ?? 50, focalY: c.focalY ?? 50, focalZoom: c.zoom ?? 100 }); state.activeEditPhotoIdx = 0; }
+    syncOwnerSlidersForActivePhoto(c);
     state.editDirty = true; updateEditDirtyUI();
     syncOwnerPreview(c); renderHero(); renderGrid(); showToast('Cover ready — tap Save to publish'); e.target.value = '';
   });
@@ -2054,8 +2174,30 @@
   });
   ownerGalStrip.addEventListener('click', (e) => {
     const c = state.vehicles.find((v) => v.id === state.activeEditId); if (!c || !Array.isArray(c.gallery)) return;
-    const del = e.target.closest('[data-del-gal-idx]'); if (del && c.gallery.length > 1) { const rm = c.gallery.splice(Number(del.dataset.delGalIdx), 1)[0]; if (rm && rm.src === c.image) c.image = c.gallery[0].src; state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); renderHero(); renderGrid(); return; }
-    const cov = e.target.closest('[data-set-cover-idx]'); if (cov) { const g = c.gallery[Number(cov.dataset.setCoverIdx)]; if (g) { c.image = g.src; state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); renderHero(); renderGrid(); showToast('Cover updated'); } }
+    const del = e.target.closest('[data-del-gal-idx]');
+    if (del && c.gallery.length > 1) {
+      const delIdx = Number(del.dataset.delGalIdx);
+      const rm = c.gallery.splice(delIdx, 1)[0];
+      if (rm && rm.src === c.image) {
+        c.image = c.gallery[0].src;
+        const nf = getPhotoFraming(c, c.gallery[0]);
+        c.focalX = nf.focalX; c.focalY = nf.focalY; c.zoom = nf.zoom;
+      }
+      if (state.activeEditPhotoIdx >= c.gallery.length) state.activeEditPhotoIdx = c.gallery.length - 1;
+      else if (delIdx < state.activeEditPhotoIdx) state.activeEditPhotoIdx = Math.max(0, state.activeEditPhotoIdx - 1);
+      syncOwnerSlidersForActivePhoto(c);
+      state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); renderHero(); renderGrid();
+      return;
+    }
+    const sel = e.target.closest('[data-select-gal-idx]');
+    if (sel) {
+      const idx = Number(sel.dataset.selectGalIdx);
+      if (Number.isFinite(idx) && c.gallery[idx]) {
+        state.activeEditPhotoIdx = idx;
+        syncOwnerSlidersForActivePhoto(c);
+        syncOwnerPreview(c);
+      }
+    }
   });
   document.getElementById('pinHeroFromDrawerBtn').addEventListener('click', () => { if (state.activeEditId) { state.heroId = state.activeEditId; state.editDirty = true; updateEditDirtyUI(); renderHero(); renderGrid(); showToast('Hero pinned'); } });
   document.getElementById('deleteCarBtn').addEventListener('click', () => {
