@@ -724,8 +724,8 @@
       frame.setAttribute('data-current-src', nextSrc);
     }
     frame.style.filter = mode === 'dark' ? 'invert(93%) hue-rotate(180deg) brightness(94%) contrast(94%) saturate(85%)' : 'none';
-    document.querySelectorAll('.map-style-btn').forEach((b) => { b.className = 'map-style-btn px-2.5 py-1 rounded-full transition-all ' + (b.dataset.mapStyle === mode ? 'bg-white text-zinc-950 shadow-sm' : 'text-zinc-300 hover:text-white'); });
-    document.querySelectorAll('.map-zoom-btn').forEach((b) => { b.className = 'map-zoom-btn px-2 py-1 rounded-full transition-all ' + (Number(b.dataset.mapZoom) === zoom ? 'bg-white text-zinc-950 shadow-sm' : 'text-zinc-300 hover:text-white'); });
+    document.querySelectorAll('.map-style-btn').forEach((b) => { b.className = 'map-style-btn px-2.5 py-1 rounded-full transition-all ' + (b.dataset.mapStyle === mode ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'); });
+    document.querySelectorAll('.map-zoom-btn').forEach((b) => { b.className = 'map-zoom-btn px-2.5 py-1 rounded-full transition-all ' + (Number(b.dataset.mapZoom) === zoom ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'); });
     updateLocateBadge();
   }
   function renderLocations() {
