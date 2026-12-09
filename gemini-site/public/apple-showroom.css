@@ -250,7 +250,11 @@ input::placeholder, textarea::placeholder { color: var(--text-secondary); }
 
 .modal-close-btn { position: relative; z-index: 40; min-width: 44px; min-height: 44px; touch-action: manipulation; cursor: pointer; }
 .modal-close-btn svg, .modal-close-btn i { pointer-events: none; }
-#closeLightboxBtn { position: absolute !important; top: 12px; right: 12px; z-index: 50; background: rgba(12, 12, 16, 0.88) !important; border: 1.5px solid rgba(255, 255, 255, 0.35) !important; }
+#closeLightboxBtn { position: absolute !important; top: 12px; right: 12px; z-index: 60; min-width: 48px; min-height: 48px; background: rgba(12, 12, 16, 0.88) !important; border: 1.5px solid rgba(255, 255, 255, 0.35) !important; }
+.sheet-backdrop:not(.open), .sheet-backdrop:not(.open) * { pointer-events: none !important; }
+#toast, #toast * { pointer-events: none !important; }
+#toast.opacity-0 { visibility: hidden !important; }
+#toast.opacity-100 #toastUndoBtn:not(.hidden) { pointer-events: auto !important; }
 
 header.safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
 #compareDock { bottom: max(20px, calc(12px + env(safe-area-inset-bottom))); }
