@@ -512,7 +512,7 @@
       const act = v.id === car.id;
       return `<button type="button" data-hero-switch="${esc(v.id)}" class="snap-start shrink-0 flex items-center gap-2.5 p-1.5 pr-3.5 rounded-2xl transition-all tap-target ${act ? 'bg-white text-zinc-950 shadow-lg' : 'glass-obsidian text-zinc-200 hover:bg-white/15'}">
         <img src="${v.image}" alt="${esc(v.model)}" class="w-12 h-9 rounded-xl object-cover ${v.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%" />
-        <div class="text-left leading-tight"><div class="text-[11px] font-bold truncate max-w-[112px]">${esc(v.model)}</div><div class="text-[10px] ${act ? 'text-zinc-600' : 'text-zinc-400'}">${formatPrice(v.price)}</div></div>
+        <div class="text-left leading-tight"><div class="text-[11px] font-bold truncate max-w-[112px]">${esc(v.model)}</div><div class="text-[10px] ${act ? 'text-zinc-600' : 'text-zinc-400'}">${formatRM(v.price)}</div></div>
       </button>`;
     }).join('');
   }
@@ -750,70 +750,116 @@
     });
   }
   let activeImgSwapSeq = 0;
-  function setDetailMainImage(src, car) {
+  let lastGalleryKey = '';
+  let lastDetailSrc = '';
+  function setDetailMainImage(src, car, dir = 0) {
     const img = document.getElementById('detailImage');
+    const frame = document.getElementById('detailStageFrame');
     const shimmer = document.getElementById('detailStageShimmer');
     const seq = ++activeImgSwapSeq;
-    const baseCls = 'w-full h-full object-cover transition-opacity duration-200 ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
-    img.style.objectPosition = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`;
-    img.style.transform = `scale(${(car.zoom ?? 100) / 100})`;
-    const cached = preloadedImgs.get(src);
-    if (cached && cached.complete && cached.naturalWidth > 0) {
+    const zoom = (car.zoom ?? 100) / 100;
+    const pos = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`;
+    const baseCls = 'relative z-[2] w-full h-full object-cover ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
+    const commitSwap = () => {
+      if (seq !== activeImgSwapSeq) return;
       if (shimmer) shimmer.classList.add('hidden');
-      img.className = baseCls + ' opacity-100';
-      img.src = src;
-      return;
-    }
+      const prevSrc = lastDetailSrc;
+      const shouldAnimate = Boolean(prevSrc && prevSrc !== src && frame);
+      frame?.querySelectorAll('.detail-stage-underlay').forEach((n) => n.remove());
+      if (shouldAnimate) {
+        const under = document.createElement('img');
+        under.src = prevSrc;
+        under.alt = '';
+        under.className = 'detail-stage-underlay absolute inset-0 z-[1] w-full h-full object-cover pointer-events-none ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
+        under.style.objectPosition = img.style.objectPosition || pos;
+        under.style.transform = img.style.transform || `scale(${zoom})`;
+        frame.insertBefore(under, img);
+        const shift = dir > 0 ? 14 : dir < 0 ? -14 : 0;
+        img.style.transition = 'none';
+        img.style.opacity = '0';
+        img.style.objectPosition = pos;
+        img.style.transform = `translate3d(${shift}px, 0, 0) scale(${zoom})`;
+        img.className = baseCls;
+        img.src = src;
+        lastDetailSrc = src;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (seq !== activeImgSwapSeq) return;
+          img.style.transition = 'opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+          img.style.opacity = '1';
+          img.style.transform = `translate3d(0, 0, 0) scale(${zoom})`;
+          setTimeout(() => { if (under.parentNode) under.remove(); }, 270);
+        }));
+      } else {
+        img.style.transition = 'none';
+        img.style.opacity = '1';
+        img.style.objectPosition = pos;
+        img.style.transform = `scale(${zoom})`;
+        img.className = baseCls;
+        img.src = src;
+        lastDetailSrc = src;
+      }
+    };
+    const cached = preloadedImgs.get(src);
+    if (cached && cached.complete && cached.naturalWidth > 0) { commitSwap(); return; }
     if (shimmer) shimmer.classList.remove('hidden');
     const loader = new Image();
     loader.decoding = 'async';
     loader.onload = () => {
-      if (seq !== activeImgSwapSeq) return;
       preloadedImgs.set(src, loader);
-      img.src = src;
-      img.className = baseCls + ' opacity-100';
-      if (shimmer) shimmer.classList.add('hidden');
+      if (typeof loader.decode === 'function') loader.decode().catch(() => {}).finally(commitSwap);
+      else commitSwap();
     };
-    loader.onerror = () => {
-      if (seq !== activeImgSwapSeq) return;
-      img.src = src;
-      img.className = baseCls + ' opacity-100';
-      if (shimmer) shimmer.classList.add('hidden');
-    };
+    loader.onerror = commitSwap;
     loader.src = src;
   }
-  function renderDetailGallery(car) {
+  function renderDetailGallery(car, dir = 0) {
     const full = getCarFullGallery(car), filtered = state.galleryCat === 'All' ? full : full.filter((g) => g.cat === state.galleryCat);
     const activeList = filtered.length ? filtered : full;
     if (state.galleryIdx >= activeList.length) state.galleryIdx = 0;
     const current = activeList[state.galleryIdx] || activeList[0];
-    if (current) setDetailMainImage(current.src, car);
+    if (current) setDetailMainImage(current.src, car, dir);
     preloadNeighbors(activeList, state.galleryIdx);
     const multi = activeList.length > 1;
     const counter = document.getElementById('detailPhotoCounter');
     counter.classList.toggle('hidden', !multi); counter.textContent = `${state.galleryIdx + 1} / ${activeList.length}`;
     ['detailPrevPhotoBtn', 'detailNextPhotoBtn'].forEach((id) => { const b = document.getElementById(id); b.classList.toggle('hidden', !multi); b.classList.toggle('flex', multi); });
-    const tabsEl = document.getElementById('detailGalleryTabs');
-    const hasCockpit = full.length >= 2 && !full[1].isDoc;
-    if (full.length >= 4 || hasCockpit) {
-      const cats = full.length >= 4 ? ['All', ...new Set(full.map((g) => g.cat))] : [];
-      tabsEl.classList.remove('hidden');
-      const pillsHtml = cats.map((cat) => {
-        const cnt = cat === 'All' ? full.length : full.filter((g) => g.cat === cat).length, act = state.galleryCat === cat;
-        return `<button type="button" data-gal-cat="${esc(cat)}" class="px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition-all ${act ? 'bg-[var(--text-primary)] text-[var(--bg-base)]' : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}">${esc(cat)} <span class="opacity-70">${cnt}</span></button>`;
-      }).join('');
-      const splitBtn = hasCockpit ? `<button type="button" id="toggleSplitCompareBtn" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-[11px] font-bold hover:border-[var(--accent)] transition-colors"><i data-lucide="split-square-horizontal" class="w-3.5 h-3.5"></i><span>Split</span></button>` : '';
-      tabsEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${pillsHtml}</div>${splitBtn}`;
-    } else { tabsEl.classList.add('hidden'); tabsEl.innerHTML = ''; }
-    document.getElementById('detailGalleryThumbs').innerHTML = full.length > 1
-      ? activeList.map((g, gi) => `<button type="button" data-gallery-idx="${gi}" title="${esc(g.label)}" class="gal-thumb-btn relative aspect-[16/10] rounded-lg overflow-hidden bg-zinc-900 border-2 transition-all cursor-pointer ${gi === state.galleryIdx ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60 opacity-100 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'}"><img src="${g.src}" alt="${esc(g.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /></button>`).join('')
-      : '';
-    if (window.lucide) lucide.createIcons();
+    const gKey = `${car.id}|${state.galleryCat}|${activeList.length}|${car.status}`;
+    const thumbsEl = document.getElementById('detailGalleryThumbs');
+    if (gKey !== lastGalleryKey) {
+      lastGalleryKey = gKey;
+      const tabsEl = document.getElementById('detailGalleryTabs');
+      const hasCockpit = full.length >= 2 && !full[1].isDoc;
+      if (full.length >= 4 || hasCockpit) {
+        const cats = full.length >= 4 ? ['All', ...new Set(full.map((g) => g.cat))] : [];
+        tabsEl.classList.remove('hidden');
+        const pillsHtml = cats.map((cat) => {
+          const cnt = cat === 'All' ? full.length : full.filter((g) => g.cat === cat).length, act = state.galleryCat === cat;
+          return `<button type="button" data-gal-cat="${esc(cat)}" class="px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition-all ${act ? 'bg-[var(--text-primary)] text-[var(--bg-base)]' : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}">${esc(cat)} <span class="opacity-70">${cnt}</span></button>`;
+        }).join('');
+        const splitBtn = hasCockpit ? `<button type="button" id="toggleSplitCompareBtn" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-[11px] font-bold hover:border-[var(--accent)] transition-colors"><i data-lucide="split-square-horizontal" class="w-3.5 h-3.5"></i><span>Split</span></button>` : '';
+        tabsEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${pillsHtml}</div>${splitBtn}`;
+      } else { tabsEl.classList.add('hidden'); tabsEl.innerHTML = ''; }
+      thumbsEl.innerHTML = full.length > 1
+        ? activeList.map((g, gi) => `<button type="button" data-gallery-idx="${gi}" title="${esc(g.label)}" class="gal-thumb-btn relative aspect-[16/10] rounded-lg overflow-hidden bg-zinc-900 border-2 transition-all cursor-pointer ${gi === state.galleryIdx ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60 opacity-100 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'}"><img src="${g.src}" alt="${esc(g.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /></button>`).join('')
+        : '';
+      if (window.lucide) lucide.createIcons();
+    } else {
+      thumbsEl.querySelectorAll('.gal-thumb-btn').forEach((btn, gi) => {
+        const act = gi === state.galleryIdx;
+        btn.classList.toggle('border-[var(--accent)]', act);
+        btn.classList.toggle('ring-1', act);
+        btn.classList.toggle('ring-[var(--accent)]/60', act);
+        btn.classList.toggle('opacity-100', act);
+        btn.classList.toggle('scale-[1.02]', act);
+        btn.classList.toggle('border-transparent', !act);
+        btn.classList.toggle('opacity-70', !act);
+      });
+    }
   }
   function openDetailModal(carId) {
     const car = state.vehicles.find((v) => v.id === carId);
     if (!car) return;
-    state.activeDetailId = carId; state.galleryCat = 'All'; state.galleryIdx = 0; state.splitCompareActive = false;
+    state.activeDetailId = carId; state.galleryCat = 'All'; state.galleryIdx = 0; state.splitCompareActive = false; lastGalleryKey = ''; lastDetailSrc = '';
     document.getElementById('compareSplitOverlay').classList.add('hidden');
     const badge = document.getElementById('detailStatusBadge');
     badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span><span>${esc(car.status)}</span>`;
@@ -846,7 +892,7 @@
     document.getElementById('calcMonthlyOut').innerHTML = car.price > 0 ? `${formatRM(monthly)}<span class="text-xs font-normal text-[var(--text-secondary)]">/mo</span>` : '—';
     const rt = calcRoadTax(car);
     document.getElementById('calcRoadTaxOut').textContent = rt != null ? formatRM(rt) : '—';
-    document.getElementById('detailWhatsappLink').href = waUrl(`Hi Danny, interested in the ${car.year} ${car.brand} ${car.model} (${formatPrice(car.price)}). Loan: ${down}% down, ${yrs} yrs (~${formatRM(monthly)}/mo).`);
+    document.getElementById('detailWhatsappLink').href = waUrl(`Hi Danny, interested in the ${car.year} ${car.brand} ${car.model} (${formatRM(car.price)}). Loan: ${down}% down, ${yrs} yrs (~${formatRM(monthly)}/mo).`);
   }
 
   function generateStoryPoster(carId) {
@@ -941,7 +987,7 @@
     document.getElementById('adminInventoryList').innerHTML = state.vehicles.map((car) => {
       const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
       return `<div class="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)]">
-        <div class="flex items-center gap-3 min-w-0"><img src="${car.image}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})</div><div class="text-xs text-[var(--text-secondary)]">${formatPrice(car.price)} · ${esc(sr.name)}</div></div></div>
+        <div class="flex items-center gap-3 min-w-0"><img src="${car.image}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})</div><div class="text-xs text-[var(--text-secondary)]">${formatRM(car.price)} · ${esc(sr.name)}</div></div></div>
         <div class="flex items-center gap-1.5"><button type="button" data-admin-status="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${statusPillClass(car.status)}">${esc(car.status)} ↻</button><button type="button" data-admin-edit="${esc(car.id)}" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Edit</button><button type="button" data-admin-poster="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold">9:16</button></div>
       </div>`;
     }).join('');
@@ -1026,7 +1072,7 @@
     const items = [
       { label: state.ownerAuthed ? 'Open Admin Panel' : 'Owner Login', meta: 'Shift+E', run: openAdminPanel },
       { label: 'Switch Theme', meta: state.theme, run: () => { const o = ['obsidian', 'titanium', 'porcelain']; triggerThemeSwitch(o[(o.indexOf(state.theme) + 1) % 3]); } },
-      ...state.vehicles.map((v) => ({ label: `${v.brand} ${v.model} (${v.year})`, meta: `${formatPrice(v.price)} · ${v.status}`, run: () => openDetailModal(v.id) })),
+      ...state.vehicles.map((v) => ({ label: `${v.brand} ${v.model} (${v.year})`, meta: `${formatRM(v.price)} · ${v.status}`, run: () => openDetailModal(v.id) })),
     ].filter((i) => !term || i.label.toLowerCase().includes(term) || i.meta.toLowerCase().includes(term));
     const wrap = document.getElementById('cmdResults');
     wrap.innerHTML = items.map((it, i) => `<button type="button" data-ci="${i}" class="w-full px-3.5 py-3 rounded-xl hover:bg-[var(--bg-subtle)] flex items-center justify-between text-left"><span class="text-sm font-medium">${esc(it.label)}</span><span class="text-xs text-[var(--text-secondary)]">${esc(it.meta)}</span></button>`).join('');
@@ -1087,7 +1133,7 @@
     const full = getCarFullGallery(car), list = state.galleryCat === 'All' ? full : full.filter((g) => g.cat === state.galleryCat);
     if (list.length <= 1) return;
     state.splitCompareActive = false; document.getElementById('compareSplitOverlay').classList.add('hidden');
-    state.galleryIdx = (state.galleryIdx + dir + list.length) % list.length; renderDetailGallery(car);
+    state.galleryIdx = (state.galleryIdx + dir + list.length) % list.length; renderDetailGallery(car, dir);
   }
   document.getElementById('detailPrevCarBtn').addEventListener('click', () => stepDetailCar(-1));
   document.getElementById('detailNextCarBtn').addEventListener('click', () => stepDetailCar(1));
@@ -1129,7 +1175,7 @@
       return;
     }
     const b = e.target.closest('[data-gallery-idx]');
-    if (b) { state.splitCompareActive = false; document.getElementById('compareSplitOverlay').classList.add('hidden'); state.galleryIdx = Number(b.dataset.galleryIdx) || 0; renderDetailGallery(car); }
+    if (b) { state.splitCompareActive = false; document.getElementById('compareSplitOverlay').classList.add('hidden'); const nextIdx = Number(b.dataset.galleryIdx) || 0; const dir = nextIdx === state.galleryIdx ? 0 : (nextIdx > state.galleryIdx ? 1 : -1); state.galleryIdx = nextIdx; renderDetailGallery(car, dir); }
   });
 
   const splitOv = document.getElementById('compareSplitOverlay'); let splitDrag = false;
