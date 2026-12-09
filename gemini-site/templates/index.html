@@ -30,7 +30,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'system-ui', 'sans-serif'] } } } };
   </script>
-  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209s" />
+  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209t" />
 </head>
 <body class="selection:bg-[#38bdf8]/30 selection:text-white">
   <div id="scrollProgress" aria-hidden="true"></div>
@@ -434,6 +434,10 @@
             <img id="ownerPreviewImg" src="" alt="Preview" class="w-full h-full object-cover pointer-events-none" />
             <div id="ownerFocalDot" class="absolute w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-white bg-[var(--accent)] shadow-md pointer-events-none" style="left:50%;top:50%;"></div>
             <div id="ownerPreviewStatusPill" class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase"></div>
+            <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
+              <span id="ownerPreviewPhotoLabel" class="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md text-white text-[10px] font-bold tracking-wide">Cover · 1 / 1</span>
+              <button id="ownerSetCoverBtn" type="button" class="hidden pointer-events-auto px-2.5 py-1 rounded-full bg-[var(--accent)] hover:brightness-110 active:scale-95 text-[var(--accent-fg)] text-[10px] font-bold shadow-md transition-all cursor-pointer">Set as Cover</button>
+            </div>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <label class="tap-target rounded-xl border border-dashed border-[var(--border-strong)] px-2 flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"><i data-lucide="image-plus" class="w-4 h-4 text-[var(--accent)]"></i><span>Photo</span><input id="ownerPhotoUpload" type="file" accept="image/*" class="hidden" /></label>
@@ -643,6 +647,6 @@
     </div>
   </div>
 
-  <script defer src="/apple-showroom.js?v=apple-20261209s"></script>
+  <script defer src="/apple-showroom.js?v=apple-20261209t"></script>
 </body>
 </html>
