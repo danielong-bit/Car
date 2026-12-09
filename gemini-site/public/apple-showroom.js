@@ -104,10 +104,12 @@
     const locStr = String(v.location || '').toLowerCase();
     const showroomId = locStr.includes('zaman') ? 'zaman-motors' : locStr.includes('venture') ? 'v-ventures' : 'mai-auto';
     const rawCover = v.coverImageUrl || v.image || (Array.isArray(v.gallery) && v.gallery[0]?.url) || `${ASSETS}/audi-s5/main-car-16x9.jpg`;
+    const resolveUrl = (val) => (typeof val === 'string' ? val : (val && typeof val === 'object' ? (val.url || val.src || '') : ''));
     const fixAsset = (u) => {
-      if (!u) return `${ASSETS}/audi-s5/main-car-16x9.jpg`;
-      if (/^(https?:|data:)/.test(u)) return u;
-      return u.startsWith('/') ? BASE + u : `${BASE}/${u}`;
+      const s = resolveUrl(u);
+      if (!s) return `${ASSETS}/audi-s5/main-car-16x9.jpg`;
+      if (/^(https?:|data:)/.test(s)) return s;
+      return s.startsWith('/') ? BASE + s : `${BASE}/${s}`;
     };
     const gal = Array.isArray(v.gallery) && v.gallery.length
       ? v.gallery.filter((g) => g && (g.url || g.src) && g.visible !== false).map((g, i) => ({
@@ -122,7 +124,7 @@
       id: v.id || ('drs-' + Math.random().toString(36).slice(2, 8)),
       showroomId: v.showroomId || showroomId,
       cc: Number(v.engineCc || v.cc) || 0,
-      auctionSheet: v.auctionReport ? fixAsset(v.auctionReport) : (v.auctionSheet || null),
+      auctionSheet: resolveUrl(v.auctionReport) ? fixAsset(v.auctionReport) : (resolveUrl(v.auctionSheet) ? fixAsset(v.auctionSheet) : null),
       brand: v.brand || v.make || 'Recon',
       model: v.model || 'Vehicle',
       variant: v.variant || v.sub || `${v.exteriorColor || v.color || ''} · ${v.engine || ''}`.trim(),
@@ -180,13 +182,14 @@
     };
   }
 
-  const BOOT_CMS_DOC = (window.CMS_DATA && Array.isArray(window.CMS_DATA.vehicles) && window.CMS_DATA.vehicles.length) ? window.CMS_DATA : null;
+  const BOOT_CMS_DOC = (window.CMS_DATA && Array.isArray(window.CMS_DATA.vehicles)) ? window.CMS_DATA : null;
   const INITIAL_VEHICLES = BOOT_CMS_DOC ? BOOT_CMS_DOC.vehicles.map(mapCmsVehicle) : structuredClone(DEFAULT_VEHICLES);
 
   const state = {
     vehicles: INITIAL_VEHICLES,
     cmsDocument: BOOT_CMS_DOC,
-    heroId: INITIAL_VEHICLES[0].id,
+    draftRevision: 0,
+    heroId: INITIAL_VEHICLES[0]?.id || null,
     lang: loadPref(LANG_KEY, 'en'),
     theme: loadPref(THEME_KEY, 'obsidian'),
     ownerAuthed: false,
@@ -225,11 +228,12 @@
       if (!res.ok) return;
       const data = await res.json();
       const doc = data?.document || data;
-      if (doc && Array.isArray(doc.vehicles) && doc.vehicles.length) {
+      if (doc && Array.isArray(doc.vehicles)) {
         state.cmsDocument = doc;
         state.vehicles = doc.vehicles.map(mapCmsVehicle);
-        state.heroId = state.vehicles[0].id;
-        renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations();
+        state.heroId = state.vehicles[0]?.id || null;
+        renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderDeliveries(); renderLocations();
+        if (!state.activeDetailId) checkDeepLink();
       }
     } catch (e) {}
   }
@@ -241,6 +245,7 @@
         const payload = await res.json();
         const doc = payload?.draft?.document || payload?.published?.document;
         if (doc) state.cmsDocument = doc;
+        state.draftRevision = Number(payload?.draft?.revision ?? payload?.published?.revision ?? 0);
         state.ownerAuthed = true;
         state.ownerMode = true;
         syncAuthChrome(); renderHero(); renderGrid();
@@ -306,33 +311,47 @@
 
   let savePublishTimer = null;
   async function publishToCloudflare(immediate = false) {
-    if (!state.ownerAuthed) return;
+    if (!state.ownerAuthed) return false;
     const run = async () => {
       state.publishing = true;
       const baseDoc = state.cmsDocument ? structuredClone(state.cmsDocument) : { vehicles: [], stories: [], homepage: {}, profile: { name: 'Danny', phone: WA_PHONE }, finance: {}, articles: [], tintPackages: [] };
       baseDoc.vehicles = state.vehicles.map(toCmsVehicle);
       baseDoc.profile = { ...(baseDoc.profile || {}), phone: state.siteConfig.whatsapp || WA_PHONE };
+      const postPublish = () => fetch('/api/owner/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ document: baseDoc, baseRevision: state.draftRevision }),
+      });
       try {
-        const res = await fetch('/api/owner/publish', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify({ document: baseDoc }),
-        });
+        let res = await postPublish();
+        if (res.status === 409) {
+          const syncRes = await fetch('/api/owner/content', { credentials: 'same-origin' });
+          if (syncRes.ok) {
+            const syncData = await syncRes.json().catch(() => ({}));
+            state.draftRevision = Number(syncData?.draft?.revision ?? syncData?.published?.revision ?? state.draftRevision);
+            res = await postPublish();
+          }
+        }
         if (res.status === 401) {
           state.ownerAuthed = false; state.ownerMode = false; syncAuthChrome();
           showToast('Session expired — please sign in again');
-          return;
+          return false;
         }
         if (res.ok) {
+          const okData = await res.json().catch(() => ({}));
+          if (okData.revision != null) state.draftRevision = Number(okData.revision);
           state.cmsDocument = baseDoc;
           showToast('Published live to Cloudflare ✓');
+          return true;
         } else {
           const err = await res.json().catch(() => ({}));
           showToast(err.error || 'Could not publish');
+          return false;
         }
       } catch (e) {
         showToast('Network error while publishing');
+        return false;
       } finally {
         state.publishing = false;
       }
@@ -340,6 +359,7 @@
     clearTimeout(savePublishTimer);
     if (immediate) return run();
     savePublishTimer = setTimeout(run, 800);
+    return true;
   }
 
   function saveVehicles() {
@@ -347,14 +367,22 @@
   }
 
   const formatRM = (n) => 'RM ' + Math.max(0, Math.round(Number(n) || 0)).toLocaleString('en-MY');
+  const formatPrice = (n) => (Number(n) > 0 ? formatRM(n) : 'Enquire');
   const calcMonthly = (price, down = 10, yrs = 9, rate = 2.5) => {
-    const loan = Math.max(0, Number(price) || 0) * (1 - down / 100);
-    return Math.round((loan + loan * (rate / 100) * yrs) / Math.max(1, yrs * 12));
+    const p = Number(price) || 0;
+    if (p <= 0) return 0;
+    const loan = p * (1 - down / 100);
+    const months = Math.max(1, yrs * 12);
+    const method = String(state.cmsDocument?.finance?.method || 'reducing').toLowerCase();
+    if (method === 'flat') return Math.round((loan + loan * (rate / 100) * yrs) / months);
+    const r = (rate / 100) / 12;
+    if (r <= 0) return Math.round(loan / months);
+    return Math.round((loan * r) / (1 - Math.pow(1 + r, -months)));
   };
   const calcRoadTax = (car) => {
     let cc = Number(car.cc) || 0;
     if (!cc && car.engine) { const m = String(car.engine).match(/(\d+\.\d+)\s*L/i); if (m) cc = Math.round(parseFloat(m[1]) * 1000); }
-    if (!cc) cc = 2000;
+    if (!cc) return null;
     const nonSaloon = /mpv|suv|crossover/i.test(car.category || '');
     if (cc <= 1600) return nonSaloon ? 20 : 90;
     if (cc <= 1800) return Math.round(200 + (cc - 1600) * 0.4);
@@ -472,10 +500,10 @@
     document.getElementById('heroBrand').textContent = car.brand;
     const ht = document.getElementById('heroTitle'); ht.textContent = car.model; ht.classList.remove('morph-swap'); void ht.offsetWidth; ht.classList.add('morph-swap');
     document.getElementById('heroSubtitle').textContent = car.variant;
-    document.getElementById('heroPrice').textContent = formatRM(car.price);
+    document.getElementById('heroPrice').textContent = formatPrice(car.price);
     document.getElementById('heroSpecMileage').textContent = car.mileage || '—';
     document.getElementById('heroSpecEngine').textContent = car.engine || '—';
-    document.getElementById('heroSpecMonthly').textContent = formatRM(calcMonthly(car.price));
+    document.getElementById('heroSpecMonthly').textContent = car.price > 0 ? formatRM(calcMonthly(car.price)) : '—';
     document.getElementById('heroCounter').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(state.vehicles.length).padStart(2, '0')}`;
     document.getElementById('heroWhatsappLink').href = waUrl(`Hi Danny, interested in the ${car.year} ${car.brand} ${car.model} (${formatRM(car.price)}).`);
     document.getElementById('heroQuickEditBtn').classList.toggle('hidden', !(state.ownerAuthed && state.ownerMode));
@@ -484,7 +512,7 @@
       const act = v.id === car.id;
       return `<button type="button" data-hero-switch="${esc(v.id)}" class="snap-start shrink-0 flex items-center gap-2.5 p-1.5 pr-3.5 rounded-2xl transition-all tap-target ${act ? 'bg-white text-zinc-950 shadow-lg' : 'glass-obsidian text-zinc-200 hover:bg-white/15'}">
         <img src="${v.image}" alt="${esc(v.model)}" class="w-12 h-9 rounded-xl object-cover ${v.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%" />
-        <div class="text-left leading-tight"><div class="text-[11px] font-bold truncate max-w-[112px]">${esc(v.model)}</div><div class="text-[10px] ${act ? 'text-zinc-600' : 'text-zinc-400'}">${formatRM(v.price)}</div></div>
+        <div class="text-left leading-tight"><div class="text-[11px] font-bold truncate max-w-[112px]">${esc(v.model)}</div><div class="text-[10px] ${act ? 'text-zinc-600' : 'text-zinc-400'}">${formatPrice(v.price)}</div></div>
       </button>`;
     }).join('');
   }
@@ -509,7 +537,7 @@
     let list = state.vehicles.filter((v) => {
       if (state.category !== 'All' && v.category !== state.category) return false;
       if (state.statusFilter !== 'all' && v.status !== state.statusFilter) return false;
-      if (state.maxBudgetFilter && calcMonthly(v.price) > state.maxBudgetFilter) return false;
+      if (state.maxBudgetFilter && (v.price <= 0 || calcMonthly(v.price) > state.maxBudgetFilter)) return false;
       if (state.showroomFilter && (v.showroomId || 'mai-auto') !== state.showroomFilter) return false;
       if (state.savedOnly && !state.savedIds.includes(v.id)) return false;
       if (q && !`${v.brand} ${v.model} ${v.variant} ${v.year} ${v.color} ${v.engine}`.toLowerCase().includes(q)) return false;
@@ -546,7 +574,7 @@
             <div class="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-medium text-[var(--text-secondary)]"><span class="px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)]">${esc(car.engine)}</span><span class="px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)]">${esc(car.color)}</span></div>
           </div>
           <div class="pt-4 border-t border-[var(--border-subtle)] flex items-end justify-between gap-2">
-            <div><div class="text-xl sm:text-2xl font-bold tracking-tight" style="color:var(--price-tone);">${formatRM(car.price)}</div><div class="text-[11px] text-[var(--text-secondary)]">${formatRM(calcMonthly(car.price))}/mo</div></div>
+            <div><div class="text-xl sm:text-2xl font-bold tracking-tight" style="color:var(--price-tone);">${formatPrice(car.price)}</div><div class="text-[11px] text-[var(--text-secondary)]">${car.price > 0 ? `${formatRM(calcMonthly(car.price))}/mo` : 'Upon request'}</div></div>
             <div class="flex items-center gap-1.5">
               <button type="button" data-toggle-save="${esc(car.id)}" class="tap-target w-11 h-11 rounded-xl border text-sm font-bold flex items-center justify-center transition-colors ${isSaved ? 'border-rose-500/50 bg-rose-500/15 text-rose-500' : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-rose-400'}" aria-label="Save">${isSaved ? '♥' : '♡'}</button>
               <button type="button" data-toggle-compare="${esc(car.id)}" class="hover-reveal tap-target px-3 rounded-xl border text-xs font-semibold flex items-center justify-center ${isComp ? 'border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)] !opacity-100' : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'}" aria-label="Compare"><i data-lucide="git-compare" class="w-4 h-4"></i></button>
@@ -574,13 +602,34 @@
   function updateBudgetBento() {
     const budget = Number(document.getElementById('bentoBudgetSlider').value) || 4500;
     document.getElementById('bentoBudgetValue').innerHTML = `${formatRM(budget)}<span class="text-sm font-normal text-[var(--text-secondary)]">/mo</span>`;
-    const matches = state.vehicles.filter((v) => v.status === 'In Stock' && calcMonthly(v.price) <= budget);
+    const matches = state.vehicles.filter((v) => v.status === 'In Stock' && v.price > 0 && calcMonthly(v.price) <= budget);
     document.getElementById('bentoMatchCount').textContent = matches.length;
     document.getElementById('bentoMatchChips').innerHTML = matches.slice(0, 4).map((v) => `<span class="shrink-0 px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[11px] font-semibold">${esc(v.model)}</span>`).join('') || `<span class="text-xs text-[var(--text-secondary)]">—</span>`;
   }
 
+  function getDeliveries() {
+    const rawStories = state.cmsDocument?.stories;
+    if (Array.isArray(rawStories) && rawStories.length) {
+      const mapped = rawStories
+        .filter((s) => s && s.visible !== false && (s.imageUrl || s.image || s.img || s.photo))
+        .map((s) => {
+          const u = s.imageUrl || s.image || s.img || s.photo;
+          const img = /^(https?:|data:)/.test(u) ? u : (u.startsWith('/') ? BASE + u : `${BASE}/${u}`);
+          return {
+            title: s.vehicle || s.title || s.model || 'Customer Handover',
+            sub: s.customerName || s.location || s.sub || s.date || 'Verified Delivery',
+            img,
+            video: s.videoUrl || s.video || '',
+          };
+        });
+      if (mapped.length) return mapped;
+    }
+    return DELIVERIES;
+  }
+
   function renderDeliveries() {
-    document.getElementById('deliveryRail').innerHTML = DELIVERIES.map((d, i) => `
+    const list = getDeliveries();
+    document.getElementById('deliveryRail').innerHTML = list.map((d, i) => `
       <button type="button" data-lightbox-idx="${i}" class="handover-acc-item ${i === 0 ? 'is-expanded' : ''} text-left">
         <img src="${d.img}" alt="${esc(d.title)}" loading="lazy" decoding="async" />
         <div class="handover-acc-meta text-white"><div class="text-xs font-bold truncate">${esc(d.title)}</div><div class="text-[10px] text-zinc-300">${esc(d.sub)}${d.video ? ' · TikTok' : ''}</div></div>
@@ -772,7 +821,7 @@
     document.getElementById('detailBrandTop').textContent = `${car.brand} · ${car.year}`;
     document.getElementById('detailTitle').textContent = car.model;
     document.getElementById('detailVariant').textContent = car.variant;
-    document.getElementById('detailPrice').textContent = formatRM(car.price);
+    document.getElementById('detailPrice').textContent = formatPrice(car.price);
     renderDetailGallery(car);
     document.getElementById('detailHighlights').innerHTML = (car.highlights || []).map((h) => `<span class="px-3 py-1 rounded-full text-xs font-medium bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)]">${esc(h)}</span>`).join('');
     const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
@@ -785,6 +834,7 @@
     document.getElementById('detailModal').classList.add('open');
     markModalOpened('#car/' + car.id);
     if (window.lucide) lucide.createIcons();
+    setTimeout(() => document.getElementById('closeDetailBtn')?.focus?.(), 60);
   }
   function updateLoanCalc() {
     const car = state.vehicles.find((v) => v.id === state.activeDetailId); if (!car) return;
@@ -793,9 +843,10 @@
     document.getElementById('calcDownLabel').textContent = `${down}% (${formatRM(car.price * down / 100)})`;
     document.getElementById('calcTenureLabel').textContent = `${yrs}Y`;
     document.getElementById('calcRateLabel').textContent = `${rate.toFixed(1)}%`;
-    document.getElementById('calcMonthlyOut').innerHTML = `${formatRM(monthly)}<span class="text-xs font-normal text-[var(--text-secondary)]">/mo</span>`;
-    document.getElementById('calcRoadTaxOut').textContent = formatRM(calcRoadTax(car));
-    document.getElementById('detailWhatsappLink').href = waUrl(`Hi Danny, interested in the ${car.year} ${car.brand} ${car.model} (${formatRM(car.price)}). Loan: ${down}% down, ${yrs} yrs (~${formatRM(monthly)}/mo).`);
+    document.getElementById('calcMonthlyOut').innerHTML = car.price > 0 ? `${formatRM(monthly)}<span class="text-xs font-normal text-[var(--text-secondary)]">/mo</span>` : '—';
+    const rt = calcRoadTax(car);
+    document.getElementById('calcRoadTaxOut').textContent = rt != null ? formatRM(rt) : '—';
+    document.getElementById('detailWhatsappLink').href = waUrl(`Hi Danny, interested in the ${car.year} ${car.brand} ${car.model} (${formatPrice(car.price)}). Loan: ${down}% down, ${yrs} yrs (~${formatRM(monthly)}/mo).`);
   }
 
   function generateStoryPoster(carId) {
@@ -819,8 +870,10 @@
       ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect(56, 1310, 968, 280, 36); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#8e8e98'; ctx.font = '700 22px Inter,sans-serif'; ctx.fillText('SHOWROOM PRICE', 100, 1378);
-      ctx.fillStyle = '#fff'; ctx.font = '800 72px Inter,sans-serif'; ctx.fillText(formatRM(car.price), 100, 1464);
-      ctx.fillStyle = '#8e8e98'; ctx.font = '700 22px Inter,sans-serif'; ctx.fillText(`EST. ${formatRM(calcMonthly(car.price))}/MO   ·   ROAD TAX ${formatRM(calcRoadTax(car))}/YR`, 100, 1538);
+      ctx.fillStyle = '#fff'; ctx.font = '800 72px Inter,sans-serif'; ctx.fillText(formatPrice(car.price), 100, 1464);
+      const posterRt = calcRoadTax(car);
+      const posterMeta = (car.price > 0 ? `EST. ${formatRM(calcMonthly(car.price))}/MO` : 'PRICE UPON REQUEST') + (posterRt != null ? `   ·   ROAD TAX ${formatRM(posterRt)}/YR` : '');
+      ctx.fillStyle = '#8e8e98'; ctx.font = '700 22px Inter,sans-serif'; ctx.fillText(posterMeta, 100, 1538);
       ctx.fillStyle = '#fff'; ctx.font = '700 30px Inter,sans-serif'; ctx.fillText(`WhatsApp Danny +60 12-568 6528`, 72, 1740);
       ctx.fillStyle = '#8e8e98'; ctx.font = '500 26px Inter,sans-serif'; ctx.fillText(sr.label, 72, 1790);
       const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = `danny-recon-${car.id}-story.png`; a.click();
@@ -888,7 +941,7 @@
     document.getElementById('adminInventoryList').innerHTML = state.vehicles.map((car) => {
       const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
       return `<div class="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)]">
-        <div class="flex items-center gap-3 min-w-0"><img src="${car.image}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})</div><div class="text-xs text-[var(--text-secondary)]">${formatRM(car.price)} · ${esc(sr.name)}</div></div></div>
+        <div class="flex items-center gap-3 min-w-0"><img src="${car.image}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})</div><div class="text-xs text-[var(--text-secondary)]">${formatPrice(car.price)} · ${esc(sr.name)}</div></div></div>
         <div class="flex items-center gap-1.5"><button type="button" data-admin-status="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${statusPillClass(car.status)}">${esc(car.status)} ↻</button><button type="button" data-admin-edit="${esc(car.id)}" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Edit</button><button type="button" data-admin-poster="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold">9:16</button></div>
       </div>`;
     }).join('');
@@ -959,7 +1012,7 @@
   function openCompareModal() {
     const cars = state.compareIds.map((id) => state.vehicles.find((v) => v.id === id)).filter(Boolean);
     if (cars.length < 2) return;
-    const rows = [['Price', (c) => `<span class="font-bold">${formatRM(c.price)}</span>`], ['Est. / mo', (c) => formatRM(calcMonthly(c.price))], ['Road Tax', (c) => formatRM(calcRoadTax(c))], ['Status', (c) => `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusPillClass(c.status)}">${esc(c.status)}</span>`], ['Year', (c) => esc(c.year)], ['Mileage', (c) => esc(c.mileage)], ['Engine', (c) => esc(c.engine)]];
+    const rows = [['Price', (c) => `<span class="font-bold">${formatPrice(c.price)}</span>`], ['Est. / mo', (c) => c.price > 0 ? formatRM(calcMonthly(c.price)) : '—'], ['Road Tax', (c) => { const rt = calcRoadTax(c); return rt != null ? formatRM(rt) : '—'; }], ['Status', (c) => `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusPillClass(c.status)}">${esc(c.status)}</span>`], ['Year', (c) => esc(c.year)], ['Mileage', (c) => esc(c.mileage)], ['Engine', (c) => esc(c.engine)]];
     document.getElementById('compareBody').innerHTML = `<table class="w-full text-left border-collapse min-w-[520px]"><thead><tr><th class="pb-4 pr-4 w-28"></th>${cars.map((c) => `<th class="pb-4 px-3 align-top"><img src="${c.image}" alt="${esc(c.model)}" class="w-full aspect-[16/10] object-cover rounded-xl mb-2 ${c.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(c.brand)}</div><div class="text-sm font-bold">${esc(c.model)}</div></th>`).join('')}</tr></thead><tbody class="divide-y divide-[var(--border-subtle)] text-sm">${rows.map(([l, fn]) => `<tr><td class="py-3 pr-4 text-xs font-semibold text-[var(--text-secondary)]">${l}</td>${cars.map((c) => `<td class="py-3 px-3">${fn(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     document.getElementById('compareModal').classList.add('open'); markModalOpened();
   }
@@ -973,7 +1026,7 @@
     const items = [
       { label: state.ownerAuthed ? 'Open Admin Panel' : 'Owner Login', meta: 'Shift+E', run: openAdminPanel },
       { label: 'Switch Theme', meta: state.theme, run: () => { const o = ['obsidian', 'titanium', 'porcelain']; triggerThemeSwitch(o[(o.indexOf(state.theme) + 1) % 3]); } },
-      ...state.vehicles.map((v) => ({ label: `${v.brand} ${v.model} (${v.year})`, meta: `${formatRM(v.price)} · ${v.status}`, run: () => openDetailModal(v.id) })),
+      ...state.vehicles.map((v) => ({ label: `${v.brand} ${v.model} (${v.year})`, meta: `${formatPrice(v.price)} · ${v.status}`, run: () => openDetailModal(v.id) })),
     ].filter((i) => !term || i.label.toLowerCase().includes(term) || i.meta.toLowerCase().includes(term));
     const wrap = document.getElementById('cmdResults');
     wrap.innerHTML = items.map((it, i) => `<button type="button" data-ci="${i}" class="w-full px-3.5 py-3 rounded-xl hover:bg-[var(--bg-subtle)] flex items-center justify-between text-left"><span class="text-sm font-medium">${esc(it.label)}</span><span class="text-xs text-[var(--text-secondary)]">${esc(it.meta)}</span></button>`).join('');
@@ -1042,7 +1095,7 @@
   document.getElementById('detailNextPhotoBtn').addEventListener('click', (e) => { e.stopPropagation(); stepDetailPhoto(1); });
   document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') closeAllModals(); });
   document.getElementById('detailEditBtn').addEventListener('click', () => { const id = state.activeDetailId; closeAllModals(); openOwnerDrawer(id); });
-  document.getElementById('detailShareLinkBtn').addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeDetailId); if (c) copyText(`${location.origin}${location.pathname}#car/${c.id}`, `Link copied (#car/${c.id})`); });
+  document.getElementById('detailShareLinkBtn').addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeDetailId); if (c) copyText(`${location.origin}${location.pathname}?vehicle=${encodeURIComponent(c.id)}`, `Share link copied`); });
   document.getElementById('detailPosterBtn').addEventListener('click', () => generateStoryPoster(state.activeDetailId));
   document.getElementById('drawerPosterBtn').addEventListener('click', () => generateStoryPoster(state.activeEditId));
   ['calcDownSlider', 'calcTenureSlider', 'calcRateSlider'].forEach((id) => document.getElementById(id).addEventListener('input', updateLoanCalc));
@@ -1114,7 +1167,8 @@
   document.getElementById('bentoFilterJumpBtn').addEventListener('click', () => { state.maxBudgetFilter = Number(document.getElementById('bentoBudgetSlider').value) || 4500; state.category = 'All'; renderCategories(); renderGrid(); document.getElementById('showroom').scrollIntoView({ behavior: 'smooth' }); });
   document.getElementById('deliveryRail').addEventListener('click', (e) => {
     const b = e.target.closest('[data-lightbox-idx]'); if (!b) return;
-    const d = DELIVERIES[Number(b.dataset.lightboxIdx)];
+    const d = getDeliveries()[Number(b.dataset.lightboxIdx)];
+    if (!d) return;
     document.getElementById('lightboxImg').src = d.img; document.getElementById('lightboxTitle').textContent = `${d.title} · ${d.sub}`;
     const vl = document.getElementById('lightboxVideoLink'); if (d.video) { vl.href = d.video; vl.classList.remove('hidden'); } else vl.classList.add('hidden');
     document.getElementById('lightboxModal').classList.add('open'); markModalOpened();
@@ -1241,6 +1295,10 @@
       if (v.image && v.image.includes('/assets/uploads/')) urls.add(v.image);
       (v.gallery || []).forEach((g) => { if (g.src && g.src.includes('/assets/uploads/') && g.cat !== 'Docs' && !g.isDoc) urls.add(g.src); });
     });
+    (state.cmsDocument?.stories || []).forEach((s) => {
+      const su = s && (s.imageUrl || s.image || s.img || s.photo);
+      if (typeof su === 'string' && su.includes('/assets/uploads/')) urls.add(su);
+    });
     const list = Array.from(urls);
     if (!list.length) { showToast('No uploaded photos to optimize'); return; }
     btn.disabled = true;
@@ -1269,10 +1327,18 @@
           if (replaced.has(v.image)) v.image = replaced.get(v.image);
           (v.gallery || []).forEach((g) => { if (replaced.has(g.src)) g.src = replaced.get(g.src); });
         });
+        (state.cmsDocument?.stories || []).forEach((s) => {
+          if (!s) return;
+          for (const k of ['imageUrl', 'image', 'img', 'photo']) {
+            if (typeof s[k] === 'string' && replaced.has(s[k])) s[k] = replaced.get(s[k]);
+          }
+        });
         preloadedImgs.clear();
-        await publishToCloudflare(true);
-        renderHero(); renderGrid(); renderAdminPanel();
-        showToast(`Optimized ${replaced.size} photos (saved ${(savedBytes / (1024 * 1024)).toFixed(1)} MB) ✓`);
+        const published = await publishToCloudflare(true);
+        renderHero(); renderGrid(); renderDeliveries(); renderAdminPanel();
+        if (published) {
+          showToast(`Optimized ${replaced.size} photos (saved ${(savedBytes / (1024 * 1024)).toFixed(1)} MB) ✓`);
+        }
       } else {
         showToast('All photos are already fast & optimized ✓');
       }
@@ -1404,8 +1470,7 @@
     requestAnimationFrame(() => {
       const sy = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
       prog.style.transform = `scaleX(${max > 0 ? Math.min(1, sy / max) : 0})`;
-      const hImg = document.getElementById('heroImage');
-      if (hImg && sy < window.innerHeight) { const c = state.vehicles.find((v) => v.id === state.heroId); hImg.style.transform = `translate3d(0,${Math.round(sy * 0.14)}px,0) scale(${((c && c.zoom) || 100) / 100})`; }
+      // Hero stays locked in place on scroll (prevents mobile address-bar jitter)
       sRaf = false;
     });
   }, { passive: true });
@@ -1445,8 +1510,16 @@
   function checkDeepLink() {
     if (suppressHashCheck) return;
     if (location.hash === '#admin') { openAdminPanel(); return; }
-    const m = String(location.hash || '').match(/^#car\/([a-zA-Z0-9_-]+)$/);
-    if (m && state.vehicles.some((v) => v.id === m[1])) openDetailModal(m[1]);
+    const qVehicle = new URLSearchParams(location.search).get('vehicle');
+    const hashMatch = String(location.hash || '').match(/^#car\/([a-zA-Z0-9_-]+)$/);
+    const target = (qVehicle || (hashMatch && hashMatch[1]) || '').trim();
+    if (!target) return;
+    const match = state.vehicles.find((v) => v.id === target || String(v._raw?.stockId || '').toLowerCase() === target.toLowerCase());
+    if (match) {
+      state.heroId = match.id;
+      renderHero();
+      openDetailModal(match.id);
+    }
   }
   window.addEventListener('hashchange', checkDeepLink);
   checkDeepLink();
