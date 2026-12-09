@@ -595,3 +595,21 @@ html:not(.dark) #appleSelectMenu {
 @media (prefers-reduced-motion: reduce) {
   .detail-glide-next, .detail-glide-prev { animation: none !important; }
 }
+
+/* === DETAIL MODAL "MORE IN SHOWROOM" RAIL === */
+.detail-more-card {
+  transition: transform 0.24s var(--apple-ease), border-color 0.22s ease, background-color 0.22s ease;
+}
+.detail-more-card:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: var(--accent);
+}
+.detail-more-card:active {
+  transform: scale(0.97);
+}
+@media (max-width: 639px) {
+  #detailModal .modal-close-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
