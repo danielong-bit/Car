@@ -235,7 +235,7 @@
     userCoords: null,
     layoutMode: 'grid',
     splitCompareActive: false,
-    detailFitMode: 'fit',
+    detailFitMode: 'fill',
     galleryCat: 'All',
     galleryIdx: 0,
     siteConfig: loadSiteConfig(),
@@ -895,17 +895,7 @@
   let lastDetailSrc = '';
   function syncDetailFitUI(car = null) {
     const frame = document.getElementById('detailStageFrame');
-    const fitBtn = document.getElementById('detailModeFitBtn');
-    const fillBtn = document.getElementById('detailModeFillBtn');
-    const isFit = state.detailFitMode === 'fit' && !state.splitCompareActive;
-    if (frame) frame.classList.toggle('is-fit-mode', isFit);
-    if (fitBtn && fillBtn) {
-      const actCls = 'h-7 px-2.5 rounded-full transition-all cursor-pointer bg-white text-zinc-950 shadow-sm';
-      const idleCls = 'h-7 px-2.5 rounded-full transition-all cursor-pointer text-white/80 hover:text-white';
-      fitBtn.className = isFit ? actCls : idleCls;
-      fillBtn.className = !isFit ? actCls : idleCls;
-    }
-    if (isFit) document.getElementById('magnifierLoupe')?.classList.remove('active');
+    if (frame) frame.classList.remove('is-fit-mode');
     if (car) {
       const full = getCarFullGallery(car);
       const filtered = state.galleryCat === 'All' ? full : full.filter((g) => g.cat === state.galleryCat);
@@ -935,14 +925,13 @@
     const frame = document.getElementById('detailStageFrame');
     const shimmer = document.getElementById('detailStageShimmer');
     const seq = ++activeImgSwapSeq;
-    const isFit = state.detailFitMode === 'fit' && !state.splitCompareActive;
     const f = getPhotoFraming(car, src);
     const zoom = (f.zoom ?? 100) / 100;
     const origin = `${f.focalX ?? 50}% ${f.focalY ?? 50}%`;
-    const pos = isFit ? '50% 50%' : `${f.focalX ?? 50}% ${f.focalY ?? 50}%`;
-    const fitCls = isFit ? 'object-contain' : 'object-cover';
+    const pos = `${f.focalX ?? 50}% ${f.focalY ?? 50}%`;
+    const fitCls = 'object-cover';
     const baseCls = `relative z-[2] w-full h-full ${fitCls} ` + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
-    if (frame) frame.classList.toggle('is-fit-mode', isFit);
+    if (frame) frame.classList.remove('is-fit-mode');
     if (ambient) {
       ambient.src = src;
       ambient.classList.toggle('is-unavail', car.status !== 'In Stock');
@@ -1099,7 +1088,7 @@
     if (!car) return;
     const isSwitching = switchDir !== 0 && document.getElementById('detailModal').classList.contains('open');
     state.activeDetailId = carId; state.galleryCat = 'All'; state.galleryIdx = 0; state.splitCompareActive = false; lastGalleryKey = '';
-    if (!isSwitching) { lastDetailSrc = ''; state.detailFitMode = 'fit'; }
+    if (!isSwitching) lastDetailSrc = '';
     document.getElementById('compareSplitOverlay').classList.add('hidden');
     syncDetailFitUI();
     const badge = document.getElementById('detailStatusBadge');
@@ -1716,28 +1705,14 @@
     document.getElementById('lightboxVideoLink')?.classList.add('hidden');
     document.getElementById('lightboxModal').classList.add('open');
   }
-  document.querySelectorAll('#detailFitToggleGroup [data-detail-mode]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const nextMode = btn.dataset.detailMode === 'fill' ? 'fill' : 'fit';
-      if (state.detailFitMode === nextMode) return;
-      state.detailFitMode = nextMode;
-      const car = state.vehicles.find((v) => v.id === state.activeDetailId);
-      syncDetailFitUI(car);
-    });
-  });
   document.getElementById('detailExpandBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     openDetailPhotoLightbox();
   });
   const stageFrame = document.getElementById('detailStageFrame'), loupe = document.getElementById('magnifierLoupe');
-  stageFrame.addEventListener('click', (e) => {
-    if (state.detailFitMode !== 'fit' || state.splitCompareActive || e.target.closest('button') || e.target.closest('#compareSplitOverlay')) return;
-    openDetailPhotoLightbox();
-  });
   if (window.matchMedia('(pointer: fine)').matches) {
     stageFrame.addEventListener('mousemove', (e) => {
-      if (state.detailFitMode === 'fit' || state.splitCompareActive || e.target.closest('button')) { loupe.classList.remove('active'); return; }
+      if (state.splitCompareActive || e.target.closest('button')) { loupe.classList.remove('active'); return; }
       const img = document.getElementById('detailImage'), r = stageFrame.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       if (x < 62 || x > r.width - 62) { loupe.classList.remove('active'); return; }
       loupe.style.left = (x - 75) + 'px'; loupe.style.top = (y - 75) + 'px';
