@@ -970,6 +970,47 @@
       });
     }
   }
+  function renderDetailMoreRail(currentCar) {
+    const wrap = document.getElementById('detailMoreWrap');
+    const rail = document.getElementById('detailMoreRail');
+    const cnt = document.getElementById('detailMoreCount');
+    if (!wrap || !rail) return;
+    const others = state.vehicles
+      .filter((v) => v.id !== currentCar.id)
+      .sort((a, b) => {
+        const aStock = a.status === 'In Stock' ? 0 : 1;
+        const bStock = b.status === 'In Stock' ? 0 : 1;
+        if (aStock !== bStock) return aStock - bStock;
+        const aSameCat = a.category === currentCar.category ? 0 : 1;
+        const bSameCat = b.category === currentCar.category ? 0 : 1;
+        if (aSameCat !== bSameCat) return aSameCat - bSameCat;
+        return Math.abs((a.price || 0) - (currentCar.price || 0)) - Math.abs((b.price || 0) - (currentCar.price || 0));
+      });
+    if (!others.length) {
+      wrap.classList.add('hidden');
+      rail.innerHTML = '';
+      return;
+    }
+    wrap.classList.remove('hidden');
+    if (cnt) cnt.textContent = `${others.length} ${others.length === 1 ? 'unit' : 'units'}`;
+    rail.innerHTML = others.map((v) => {
+      const photoCls = v.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable';
+      return `<button type="button" data-more-car-id="${esc(v.id)}" class="detail-more-card w-[162px] sm:w-[184px] shrink-0 snap-start rounded-2xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-left cursor-pointer flex flex-col">
+        <div class="relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
+          <img src="${v.image}" alt="${esc(v.brand + ' ' + v.model)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${photoCls}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%;" />
+          <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-black/70 text-white backdrop-blur-md">${esc(v.year)}</span>
+          ${v.status !== 'In Stock' ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${statusPillClass(v.status)}">${esc(v.status)}</span>` : ''}
+        </div>
+        <div class="p-2.5 flex-1 flex flex-col justify-between gap-1">
+          <div>
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] truncate">${esc(v.brand)}</div>
+            <div class="text-xs font-bold text-[var(--text-primary)] truncate">${esc(v.model)}</div>
+          </div>
+          <div class="text-xs font-bold text-[var(--accent)] tabular-nums">${formatPrice(v.price)}</div>
+        </div>
+      </button>`;
+    }).join('');
+  }
   function openDetailModal(carId, switchDir = 0) {
     const car = state.vehicles.find((v) => v.id === carId);
     if (!car) return;
@@ -979,7 +1020,7 @@
     document.getElementById('compareSplitOverlay').classList.add('hidden');
     const badge = document.getElementById('detailStatusBadge');
     badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span><span>${esc(car.status)}</span>`;
-    badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ' + statusPillClass(car.status);
+    badge.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ' + statusPillClass(car.status);
     const brandTop = document.getElementById('detailBrandTop');
     const titleEl = document.getElementById('detailTitle');
     const variantEl = document.getElementById('detailVariant');
@@ -1009,6 +1050,7 @@
     editBtn.classList.toggle('flex', state.ownerAuthed && state.ownerMode);
     document.getElementById('detailCompareLabel').textContent = state.compareIds.includes(carId) ? 'Added ✓' : 'Compare';
     updateLoanCalc(isSwitching);
+    renderDetailMoreRail(car);
     document.getElementById('detailModal').classList.add('open');
     markModalOpened('#car/' + car.id);
     scheduleIcons();
@@ -1318,12 +1360,23 @@
   }
   document.getElementById('detailPrevCarBtn').addEventListener('click', () => stepDetailCar(-1));
   document.getElementById('detailNextCarBtn').addEventListener('click', () => stepDetailCar(1));
+  document.getElementById('detailMoreRail')?.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-more-car-id]');
+    if (!card) return;
+    const nextId = card.dataset.moreCarId;
+    const curIdx = state.vehicles.findIndex((v) => v.id === state.activeDetailId);
+    const nextIdx = state.vehicles.findIndex((v) => v.id === nextId);
+    const dir = nextIdx >= curIdx ? 1 : -1;
+    openDetailModal(nextId, dir);
+    const scroller = document.querySelector('#detailModal .modal-scroll-area');
+    if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+  });
   document.getElementById('detailPrevPhotoBtn').addEventListener('click', (e) => { e.stopPropagation(); stepDetailPhoto(-1); });
   document.getElementById('detailNextPhotoBtn').addEventListener('click', (e) => { e.stopPropagation(); stepDetailPhoto(1); });
   document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') closeAllModals(); });
   document.getElementById('detailEditBtn').addEventListener('click', () => { const id = state.activeDetailId; closeAllModals(); openOwnerDrawer(id); });
   document.getElementById('detailShareLinkBtn').addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeDetailId); if (c) copyText(`${location.origin}${location.pathname}?vehicle=${encodeURIComponent(c.id)}`, `Share link copied`); });
-  document.getElementById('detailPosterBtn').addEventListener('click', () => generateStoryPoster(state.activeDetailId));
+  document.getElementById('detailPosterBtn')?.addEventListener('click', () => generateStoryPoster(state.activeDetailId));
   document.getElementById('drawerPosterBtn').addEventListener('click', () => generateStoryPoster(state.activeEditId));
   ['calcDownSlider', 'calcTenureSlider', 'calcRateSlider'].forEach((id) => document.getElementById(id).addEventListener('input', () => updateLoanCalc(false)));
   document.getElementById('detailCompareToggleBtn').addEventListener('click', () => {
