@@ -184,12 +184,20 @@ html:not(.dark) .bento-tile {
 }
 .sliding-tabs > button { position: relative; z-index: 1; }
 
-#vehicleGrid.layout-list { grid-template-columns: 1fr !important; }
-#vehicleGrid.layout-list .showroom-card { flex-direction: row; }
-#vehicleGrid.layout-list .showroom-card > div:first-child { width: 42%; min-width: 240px; aspect-ratio: auto; }
+#vehicleGrid.layout-list { grid-template-columns: 1fr !important; gap: 0.75rem; }
+#vehicleGrid.layout-list .showroom-card { flex-direction: row; align-items: stretch; border-radius: 1.25rem; }
+#vehicleGrid.layout-list .showroom-card > div:first-child { width: 230px; min-width: 230px; flex-shrink: 0; aspect-ratio: 4/3; }
+#vehicleGrid.layout-list .showroom-card > div:first-child > div:last-child { top: 0.5rem; left: 0.5rem; right: 0.5rem; }
+#vehicleGrid.layout-list .showroom-card > div:first-child span { font-size: 9.5px; padding: 0.15rem 0.45rem; }
+#vehicleGrid.layout-list .showroom-card > div:nth-child(2) { padding: 0.875rem 1.15rem; gap: 0.5rem; min-width: 0; }
+#vehicleGrid.layout-list .showroom-card h3 { font-size: 1.125rem; line-height: 1.25; }
+#vehicleGrid.layout-list .showroom-card > div:nth-child(2) > div:nth-child(2) { padding-top: 0.55rem; }
+#vehicleGrid.layout-list .showroom-card > div:nth-child(2) > div:nth-child(3) { padding-top: 0.5rem; }
 @media (max-width: 640px) {
-  #vehicleGrid.layout-list .showroom-card { flex-direction: column; }
-  #vehicleGrid.layout-list .showroom-card > div:first-child { width: 100%; aspect-ratio: 16/10; }
+  #vehicleGrid.layout-list .showroom-card > div:first-child { width: 132px; min-width: 132px; aspect-ratio: 4/3; }
+  #vehicleGrid.layout-list .showroom-card > div:nth-child(2) { padding: 0.65rem 0.75rem; gap: 0.35rem; }
+  #vehicleGrid.layout-list .showroom-card h3 { font-size: 0.95rem; }
+  #vehicleGrid.layout-list .showroom-card > div:nth-child(2) > div:nth-child(2) { flex-wrap: wrap; }
 }
 
 #compareSplitOverlay { position: absolute; inset: 0; z-index: 15; user-select: none; touch-action: none; }
