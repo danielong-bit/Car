@@ -218,6 +218,7 @@
     userCoords: null,
     layoutMode: 'grid',
     splitCompareActive: false,
+    detailFitMode: 'fit',
     galleryCat: 'All',
     galleryIdx: 0,
     siteConfig: loadSiteConfig(),
@@ -819,7 +820,13 @@
       try { history.replaceState({ drsModal: true }, '', targetHash); } catch (e) {}
     }
   }
+  let lightboxFromDetail = false;
+  function closeLightboxOnly() {
+    lightboxFromDetail = false;
+    document.getElementById('lightboxModal')?.classList.remove('open');
+  }
   function closeAllModals(fromPop = false) {
+    lightboxFromDetail = false;
     closeAppleSelectMenu();
     if (document.getElementById('ownerDrawer')?.classList.contains('open') && (state.editSnapshot || state.editIsNew)) {
       cancelOwnerEdit();
@@ -836,7 +843,7 @@
     } else modalHistoryPushed = false;
     setTimeout(() => { suppressHashCheck = false; }, 120);
   }
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-close-modal]')) { e.preventDefault(); e.stopPropagation(); closeAllModals(); } }, true);
+  document.addEventListener('click', (e) => { const btn = e.target.closest('[data-close-modal]'); if (btn) { e.preventDefault(); e.stopPropagation(); if (btn.id === 'closeLightboxBtn' && lightboxFromDetail) closeLightboxOnly(); else closeAllModals(); } }, true);
   window.addEventListener('popstate', () => {
     if (['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal'].some((id) => document.getElementById(id)?.classList.contains('open'))) closeAllModals(true);
   });
@@ -867,14 +874,47 @@
   let activeImgSwapSeq = 0;
   let lastGalleryKey = '';
   let lastDetailSrc = '';
+  function syncDetailFitUI(car = null) {
+    const frame = document.getElementById('detailStageFrame');
+    const lbl = document.getElementById('detailFitToggleLabel');
+    const btn = document.getElementById('detailFitToggleBtn');
+    const isFit = state.detailFitMode === 'fit' && !state.splitCompareActive;
+    if (frame) frame.classList.toggle('is-fit-mode', isFit);
+    if (btn) {
+      btn.innerHTML = isFit
+        ? '<i data-lucide="crop" class="w-3.5 h-3.5 pointer-events-none"></i><span id="detailFitToggleLabel">Fill</span>'
+        : '<i data-lucide="maximize-2" class="w-3.5 h-3.5 pointer-events-none"></i><span id="detailFitToggleLabel">Fit</span>';
+      btn.title = isFit ? 'Switch to Fill (edge-to-edge crop)' : 'Switch to Fit (show full photo)';
+      scheduleIcons();
+    } else if (lbl) {
+      lbl.textContent = isFit ? 'Fill' : 'Fit';
+    }
+    if (isFit) document.getElementById('magnifierLoupe')?.classList.remove('active');
+    if (car) {
+      const full = getCarFullGallery(car);
+      const filtered = state.galleryCat === 'All' ? full : full.filter((g) => g.cat === state.galleryCat);
+      const list = filtered.length ? filtered : full;
+      const cur = list[state.galleryIdx] || list[0];
+      if (cur) setDetailMainImage(cur.src, car, 0);
+    }
+  }
   function setDetailMainImage(src, car, dir = 0) {
     const img = document.getElementById('detailImage');
+    const ambient = document.getElementById('detailAmbientBg');
     const frame = document.getElementById('detailStageFrame');
     const shimmer = document.getElementById('detailStageShimmer');
     const seq = ++activeImgSwapSeq;
-    const zoom = (car.zoom ?? 100) / 100;
-    const pos = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`;
-    const baseCls = 'relative z-[2] w-full h-full object-cover ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
+    const isFit = state.detailFitMode === 'fit' && !state.splitCompareActive;
+    const isCover = src === car.image;
+    const zoom = (!isFit && isCover) ? ((car.zoom ?? 100) / 100) : 1;
+    const pos = (!isFit && isCover) ? `${car.focalX ?? 50}% ${car.focalY ?? 50}%` : '50% 50%';
+    const fitCls = isFit ? 'object-contain' : 'object-cover';
+    const baseCls = `relative z-[2] w-full h-full ${fitCls} ` + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
+    if (frame) frame.classList.toggle('is-fit-mode', isFit);
+    if (ambient) {
+      ambient.src = src;
+      ambient.classList.toggle('is-unavail', car.status !== 'In Stock');
+    }
     const commitSwap = () => {
       if (seq !== activeImgSwapSeq) return;
       if (shimmer) shimmer.classList.add('hidden');
@@ -885,7 +925,7 @@
         const under = document.createElement('img');
         under.src = prevSrc;
         under.alt = '';
-        under.className = 'detail-stage-underlay absolute inset-0 z-[1] w-full h-full object-cover pointer-events-none ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
+        under.className = `detail-stage-underlay absolute inset-0 z-[1] w-full h-full ${fitCls} pointer-events-none ` + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
         under.style.objectPosition = img.style.objectPosition || pos;
         under.style.transform = img.style.transform || `scale(${zoom})`;
         frame.insertBefore(under, img);
@@ -1023,6 +1063,7 @@
     state.activeDetailId = carId; state.galleryCat = 'All'; state.galleryIdx = 0; state.splitCompareActive = false; lastGalleryKey = '';
     if (!isSwitching) lastDetailSrc = '';
     document.getElementById('compareSplitOverlay').classList.add('hidden');
+    syncDetailFitUI();
     const badge = document.getElementById('detailStatusBadge');
     badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span><span>${esc(car.status)}</span>`;
     badge.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ' + statusPillClass(car.status);
@@ -1529,7 +1570,7 @@
       const full = getCarFullGallery(car); if (full.length < 2) return;
       state.splitCompareActive = !state.splitCompareActive;
       const ov = document.getElementById('compareSplitOverlay');
-      if (state.splitCompareActive) { setDetailMainImage(full[0].src, car); document.getElementById('compareSplitTopImg').src = full[1].src; ov.classList.remove('hidden'); document.getElementById('magnifierLoupe').classList.remove('active'); } else ov.classList.add('hidden');
+      if (state.splitCompareActive) { setDetailMainImage(full[0].src, car); document.getElementById('compareSplitTopImg').src = full[1].src; ov.classList.remove('hidden'); document.getElementById('magnifierLoupe').classList.remove('active'); } else { ov.classList.add('hidden'); syncDetailFitUI(car); }
       return;
     }
     const b = e.target.closest('[data-gal-cat]');
@@ -1541,7 +1582,7 @@
       const full = getCarFullGallery(car); if (full.length < 2) return;
       state.splitCompareActive = !state.splitCompareActive;
       const ov = document.getElementById('compareSplitOverlay');
-      if (state.splitCompareActive) { setDetailMainImage(full[0].src, car); document.getElementById('compareSplitTopImg').src = full[1].src; ov.classList.remove('hidden'); document.getElementById('magnifierLoupe').classList.remove('active'); } else ov.classList.add('hidden');
+      if (state.splitCompareActive) { setDetailMainImage(full[0].src, car); document.getElementById('compareSplitTopImg').src = full[1].src; ov.classList.remove('hidden'); document.getElementById('magnifierLoupe').classList.remove('active'); } else { ov.classList.add('hidden'); syncDetailFitUI(car); }
       return;
     }
     const b = e.target.closest('[data-gallery-idx]');
@@ -1557,10 +1598,38 @@
   splitOv.addEventListener('touchmove', (e) => { if (splitDrag) moveSplit(e); }, { passive: true });
   window.addEventListener('touchend', () => { splitDrag = false; });
 
+  function openDetailPhotoLightbox() {
+    const car = state.vehicles.find((v) => v.id === state.activeDetailId);
+    if (!car) return;
+    const full = getCarFullGallery(car);
+    const filtered = state.galleryCat === 'All' ? full : full.filter((g) => g.cat === state.galleryCat);
+    const list = filtered.length ? filtered : full;
+    const cur = list[state.galleryIdx] || list[0];
+    if (!cur) return;
+    lightboxFromDetail = true;
+    document.getElementById('lightboxImg').src = cur.src;
+    document.getElementById('lightboxTitle').textContent = `${car.brand} ${car.model} · ${cur.label} (${state.galleryIdx + 1}/${list.length})`;
+    document.getElementById('lightboxVideoLink')?.classList.add('hidden');
+    document.getElementById('lightboxModal').classList.add('open');
+  }
+  document.getElementById('detailFitToggleBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const car = state.vehicles.find((v) => v.id === state.activeDetailId);
+    state.detailFitMode = state.detailFitMode === 'fit' ? 'fill' : 'fit';
+    syncDetailFitUI(car);
+  });
+  document.getElementById('detailExpandBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openDetailPhotoLightbox();
+  });
   const stageFrame = document.getElementById('detailStageFrame'), loupe = document.getElementById('magnifierLoupe');
+  stageFrame.addEventListener('click', (e) => {
+    if (state.detailFitMode !== 'fit' || state.splitCompareActive || e.target.closest('button') || e.target.closest('#compareSplitOverlay')) return;
+    openDetailPhotoLightbox();
+  });
   if (window.matchMedia('(pointer: fine)').matches) {
     stageFrame.addEventListener('mousemove', (e) => {
-      if (state.splitCompareActive || e.target.closest('button')) { loupe.classList.remove('active'); return; }
+      if (state.detailFitMode === 'fit' || state.splitCompareActive || e.target.closest('button')) { loupe.classList.remove('active'); return; }
       const img = document.getElementById('detailImage'), r = stageFrame.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       if (x < 62 || x > r.width - 62) { loupe.classList.remove('active'); return; }
       loupe.style.left = (x - 75) + 'px'; loupe.style.top = (y - 75) + 'px';
@@ -1600,9 +1669,10 @@
     if (!d) return;
     document.getElementById('lightboxImg').src = d.img; document.getElementById('lightboxTitle').textContent = `${d.title} · ${d.sub}`;
     const vl = document.getElementById('lightboxVideoLink'); if (d.video) { vl.href = d.video; vl.classList.remove('hidden'); } else vl.classList.add('hidden');
+    lightboxFromDetail = false;
     document.getElementById('lightboxModal').classList.add('open'); markModalOpened();
   });
-  document.getElementById('lightboxModal').addEventListener('click', (e) => { if (e.target.id === 'lightboxModal') closeAllModals(); });
+  document.getElementById('lightboxModal').addEventListener('click', (e) => { if (e.target.id === 'lightboxModal') { if (lightboxFromDetail) closeLightboxOnly(); else closeAllModals(); } });
   document.getElementById('tintSizeToggle').addEventListener('click', (e) => { const b = e.target.closest('[data-size]'); if (b) { state.tintSize = b.dataset.size; renderTintBento(); } });
   document.getElementById('tintPackageGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-tint-id]'); if (b) { state.tintId = b.dataset.tintId; renderTintBento(); } });
   document.getElementById('showroomTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-loc-id]'); if (b) { state.activeLocId = b.dataset.locId; renderLocations(); } });
@@ -1986,7 +2056,7 @@
 
   window.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
-    else if (e.key === 'Escape') { if (activeAppleSelect) { closeAppleSelectMenu(); } else { closeAllModals(); } }
+    else if (e.key === 'Escape') { if (activeAppleSelect) { closeAppleSelectMenu(); } else if (lightboxFromDetail && document.getElementById('lightboxModal')?.classList.contains('open')) { closeLightboxOnly(); } else { closeAllModals(); } }
     else if (e.shiftKey && e.key.toLowerCase() === 'e' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) openAdminPanel();
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
       const dir = e.key === 'ArrowRight' ? 1 : -1;
