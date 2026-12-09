@@ -303,7 +303,10 @@
       const res = await fetch('/api/owner/media', { method: 'POST', headers: { 'Content-Type': mime }, body: payload, credentials: 'same-origin' });
       if (res.ok) {
         const data = await res.json();
-        if (data.url) return data.url;
+        if (data.url) {
+          if (payload && typeof payload.size === 'number' && payload.size > 0) imageSizeCache.set(data.url, payload.size);
+          return data.url;
+        }
       }
     } catch (e) {}
     return new Promise((resolve) => {
@@ -1237,6 +1240,119 @@
     markModalOpened();
     scheduleIcons();
   }
+  const imageSizeCache = new Map();
+  function formatFileSize(bytes, compact = false) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '';
+    if (bytes < 1024 * 1024) {
+      const kb = Math.max(1, Math.round(bytes / 1024));
+      return compact ? `${kb}K` : `${kb} KB`;
+    }
+    const mb = bytes / (1024 * 1024);
+    return compact ? `${mb.toFixed(1)}M` : `${mb.toFixed(2)} MB`;
+  }
+  function getSizeHealth(bytes) {
+    if (bytes <= 250 * 1024) return { label: 'Fast', badgeCls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', textCls: 'text-emerald-300' };
+    if (bytes <= 600 * 1024) return { label: 'Medium', badgeCls: 'bg-amber-500/15 text-amber-400 border-amber-500/30', textCls: 'text-amber-300' };
+    return { label: 'Heavy', badgeCls: 'bg-rose-500/15 text-rose-400 border-rose-500/30', textCls: 'text-rose-300' };
+  }
+  async function getImageByteSize(src) {
+    if (!src) return null;
+    if (imageSizeCache.has(src)) return imageSizeCache.get(src);
+    if (src.startsWith('data:')) {
+      const comma = src.indexOf(',');
+      const bytes = comma >= 0 ? Math.round((src.length - comma - 1) * 0.75) : src.length;
+      imageSizeCache.set(src, bytes);
+      return bytes;
+    }
+    try {
+      const absUrl = new URL(src, location.href).href;
+      const entries = performance.getEntriesByName ? performance.getEntriesByName(absUrl) : [];
+      const hit = entries && entries.length ? entries[entries.length - 1] : null;
+      if (hit && hit.encodedBodySize > 0) {
+        imageSizeCache.set(src, hit.encodedBodySize);
+        return hit.encodedBodySize;
+      }
+      const headRes = await fetch(src, { method: 'HEAD', credentials: 'same-origin' });
+      const cl = Number(headRes.headers.get('content-length'));
+      if (headRes.ok && Number.isFinite(cl) && cl > 0) {
+        imageSizeCache.set(src, cl);
+        return cl;
+      }
+      const getRes = await fetch(src, { credentials: 'same-origin' });
+      if (getRes.ok) {
+        const cl2 = Number(getRes.headers.get('content-length'));
+        if (Number.isFinite(cl2) && cl2 > 0) {
+          imageSizeCache.set(src, cl2);
+          return cl2;
+        }
+        const blob = await getRes.blob();
+        if (blob && blob.size > 0) {
+          imageSizeCache.set(src, blob.size);
+          return blob.size;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+  let ownerSizeReqSeq = 0;
+  async function refreshOwnerImageSizes(car) {
+    const seq = ++ownerSizeReqSeq;
+    const badge = document.getElementById('ownerPhotoSizeBadge');
+    const totalEl = document.getElementById('ownerGallerySizeTotal');
+    const strip = document.getElementById('ownerGalleryStrip');
+    const gal = car.gallery && car.gallery.length ? car.gallery : [{ label: 'Cover', src: car.image }];
+    const urls = Array.from(new Set([car.image, ...gal.map((g) => g.src)].filter(Boolean)));
+
+    const applyCoverBadge = (bytes) => {
+      if (!badge) return;
+      if (!bytes) { badge.classList.add('hidden'); return; }
+      const h = getSizeHealth(bytes);
+      badge.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${h.badgeCls}`;
+      badge.textContent = `${formatFileSize(bytes)} · ${h.label}`;
+      badge.title = bytes > 600 * 1024 ? 'Heavy image — may slow mobile loading. Use Optimize Photos in Admin Panel.' : 'Image file size';
+    };
+
+    if (imageSizeCache.has(car.image)) applyCoverBadge(imageSizeCache.get(car.image));
+    else if (badge) {
+      badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]';
+      badge.textContent = 'Checking…';
+    }
+
+    const sizes = await Promise.all(urls.map((u) => getImageByteSize(u).then((b) => [u, b])));
+    if (seq !== ownerSizeReqSeq || state.activeEditId !== car.id) return;
+    const sizeMap = new Map(sizes);
+    applyCoverBadge(sizeMap.get(car.image));
+
+    let totalBytes = 0;
+    let heavyCount = 0;
+    const seenGal = new Set();
+    gal.forEach((g) => {
+      const b = sizeMap.get(g.src);
+      if (b && !seenGal.has(g.src)) {
+        seenGal.add(g.src);
+        totalBytes += b;
+        if (b > 600 * 1024) heavyCount++;
+      }
+    });
+    if (strip) {
+      strip.querySelectorAll('[data-gal-size-idx]').forEach((tag) => {
+        const g = gal[Number(tag.dataset.galSizeIdx)];
+        const b = g ? sizeMap.get(g.src) : null;
+        if (!b) return;
+        const h = getSizeHealth(b);
+        tag.textContent = formatFileSize(b, true);
+        tag.className = `absolute bottom-1 left-1 px-1 py-0.5 rounded bg-black/80 text-[9px] font-mono font-bold leading-none pointer-events-none ${h.textCls}`;
+      });
+    }
+    if (totalEl) {
+      if (totalBytes > 0) {
+        totalEl.textContent = `· ${formatFileSize(totalBytes)} total${heavyCount ? ` (${heavyCount} heavy)` : ''}`;
+        totalEl.className = `text-[10px] font-mono font-semibold truncate ${heavyCount ? 'text-rose-400' : 'text-[var(--text-secondary)]'}`;
+      } else {
+        totalEl.textContent = '';
+      }
+    }
+  }
   function syncOwnerPreview(car) {
     const img = document.getElementById('ownerPreviewImg');
     img.src = car.image; img.style.objectPosition = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`; img.style.transform = `scale(${(car.zoom ?? 100) / 100})`;
@@ -1250,7 +1366,8 @@
     });
     const strip = document.getElementById('ownerGalleryStrip');
     const gal = car.gallery && car.gallery.length ? car.gallery : [{ label: 'Cover', src: car.image }];
-    strip.innerHTML = gal.map((g, idx) => `<div class="relative shrink-0"><img src="${g.src}" alt="${esc(g.label)}" data-set-cover-idx="${idx}" class="w-16 h-11 rounded-lg object-cover cursor-pointer border-2 ${g.src === car.image ? 'border-[var(--accent)]' : 'border-transparent'}" />${gal.length > 1 ? `<button type="button" data-del-gal-idx="${idx}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">×</button>` : ''}</div>`).join('');
+    strip.innerHTML = gal.map((g, idx) => `<div class="relative shrink-0"><img src="${g.src}" alt="${esc(g.label)}" data-set-cover-idx="${idx}" class="w-16 h-11 rounded-lg object-cover cursor-pointer border-2 ${g.src === car.image ? 'border-[var(--accent)]' : 'border-transparent'}" /><span data-gal-size-idx="${idx}" class="hidden"></span>${gal.length > 1 ? `<button type="button" data-del-gal-idx="${idx}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">×</button>` : ''}</div>`).join('');
+    refreshOwnerImageSizes(car);
   }
   function commitEdit() {
     const car = state.vehicles.find((v) => v.id === state.activeEditId); if (!car) return;
