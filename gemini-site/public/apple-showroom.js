@@ -688,7 +688,7 @@
             <div class="flex items-center gap-1.5">
               <button type="button" data-owner-edit="${esc(car.id)}" class="tap-target px-3.5 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold flex items-center gap-1.5"><i data-lucide="sliders" class="w-3.5 h-3.5"></i><span>${t('adjust')}</span></button>
               <button type="button" data-owner-cycle="${esc(car.id)}" class="tap-target px-3 rounded-xl bg-[var(--bg-subtle)] text-xs font-semibold">Status ↻</button>
-              <button type="button" data-owner-pin="${esc(car.id)}" class="tap-target px-2.5 rounded-xl bg-[var(--bg-subtle)]" title="Pin Hero"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-owner-pin="${esc(car.id)}" class="tap-target w-11 h-11 rounded-xl bg-[var(--bg-subtle)] inline-flex items-center justify-center" title="Pin Hero"><i data-lucide="sparkles" class="w-4 h-4"></i></button>
             </div>
             <div class="flex items-center gap-1">
               <button type="button" data-owner-move="${esc(car.id)}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} class="w-9 h-9 rounded-lg bg-[var(--bg-subtle)] flex items-center justify-center disabled:opacity-30" aria-label="Up"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
@@ -732,6 +732,8 @@
 
   function renderDeliveries() {
     const list = getDeliveries();
+    const vCnt = document.getElementById('handoversVerifiedCount');
+    if (vCnt) vCnt.textContent = `${list.length} Verified`;
     document.getElementById('deliveryRail').innerHTML = list.map((d, i) => `
       <button type="button" data-lightbox-idx="${i}" class="handover-acc-item ${i === 0 ? 'is-expanded' : ''} text-left">
         <img src="${d.img}" alt="${esc(d.title)}" loading="lazy" decoding="async" />
@@ -1240,6 +1242,7 @@
     markModalOpened();
     scheduleIcons();
   }
+  const FAST_IMAGE_BYTES = 250 * 1024;
   const imageSizeCache = new Map();
   function formatFileSize(bytes, compact = false) {
     if (!Number.isFinite(bytes) || bytes <= 0) return '';
@@ -1351,6 +1354,22 @@
       } else {
         totalEl.textContent = '';
       }
+    }
+    const optBtn = document.getElementById('ownerOptimizeCarBtn');
+    const optLbl = document.getElementById('ownerOptimizeCarLabel');
+    if (optBtn) {
+      const seenOpt = new Set();
+      let nonFastCount = 0;
+      const checkOpt = (u, isDoc) => {
+        if (!u || isDoc || seenOpt.has(u) || !u.includes('/assets/uploads/')) return;
+        seenOpt.add(u);
+        const b = sizeMap.get(u);
+        if (b && b > FAST_IMAGE_BYTES) nonFastCount++;
+      };
+      checkOpt(car.image, false);
+      gal.forEach((g) => checkOpt(g.src, g.cat === 'Docs' || g.isDoc));
+      optBtn.classList.toggle('hidden', nonFastCount === 0);
+      if (optLbl && !optBtn.disabled) optLbl.textContent = nonFastCount > 0 ? `Optimize (${nonFastCount})` : 'Optimize';
     }
   }
   function syncOwnerPreview(car) {
@@ -1562,7 +1581,20 @@
 
   document.getElementById('bentoBudgetSlider').addEventListener('input', updateBudgetBento);
   document.getElementById('bentoFilterJumpBtn').addEventListener('click', () => { state.maxBudgetFilter = Number(document.getElementById('bentoBudgetSlider').value) || 4500; state.category = 'All'; renderCategories(); renderGrid(); document.getElementById('showroom').scrollIntoView({ behavior: 'smooth' }); });
-  document.getElementById('deliveryRail').addEventListener('click', (e) => {
+  let handoverHoverTimer = null;
+  const deliveryRailEl = document.getElementById('deliveryRail');
+  deliveryRailEl.addEventListener('pointerover', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    const item = e.target.closest('.handover-acc-item');
+    if (!item || item.classList.contains('is-expanded')) return;
+    clearTimeout(handoverHoverTimer);
+    handoverHoverTimer = setTimeout(() => {
+      deliveryRailEl.querySelectorAll('.handover-acc-item.is-expanded').forEach((n) => n.classList.remove('is-expanded'));
+      item.classList.add('is-expanded');
+    }, 110);
+  });
+  deliveryRailEl.addEventListener('pointerleave', () => { clearTimeout(handoverHoverTimer); });
+  deliveryRailEl.addEventListener('click', (e) => {
     const b = e.target.closest('[data-lightbox-idx]'); if (!b) return;
     const d = getDeliveries()[Number(b.dataset.lightboxIdx)];
     if (!d) return;
@@ -1708,13 +1740,20 @@
         const resp = await fetch(oldUrl, { credentials: 'same-origin' });
         if (!resp.ok) continue;
         const origBlob = await resp.blob();
-        if (origBlob.size <= 350 * 1024) continue;
-        const small = await compressImageForUpload(origBlob, 1600, 0.85);
-        if (!small || small.size >= origBlob.size * 0.85) continue;
+        if (origBlob.size <= FAST_IMAGE_BYTES) {
+          imageSizeCache.set(oldUrl, origBlob.size);
+          continue;
+        }
+        const small = await compressImageForUpload(origBlob, 1600, 0.82);
+        if (!small || small.size >= origBlob.size * 0.88) {
+          imageSizeCache.set(oldUrl, origBlob.size);
+          continue;
+        }
         const upRes = await fetch('/api/owner/media', { method: 'POST', headers: { 'Content-Type': small.type || 'image/jpeg' }, body: small, credentials: 'same-origin' });
         if (!upRes.ok) continue;
         const upData = await upRes.json().catch(() => ({}));
         if (upData.url) {
+          imageSizeCache.set(upData.url, small.size);
           replaced.set(oldUrl, upData.url);
           savedBytes += (origBlob.size - small.size);
         }
@@ -1846,7 +1885,83 @@
     state.editDirty = true; updateEditDirtyUI();
     syncOwnerPreview(c); showToast('Gallery ready — tap Save to publish'); e.target.value = '';
   });
-  document.getElementById('ownerGalleryStrip').addEventListener('click', (e) => {
+  const ownerGalStrip = document.getElementById('ownerGalleryStrip');
+  ownerGalStrip.addEventListener('wheel', (e) => {
+    if (ownerGalStrip.scrollWidth > ownerGalStrip.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+      e.preventDefault();
+      ownerGalStrip.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+  document.getElementById('ownerGalleryPrevBtn')?.addEventListener('click', () => {
+    ownerGalStrip.scrollBy({ left: -240, behavior: 'smooth' });
+  });
+  document.getElementById('ownerGalleryNextBtn')?.addEventListener('click', () => {
+    ownerGalStrip.scrollBy({ left: 240, behavior: 'smooth' });
+  });
+  document.getElementById('ownerOptimizeCarBtn')?.addEventListener('click', async () => {
+    if (!state.ownerAuthed) { openOwnerLogin(); return; }
+    const car = state.vehicles.find((v) => v.id === state.activeEditId);
+    if (!car) return;
+    const btn = document.getElementById('ownerOptimizeCarBtn');
+    const lbl = document.getElementById('ownerOptimizeCarLabel');
+    const urls = new Set();
+    if (car.image && car.image.includes('/assets/uploads/')) urls.add(car.image);
+    (car.gallery || []).forEach((g) => { if (g.src && g.src.includes('/assets/uploads/') && g.cat !== 'Docs' && !g.isDoc) urls.add(g.src); });
+    const list = Array.from(urls).filter((u) => {
+      const cached = imageSizeCache.get(u);
+      return !cached || cached > FAST_IMAGE_BYTES;
+    });
+    if (!list.length) { showToast('All photos on this car are already Fast (≤ 250 KB) ✓'); return; }
+    btn.disabled = true;
+    const replaced = new Map();
+    let savedBytes = 0, done = 0;
+    try {
+      for (const oldUrl of list) {
+        done++;
+        if (lbl) lbl.textContent = `${done}/${list.length}…`;
+        const resp = await fetch(oldUrl, { credentials: 'same-origin' });
+        if (!resp.ok) continue;
+        const origBlob = await resp.blob();
+        if (origBlob.size <= FAST_IMAGE_BYTES) {
+          imageSizeCache.set(oldUrl, origBlob.size);
+          continue;
+        }
+        const small = await compressImageForUpload(origBlob, 1600, 0.82);
+        if (!small || small.size >= origBlob.size * 0.88) {
+          imageSizeCache.set(oldUrl, origBlob.size);
+          continue;
+        }
+        const upRes = await fetch('/api/owner/media', { method: 'POST', headers: { 'Content-Type': small.type || 'image/jpeg' }, body: small, credentials: 'same-origin' });
+        if (!upRes.ok) continue;
+        const upData = await upRes.json().catch(() => ({}));
+        if (upData.url) {
+          imageSizeCache.set(upData.url, small.size);
+          replaced.set(oldUrl, upData.url);
+          savedBytes += (origBlob.size - small.size);
+        }
+      }
+      if (replaced.size > 0) {
+        if (replaced.has(car.image)) car.image = replaced.get(car.image);
+        (car.gallery || []).forEach((g) => { if (replaced.has(g.src)) g.src = replaced.get(g.src); });
+        preloadedImgs.clear();
+        state.editDirty = true;
+        updateEditDirtyUI();
+        syncOwnerPreview(car);
+        renderHero();
+        renderGrid();
+        showToast(`Optimized ${replaced.size} photo(s) · saved ${formatFileSize(savedBytes)} — tap Save`);
+      } else {
+        syncOwnerPreview(car);
+        showToast('Photos are already as fast as possible ✓');
+      }
+    } catch (err) {
+      showToast('Optimization paused — please retry');
+    } finally {
+      btn.disabled = false;
+      refreshOwnerImageSizes(car);
+    }
+  });
+  ownerGalStrip.addEventListener('click', (e) => {
     const c = state.vehicles.find((v) => v.id === state.activeEditId); if (!c || !Array.isArray(c.gallery)) return;
     const del = e.target.closest('[data-del-gal-idx]'); if (del && c.gallery.length > 1) { const rm = c.gallery.splice(Number(del.dataset.delGalIdx), 1)[0]; if (rm && rm.src === c.image) c.image = c.gallery[0].src; state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); renderHero(); renderGrid(); return; }
     const cov = e.target.closest('[data-set-cover-idx]'); if (cov) { const g = c.gallery[Number(cov.dataset.setCoverIdx)]; if (g) { c.image = g.src; state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); renderHero(); renderGrid(); showToast('Cover updated'); } }
@@ -1903,8 +2018,7 @@
     const spot = document.getElementById('spotlight'); let pRaf = false;
     window.addEventListener('pointermove', (e) => { if (pRaf) return; pRaf = true; requestAnimationFrame(() => { spot.style.setProperty('--mx', e.clientX + 'px'); spot.style.setProperty('--my', e.clientY + 'px'); spot.classList.add('active'); pRaf = false; }); }, { passive: true });
     document.querySelectorAll('.bento-tile:not(.no-tilt):not(#location)').forEach((tile) => {
-      tile.addEventListener('mousemove', (e) => { const r = tile.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; tile.style.setProperty('--tx', x + 'px'); tile.style.setProperty('--ty', y + 'px'); tile.style.transform = `perspective(900px) rotateX(${((y / r.height) - 0.5) * -3}deg) rotateY(${((x / r.width) - 0.5) * 3}deg)`; });
-      tile.addEventListener('mouseleave', () => { tile.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)'; });
+      tile.addEventListener('mousemove', (e) => { const r = tile.getBoundingClientRect(); tile.style.setProperty('--tx', (e.clientX - r.left) + 'px'); tile.style.setProperty('--ty', (e.clientY - r.top) + 'px'); }, { passive: true });
     });
   }
 
