@@ -61,7 +61,6 @@ body {
   transition: opacity 0.38s var(--apple-ease), background-color 0.42s var(--apple-ease), color 0.36s var(--apple-ease);
 }
 html.app-booting body { opacity: 0; }
-#showroom, #bento { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 footer { content-visibility: auto; contain-intrinsic-size: auto 120px; }
 
 #scrollProgress {
@@ -125,7 +124,7 @@ html:not(.dark) .bento-tile {
 .showroom-card:hover .hover-reveal, .showroom-card:focus-within .hover-reveal { opacity: 1; transform: translate3d(0, 0, 0); }
 @media (hover: none) { .showroom-card .hover-reveal { opacity: 1; transform: none; } }
 
-.bento-tile { overflow: hidden; transform-style: preserve-3d; }
+.bento-tile { overflow: hidden; }
 .bento-tile::after {
   content: "";
   position: absolute;
@@ -204,18 +203,18 @@ html:not(.dark) .bento-tile {
 
 .handover-accordion { display: flex; gap: 10px; height: 205px; width: 100%; }
 .handover-acc-item {
-  position: relative; flex: 1 1 0%; min-width: 56px; border-radius: 1.15rem; overflow: hidden; cursor: pointer;
-  transition: flex-grow 0.55s var(--apple-ease), border-color 0.3s ease; border: 1px solid var(--border-subtle); background: #0a0a0d;
+  position: relative; flex: 1 1 0%; min-width: 52px; border-radius: 1.15rem; overflow: hidden; cursor: pointer;
+  transition: flex-grow 0.46s var(--apple-ease), border-color 0.28s ease; border: 1px solid var(--border-subtle); background: #0a0a0d;
 }
-.handover-acc-item.is-expanded, .handover-acc-item:hover { flex-grow: 3.2; border-color: var(--border-strong); }
-.handover-acc-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--apple-ease); }
-.handover-acc-item:hover img { transform: scale(1.04); }
+.handover-acc-item.is-expanded { flex-grow: 3.2; border-color: var(--border-strong); }
+.handover-acc-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s var(--apple-ease); }
+.handover-acc-item.is-expanded img { transform: scale(1.02); }
 .handover-acc-meta {
   position: absolute; inset: auto 0 0 0; padding: 12px;
   background: linear-gradient(to top, rgba(0,0,0,0.85), transparent);
-  opacity: 0; transform: translate3d(0, 6px, 0); transition: opacity 0.3s ease, transform 0.35s var(--apple-ease);
+  opacity: 0; transform: translate3d(0, 6px, 0); transition: opacity 0.28s ease, transform 0.32s var(--apple-ease);
 }
-.handover-acc-item.is-expanded .handover-acc-meta, .handover-acc-item:hover .handover-acc-meta { opacity: 1; transform: translate3d(0, 0, 0); }
+.handover-acc-item.is-expanded .handover-acc-meta { opacity: 1; transform: translate3d(0, 0, 0); }
 
 .status-pill-stock { background: rgba(9, 9, 12, 0.88) !important; color: #ffffff !important; border: 1px solid rgba(52, 211, 153, 0.55) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); }
 .status-pill-booked { background: rgba(9, 9, 12, 0.88) !important; color: #fde68a !important; border: 1px solid rgba(251, 191, 36, 0.55) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); }
@@ -660,3 +659,12 @@ html:not(.dark) #appleSelectMenu {
 .hero-text-shadow {
   text-shadow: 0 2px 18px rgba(5, 5, 7, 0.62), 0 1px 3px rgba(5, 5, 7, 0.5);
 }
+
+.studio-gallery-strip {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+.studio-gallery-strip::-webkit-scrollbar { height: 6px; }
+.studio-gallery-strip::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.08); border-radius: 9999px; }
+.studio-gallery-strip::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.42); border-radius: 9999px; }
+.studio-gallery-strip::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.68); }

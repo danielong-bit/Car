@@ -27,8 +27,12 @@ export class ShowroomContent{
   }
   if(path.startsWith('/assets/uploads/')){
    const key='media:'+path,meta=await this.storage.get(key);const allowed=await this.storage.get('public-media')||[];
-   if(!meta||(!request.headers.has('X-Owner-Media')&&!allowed.includes(path)))return new Response('Not found',{status:404});
-   const pieces=await Promise.all(Array.from({length:meta.chunks},(_,i)=>this.storage.get(key+':'+i)));return new Response(new Blob(pieces,{type:meta.type}),{headers:{'Content-Type':meta.type,'X-Content-Type-Options':'nosniff','Content-Disposition':'inline','Cache-Control':allowed.includes(path)?'public, max-age=300, must-revalidate':'private, no-store'}});
+   const isPublic=allowed.includes(path);
+   if(!meta||(!request.headers.has('X-Owner-Media')&&!isPublic))return new Response('Not found',{status:404});
+   const headers={'Content-Type':meta.type,'X-Content-Type-Options':'nosniff','Content-Disposition':'inline','Cache-Control':isPublic?'public, max-age=31536000, immutable':'private, no-store'};
+   if(Number.isFinite(meta.size)&&meta.size>0)headers['Content-Length']=String(meta.size);
+   if(request.method==='HEAD')return new Response(null,{status:200,headers});
+   const pieces=await Promise.all(Array.from({length:meta.chunks},(_,i)=>this.storage.get(key+':'+i)));return new Response(new Blob(pieces,{type:meta.type}),{headers});
   }
   if(path==='/api/owner/media'&&request.method==='POST'){
    const type=request.headers.get('Content-Type')?.split(';')[0],allowed=['image/jpeg','image/png','image/webp','application/pdf'];if(!allowed.includes(type))return json({error:'Upload JPG, PNG, WebP or PDF.'},400);
@@ -74,6 +78,25 @@ export class ShowroomContent{
     }
     const isRollback=path.endsWith('/rollback');
     const keptDraftDoc=isRollback&&old?.document?old.document:(body.scope?draftInput:input);
+    if(path!=='/api/owner/content'){
+     try{
+      const keep=new Set([...referencedMedia(input),...referencedMedia(published?.document),...referencedMedia(keptDraftDoc)]);
+      const entries=await store.storage.list({prefix:'media:/assets/uploads/'});
+      const cutoff=Date.now()-3600000;
+      const staleKeys=[];
+      for(const [k,meta] of entries){
+       if(k.slice(6).includes(':'))continue;
+       const assetPath=k.slice(6);
+       const created=Date.parse(meta?.createdAt||'');
+       if(!keep.has(assetPath)&&Number.isFinite(created)&&created<cutoff){
+        staleKeys.push(k);
+        for(let i=0;i<(meta?.chunks||0);i++)staleKeys.push(k+':'+i);
+        if(staleKeys.length>=256)break;
+       }
+      }
+      if(staleKeys.length)await store.storage.delete(staleKeys);
+     }catch{}
+    }
     const pendingChanges=(isRollback||body.scope)?JSON.stringify(publicContent(keptDraftDoc))!==JSON.stringify(publicContent(input)):path==='/api/owner/content';
     await store.write('draft',{...snapshot,document:keptDraftDoc,pendingChanges});return json({ok:true,revision:snapshot.revision,updatedAt:snapshot.updatedAt,pendingChanges,published:path!=='/api/owner/content'});
    });
