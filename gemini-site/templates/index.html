@@ -30,7 +30,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'system-ui', 'sans-serif'] } } } };
   </script>
-  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209k" />
+  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261209l" />
 </head>
 <body class="selection:bg-[#38bdf8]/30 selection:text-white">
   <div id="scrollProgress" aria-hidden="true"></div>
@@ -155,11 +155,11 @@
             <i data-lucide="search" class="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             <input id="searchInput" type="search" placeholder="Model, year..." class="w-full h-11 pl-10 pr-3 rounded-xl bg-[var(--bg-subtle)] border border-transparent focus:border-[var(--accent)] focus:outline-none text-sm" />
           </div>
-          <select id="statusFilter" aria-label="Status" class="h-11 px-3 rounded-xl bg-[var(--bg-subtle)] text-xs sm:text-sm font-medium focus:outline-none">
-            <option value="all">All</option><option value="In Stock">In Stock</option><option value="Booked">Booked</option><option value="Sold">Sold</option>
+          <select id="statusFilter" data-apple-select="compact" aria-label="Status" class="h-11 px-3 rounded-xl bg-[var(--bg-subtle)] text-xs sm:text-sm font-medium focus:outline-none">
+            <option value="all">All Status</option><option value="In Stock">In Stock</option><option value="Booked">Booked</option><option value="Sold">Sold</option>
           </select>
-          <select id="sortSelect" aria-label="Sort" class="h-11 px-3 rounded-xl bg-[var(--bg-subtle)] text-xs sm:text-sm font-medium focus:outline-none">
-            <option value="featured">Featured</option><option value="price-asc">RM ↑</option><option value="price-desc">RM ↓</option><option value="year-desc">Newest</option>
+          <select id="sortSelect" data-apple-select="compact" aria-label="Sort" class="h-11 px-3 rounded-xl bg-[var(--bg-subtle)] text-xs sm:text-sm font-medium focus:outline-none">
+            <option value="featured">Featured</option><option value="price-asc">Price: Low → High</option><option value="price-desc">Price: High → Low</option><option value="year-desc">Newest Year</option>
           </select>
           <button id="layoutMorphBtn" type="button" class="tap-target w-11 h-11 rounded-xl bg-[var(--bg-subtle)] flex items-center justify-center" title="Switch layout" aria-label="Switch layout"><i data-lucide="layout-list" class="w-4 h-4"></i></button>
         </div>
@@ -392,7 +392,11 @@
   <div id="ownerDrawer" class="sheet-backdrop fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex justify-end" role="dialog" aria-modal="true">
     <div class="drawer-panel w-full max-w-xl h-full bg-[var(--bg-elevated)] border-l border-[var(--border-subtle)] shadow-2xl flex flex-col">
       <div class="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0">
-        <div class="flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><h2 id="ownerDrawerTitle" class="text-base font-bold">Adjust</h2></div>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <h2 id="ownerDrawerTitle" class="text-base font-bold truncate">Adjust</h2>
+          <span id="ownerUnsavedBadge" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30">Unsaved</span>
+        </div>
         <button id="closeOwnerDrawerBtn" type="button" data-close-modal="1" class="modal-close-btn tap-target w-10 h-10 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="modal-scroll-area overflow-y-auto p-5 space-y-5 flex-1">
@@ -415,7 +419,7 @@
           <div class="flex items-center justify-between gap-2 pt-1">
             <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">Gallery Photos</span>
             <div class="flex items-center gap-2">
-              <select id="ownerUploadCat" aria-label="Photo category" class="h-7 px-2 rounded-lg bg-[var(--bg-subtle)] text-[11px] font-semibold"><option value="Exterior">Exterior</option><option value="Interior">Interior</option><option value="Engine">Engine</option><option value="Docs">Docs</option></select>
+              <select id="ownerUploadCat" data-apple-select="mini" aria-label="Photo category" class="h-7 px-2 rounded-lg bg-[var(--bg-subtle)] text-[11px] font-semibold"><option value="Exterior">Exterior</option><option value="Interior">Interior</option><option value="Engine">Engine</option><option value="Docs">Docs</option></select>
               <label class="text-[11px] font-bold text-[var(--accent)] cursor-pointer flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i><span>Add Photos</span><input id="ownerGalleryAdd" type="file" accept="image/*" multiple class="hidden" /></label>
             </div>
           </div>
@@ -429,23 +433,44 @@
         <div class="grid grid-cols-2 gap-2.5">
           <label class="studio-field"><span class="studio-label">Brand</span><input id="editBrand" type="text" placeholder="e.g. BMW" class="studio-input" /></label>
           <label class="studio-field"><span class="studio-label">Model</span><input id="editModel" type="text" placeholder="e.g. M2 Coupe" class="studio-input font-semibold" /></label>
-          <label class="studio-field"><span class="studio-label">Price (RM)</span><input id="editPrice" type="number" min="0" step="1000" placeholder="e.g. 349800" class="studio-input font-bold" /></label>
-          <label class="studio-field"><span class="studio-label">Year</span><input id="editYear" type="number" min="1990" max="2030" placeholder="e.g. 2023" class="studio-input" /></label>
+          <div class="studio-field studio-stepper-field">
+            <label for="editPrice" class="studio-label">Price (RM)</label>
+            <div class="flex items-center gap-1.5">
+              <input id="editPrice" type="number" inputmode="numeric" min="0" step="1000" placeholder="e.g. 349800" class="studio-input font-bold flex-1 min-w-0" />
+              <div class="studio-stepper" role="group" aria-label="Adjust price">
+                <button type="button" class="studio-step-btn" data-step-target="editPrice" data-step-delta="-1000" aria-label="Decrease price">−</button>
+                <button type="button" class="studio-step-btn" data-step-target="editPrice" data-step-delta="1000" aria-label="Increase price">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="studio-field studio-stepper-field">
+            <label for="editYear" class="studio-label">Year</label>
+            <div class="flex items-center gap-1.5">
+              <input id="editYear" type="number" inputmode="numeric" min="1990" max="2030" placeholder="e.g. 2024" class="studio-input flex-1 min-w-0" />
+              <div class="studio-stepper" role="group" aria-label="Adjust year">
+                <button type="button" class="studio-step-btn" data-step-target="editYear" data-step-delta="-1" aria-label="Decrease year">−</button>
+                <button type="button" class="studio-step-btn" data-step-target="editYear" data-step-delta="1" aria-label="Increase year">+</button>
+              </div>
+            </div>
+          </div>
           <label class="studio-field"><span class="studio-label">Mileage</span><input id="editMileage" type="text" placeholder="e.g. 24,000 km" class="studio-input" /></label>
           <label class="studio-field"><span class="studio-label">Color</span><input id="editColor" type="text" placeholder="e.g. Black" class="studio-input" /></label>
           <label class="studio-field"><span class="studio-label">Engine</span><input id="editEngine" type="text" placeholder="e.g. 3.0L Turbo" class="studio-input" /></label>
-          <label class="studio-field"><span class="studio-label">Category</span><select id="editCategory" class="studio-input"><option value="Performance">Performance</option><option value="Luxury MPV">Luxury MPV</option><option value="Sports">Sports</option><option value="SUV / Crossover">SUV / Crossover</option></select></label>
-          <label class="studio-field col-span-2"><span class="studio-label">Showroom</span><select id="editShowroom" class="studio-input"><option value="mai-auto">Mai Auto (Bukit Jelutong)</option><option value="zaman-motors">Zaman Motors (Glenmarie)</option><option value="v-ventures">V Ventures (Glenmarie)</option></select></label>
+          <div class="studio-field studio-select-field"><span class="studio-label">Category</span><select id="editCategory" data-apple-select="studio" class="studio-input"><option value="Performance">Performance</option><option value="Luxury MPV">Luxury MPV</option><option value="Sports">Sports</option><option value="SUV / Crossover">SUV / Crossover</option></select></div>
+          <div class="studio-field studio-select-field col-span-2"><span class="studio-label">Showroom</span><select id="editShowroom" data-apple-select="studio" class="studio-input"><option value="mai-auto">Mai Auto (Bukit Jelutong)</option><option value="zaman-motors">Zaman Motors (Glenmarie)</option><option value="v-ventures">V Ventures (Glenmarie)</option></select></div>
           <label class="studio-field col-span-2"><span class="studio-label">Trim / Subtitle</span><input id="editVariant" type="text" placeholder="e.g. Japan Spec · Carbon Roof · M Sport" class="studio-input" /></label>
           <label class="studio-field col-span-2"><span class="studio-label flex items-center justify-between"><span>Highlights</span><span class="font-normal normal-case tracking-normal opacity-75">comma-separated</span></span><input id="editHighlights" type="text" placeholder="e.g. LOW KM, Sunroof, 360 Cam" class="studio-input" /></label>
         </div>
       </div>
-      <div class="px-5 py-3.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0" style="padding-bottom: max(14px, env(safe-area-inset-bottom));">
-        <button id="deleteCarBtn" type="button" class="tap-target px-3.5 rounded-xl text-xs font-semibold text-rose-500 flex items-center gap-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i><span>Delete</span></button>
+      <div class="px-4 sm:px-5 py-3.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0" style="padding-bottom: max(14px, env(safe-area-inset-bottom));">
+        <div class="flex items-center gap-1.5">
+          <button id="deleteCarBtn" type="button" title="Delete vehicle" class="tap-target px-2.5 sm:px-3 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 flex items-center gap-1.5 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i><span class="hidden sm:inline">Delete</span></button>
+          <button id="drawerPosterBtn" type="button" title="Download 9:16 Poster" class="tap-target px-2.5 sm:px-3 rounded-xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors"><i data-lucide="smartphone" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span class="hidden sm:inline">9:16</span></button>
+          <button id="pinHeroFromDrawerBtn" type="button" title="Pin as Hero" class="tap-target px-2.5 sm:px-3 rounded-xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span class="hidden sm:inline">Hero</span></button>
+        </div>
         <div class="flex items-center gap-2">
-          <button id="drawerPosterBtn" type="button" class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] text-xs font-bold flex items-center gap-1.5"><i data-lucide="smartphone" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span class="hidden sm:inline">9:16 Poster</span></button>
-          <button id="pinHeroFromDrawerBtn" type="button" class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] text-xs font-bold flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span>Hero</span></button>
-          <button id="doneEditBtn" type="button" class="tap-target px-5 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Done</button>
+          <button id="cancelEditBtn" type="button" class="tap-target px-4 rounded-xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] active:scale-95 transition-all">Cancel</button>
+          <button id="doneEditBtn" type="button" class="tactile-btn tap-target px-5 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Save</button>
         </div>
       </div>
     </div>
@@ -585,6 +610,6 @@
     </div>
   </div>
 
-  <script defer src="/apple-showroom.js?v=apple-20261209k"></script>
+  <script defer src="/apple-showroom.js?v=apple-20261209l"></script>
 </body>
 </html>

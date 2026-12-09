@@ -362,3 +362,200 @@ html.theme-transitioning select {
   outline: none;
 }
 .studio-input::placeholder { color: var(--text-secondary); opacity: 0.55; font-weight: 400; }
+/* Hide harsh native OS number spinners globally */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Sleek Apple-style custom stepper inside Price & Year fields */
+.studio-stepper-field { cursor: default; }
+.studio-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--bg-base) 55%, transparent);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+.studio-step-btn {
+  width: 26px;
+  height: 24px;
+  border-radius: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.16s var(--apple-ease), color 0.16s var(--apple-ease), transform 0.14s var(--spring-ease);
+}
+.studio-step-btn:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.studio-step-btn:active {
+  transform: scale(0.88);
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* Custom Apple-style Select Trigger & Floating Portal Popover */
+.studio-select-field { cursor: pointer; }
+.studio-field:hover { border-color: var(--border-strong); }
+.studio-field.is-select-open {
+  border-color: var(--accent);
+  background: var(--bg-elevated);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.studio-field.is-select-open .studio-label { color: var(--accent); }
+
+.apple-select-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+.apple-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 0.2s var(--apple-ease), background-color 0.2s var(--apple-ease), box-shadow 0.2s var(--apple-ease);
+}
+.apple-select-trigger.variant-studio {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.apple-select-trigger.variant-compact {
+  height: 2.75rem;
+  padding: 0 12px;
+  border-radius: 0.75rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  min-width: 112px;
+}
+.apple-select-trigger.variant-compact:hover,
+.apple-select-trigger.variant-mini:hover {
+  border-color: var(--border-strong);
+}
+.apple-select-trigger.variant-compact.is-open,
+.apple-select-trigger.variant-mini.is-open {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.apple-select-trigger.variant-mini {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 0.6rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  font-weight: 700;
+}
+.apple-select-chev {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: transform 0.24s var(--apple-ease), color 0.2s ease;
+}
+.apple-select-trigger.is-open .apple-select-chev {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+
+#appleSelectMenu {
+  position: fixed;
+  z-index: 90;
+  min-width: 168px;
+  padding: 6px;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+  backdrop-filter: saturate(190%) blur(20px);
+  -webkit-backdrop-filter: saturate(190%) blur(20px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  opacity: 0;
+  transform: translate3d(0, -6px, 0) scale(0.96);
+  pointer-events: none;
+  transition: opacity 0.18s var(--apple-ease), transform 0.22s var(--spring-ease);
+  max-height: 260px;
+  overflow-y: auto;
+}
+html:not(.dark) #appleSelectMenu {
+  box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+#appleSelectMenu.open {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+}
+#appleSelectMenu.flip-up {
+  transform: translate3d(0, 6px, 0) scale(0.96);
+}
+#appleSelectMenu.flip-up.open {
+  transform: translate3d(0, 0, 0) scale(1);
+}
+.apple-select-opt {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 0.65rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.apple-select-opt:hover,
+.apple-select-opt:focus-visible {
+  background: var(--bg-subtle);
+  outline: none;
+}
+.apple-select-opt.is-selected {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-weight: 700;
+}
+.apple-select-check {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  opacity: 0;
+}
+.apple-select-opt.is-selected .apple-select-check { opacity: 1; }
