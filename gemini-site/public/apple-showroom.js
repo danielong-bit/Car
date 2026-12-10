@@ -528,6 +528,7 @@
   }
 
   let themeTransitionTimer = null;
+  let themeViewTransitionActive = false;
   function applyTheme(theme, animate = false) {
     const valid = ['obsidian', 'titanium', 'porcelain'].includes(theme) ? theme : 'obsidian';
     state.theme = valid;
@@ -537,12 +538,13 @@
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', valid === 'porcelain' ? '#f5f4f0' : valid === 'titanium' ? '#0b0a09' : '#050507');
     const m = document.getElementById('themeIconMoon'), sp = document.getElementById('themeIconSparkle'), su = document.getElementById('themeIconSun');
+    [m, sp, su].forEach((ic) => { if (ic) ic.classList.remove('theme-icon-pop'); });
     if (m) m.classList.toggle('hidden', valid !== 'obsidian');
     if (sp) sp.classList.toggle('hidden', valid !== 'titanium');
     if (su) su.classList.toggle('hidden', valid !== 'porcelain');
     if (animate) {
       const activeIcon = valid === 'obsidian' ? m : valid === 'titanium' ? sp : su;
-      if (activeIcon) { activeIcon.classList.remove('theme-icon-pop'); void activeIcon.offsetWidth; activeIcon.classList.add('theme-icon-pop'); }
+      if (activeIcon) activeIcon.classList.add('theme-icon-pop');
     }
     savePref(THEME_KEY, valid);
     if (state.mapStyle !== 'satellite') { state.mapStyle = valid === 'porcelain' ? 'street' : 'dark'; updateGoogleMap(false); }
@@ -552,12 +554,20 @@
     const root = document.documentElement;
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) { applyTheme(nextTheme, false); return; }
+    if (typeof document.startViewTransition === 'function' && !themeViewTransitionActive) {
+      themeViewTransitionActive = true;
+      try {
+        const vt = document.startViewTransition(() => { applyTheme(nextTheme, true); });
+        Promise.resolve(vt.finished).finally(() => { themeViewTransitionActive = false; });
+        return;
+      } catch (e) {
+        themeViewTransitionActive = false;
+      }
+    }
     clearTimeout(themeTransitionTimer);
     root.classList.add('theme-transitioning');
-    requestAnimationFrame(() => {
-      applyTheme(nextTheme, true);
-      themeTransitionTimer = setTimeout(() => { root.classList.remove('theme-transitioning'); }, 440);
-    });
+    applyTheme(nextTheme, true);
+    themeTransitionTimer = setTimeout(() => { root.classList.remove('theme-transitioning'); }, 240);
   }
 
   function applyLanguage() {
@@ -844,7 +854,7 @@
     lightboxFromDetail = false;
     document.getElementById('lightboxModal')?.classList.remove('open');
   }
-  function closeAllModals(fromPop = false) {
+  function closeAllModals(fromPop = false, keepHistory = false) {
     lightboxFromDetail = false;
     closeAppleSelectMenu();
     if (document.getElementById('ownerDrawer')?.classList.contains('open') && (state.editSnapshot || state.editIsNew)) {
@@ -855,11 +865,15 @@
     });
     document.body.style.overflow = '';
     suppressHashCheck = true;
-    try { if (location.hash.startsWith('#car/') || location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-    if (modalHistoryPushed && !fromPop) {
-      modalHistoryPushed = false;
-      try { if (history.state && history.state.drsModal) history.back(); } catch (e) {}
-    } else modalHistoryPushed = false;
+    if (!keepHistory) {
+      try { if (location.hash.startsWith('#car/') || location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      if (modalHistoryPushed && !fromPop) {
+        modalHistoryPushed = false;
+        try { if (history.state && history.state.drsModal) history.back(); } catch (e) {}
+      } else modalHistoryPushed = false;
+    } else if (location.hash.startsWith('#car/') || location.hash === '#admin') {
+      try { history.replaceState(modalHistoryPushed ? { drsModal: true } : null, '', location.pathname + location.search); } catch (e) {}
+    }
     setTimeout(() => { suppressHashCheck = false; }, 120);
   }
   document.addEventListener('click', (e) => { const btn = e.target.closest('[data-close-modal]'); if (btn) { e.preventDefault(); e.stopPropagation(); if (btn.id === 'closeLightboxBtn' && lightboxFromDetail) closeLightboxOnly(); else closeAllModals(); } }, true);
@@ -1550,13 +1564,13 @@
   function renderCmdResults(q) {
     const term = q.trim().toLowerCase();
     const items = [
-      { label: state.ownerAuthed ? 'Open Admin Panel' : 'Owner Login', meta: 'Shift+E', run: openAdminPanel },
+      { label: state.ownerAuthed ? 'Open Admin Panel' : 'Owner Login', meta: 'Shift+E', opensModal: true, run: openAdminPanel },
       { label: 'Switch Theme', meta: state.theme, run: () => { const o = ['obsidian', 'titanium', 'porcelain']; triggerThemeSwitch(o[(o.indexOf(state.theme) + 1) % 3]); } },
-      ...state.vehicles.map((v) => ({ label: `${v.brand} ${v.model} (${v.year})`, meta: `${formatRM(v.price)} · ${v.status}`, run: () => openDetailModal(v.id) })),
+      ...state.vehicles.map((v) => ({ label: `${v.brand} ${v.model} (${v.year})`, meta: `${formatRM(v.price)} · ${v.status}`, opensModal: true, run: () => openDetailModal(v.id) })),
     ].filter((i) => !term || i.label.toLowerCase().includes(term) || i.meta.toLowerCase().includes(term));
     const wrap = document.getElementById('cmdResults');
     wrap.innerHTML = items.map((it, i) => `<button type="button" data-ci="${i}" class="w-full px-3.5 py-3 rounded-xl hover:bg-[var(--bg-subtle)] flex items-center justify-between text-left"><span class="text-sm font-medium">${esc(it.label)}</span><span class="text-xs text-[var(--text-secondary)]">${esc(it.meta)}</span></button>`).join('');
-    wrap.querySelectorAll('[data-ci]').forEach((b) => b.addEventListener('click', () => { closeAllModals(); items[Number(b.dataset.ci)].run(); }));
+    wrap.querySelectorAll('[data-ci]').forEach((b) => b.addEventListener('click', () => { const it = items[Number(b.dataset.ci)]; closeAllModals(false, !!it.opensModal); it.run(); }));
   }
 
   // Event Wiring
@@ -1642,7 +1656,7 @@
       const cur = list[state.galleryIdx] || list[0];
       if (cur && !cur.isDoc) currentSrc = cur.src;
     }
-    closeAllModals();
+    closeAllModals(false, true);
     openOwnerDrawer(id, false, currentSrc);
   });
   document.getElementById('detailShareLinkBtn').addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeDetailId); if (c) copyText(`${location.origin}${location.pathname}?vehicle=${encodeURIComponent(c.id)}`, `Share link copied`); });
@@ -1860,7 +1874,7 @@
     showToast('Signed out & locked');
   });
   document.getElementById('addCarBtn').addEventListener('click', addNewCar);
-  document.getElementById('adminAddCarBtn').addEventListener('click', () => { closeAllModals(); setOwnerMode(true); addNewCar(); });
+  document.getElementById('adminAddCarBtn').addEventListener('click', () => { closeAllModals(false, true); setOwnerMode(true); addNewCar(); });
   document.getElementById('exportJsonBtn').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state.vehicles, null, 2)], { type: 'application/json' })); a.download = 'danny-recon-inventory.json'; a.click(); showToast('Exported JSON'); });
   document.getElementById('adminExportBtn').addEventListener('click', () => document.getElementById('exportJsonBtn').click());
   const importHandler = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (Array.isArray(d) && d.length) { state.vehicles = d; state.heroId = d[0].id; saveVehicles(); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); renderAdminPanel(); showToast(`Imported ${d.length}`); } } catch (err) { showToast('Invalid JSON'); } }; r.readAsText(f); e.target.value = ''; };
@@ -1940,7 +1954,7 @@
   });
 
   document.getElementById('adminInventoryList').addEventListener('click', (e) => {
-    const ed = e.target.closest('[data-admin-edit]'); if (ed) { closeAllModals(); openOwnerDrawer(ed.dataset.adminEdit); return; }
+    const ed = e.target.closest('[data-admin-edit]'); if (ed) { closeAllModals(false, true); openOwnerDrawer(ed.dataset.adminEdit); return; }
     const st = e.target.closest('[data-admin-status]'); if (st) { const c = state.vehicles.find((v) => v.id === st.dataset.adminStatus); if (c) { c.status = c.status === 'In Stock' ? 'Booked' : c.status === 'Booked' ? 'Sold' : 'In Stock'; saveVehicles(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); renderAdminPanel(); } return; }
     const ps = e.target.closest('[data-admin-poster]'); if (ps) generateStoryPoster(ps.dataset.adminPoster);
   });
