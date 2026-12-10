@@ -303,25 +303,14 @@ header.safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
   animation: imgShimmer 1.2s ease-in-out infinite;
 }
 
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.24s;
+  animation-timing-function: var(--apple-ease);
+}
 html.theme-transitioning,
-html.theme-transitioning body,
-html.theme-transitioning header,
-html.theme-transitioning nav,
-html.theme-transitioning section,
-html.theme-transitioning main,
-html.theme-transitioning footer,
-html.theme-transitioning article,
-html.theme-transitioning div,
-html.theme-transitioning button,
-html.theme-transitioning a,
-html.theme-transitioning span,
-html.theme-transitioning p,
-html.theme-transitioning h1,
-html.theme-transitioning h2,
-html.theme-transitioning h3,
-html.theme-transitioning input,
-html.theme-transitioning select {
-  transition: background-color 0.42s var(--apple-ease), color 0.36s var(--apple-ease), border-color 0.4s var(--apple-ease), box-shadow 0.42s var(--apple-ease) !important;
+html.theme-transitioning body {
+  transition: background-color 0.22s var(--apple-ease), color 0.22s var(--apple-ease);
 }
 #googleMapFrame { transition: filter 0.42s var(--apple-ease), opacity 0.35s var(--apple-ease); }
 @keyframes themeIconPop {
