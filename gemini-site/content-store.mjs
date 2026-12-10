@@ -45,11 +45,12 @@ export class ShowroomContent{
   if(path==='/api/owner/content'&&request.method==='GET'){return json({draft:await this.read('draft'),published:await this.read('published')});}
   if(['/api/owner/content','/api/owner/publish','/api/owner/rollback'].includes(path)&&request.method==='POST'){
    const cl=Number(request.headers.get('Content-Length')||0);if(cl>1600000)return json({error:'Content is too large.'},413);let body;try{const text=await request.text();if(text.length>1600000)throw Error('Content is too large.');body=JSON.parse(text);}catch{return json({error:'Invalid content request.'},400);}
-   return this.storage.transaction(async txn=>{
+   let removedMedia=[];
+   const result=await this.storage.transaction(async txn=>{
     const store=Object.create(this);store.storage=txn;
-    const old=await store.read('draft'),published=await store.read('published');
+    const old=await store.read('draft'),published=await store.read('published'),prevBefore=await store.read('previous');
     if(body.baseRevision!==(old?.revision||0))return json({error:'A newer draft exists. Reload before saving to avoid overwriting it.'},409);
-    let input=path.endsWith('/rollback')?(await store.read('previous'))?.document:body.document;
+    let input=path.endsWith('/rollback')?prevBefore?.document:body.document;
     const draftInput=input;
     if(body.scope&&path==='/api/owner/publish'){
      try{
@@ -78,28 +79,26 @@ export class ShowroomContent{
     }
     const isRollback=path.endsWith('/rollback');
     const keptDraftDoc=isRollback&&old?.document?old.document:(body.scope?draftInput:input);
-    if(path!=='/api/owner/content'){
-     try{
-      const keep=new Set([...referencedMedia(input),...referencedMedia(published?.document),...referencedMedia(keptDraftDoc)]);
-      const entries=await store.storage.list({prefix:'media:/assets/uploads/'});
-      const cutoff=Date.now()-3600000;
-      const staleKeys=[];
-      for(const [k,meta] of entries){
-       if(k.slice(6).includes(':'))continue;
-       const assetPath=k.slice(6);
-       const created=Date.parse(meta?.createdAt||'');
-       if(!keep.has(assetPath)&&Number.isFinite(created)&&created<cutoff){
-        staleKeys.push(k);
-        for(let i=0;i<(meta?.chunks||0);i++)staleKeys.push(k+':'+i);
-        if(staleKeys.length>=256)break;
-       }
-      }
-      if(staleKeys.length)await store.storage.delete(staleKeys);
-     }catch{}
+    if(path!=='/api/owner/content'&&prevBefore?.document){
+     const keep=new Set([...referencedMedia(input),...referencedMedia(published?.document),...referencedMedia(keptDraftDoc)]);
+     removedMedia=referencedMedia(prevBefore.document).filter(f=>!keep.has(f));
     }
     const pendingChanges=(isRollback||body.scope)?JSON.stringify(publicContent(keptDraftDoc))!==JSON.stringify(publicContent(input)):path==='/api/owner/content';
     await store.write('draft',{...snapshot,document:keptDraftDoc,pendingChanges});return json({ok:true,revision:snapshot.revision,updatedAt:snapshot.updatedAt,pendingChanges,published:path!=='/api/owner/content'});
    });
+   if(result.ok&&removedMedia.length){
+    try{
+     const staleKeys=[];
+     for(const assetPath of removedMedia.slice(0,25)){
+      const meta=await this.storage.get('media:'+assetPath);
+      if(!meta)continue;
+      staleKeys.push('media:'+assetPath);
+      for(let i=0;i<(meta.chunks||0);i++)staleKeys.push('media:'+assetPath+':'+i);
+     }
+     for(let i=0;i<staleKeys.length;i+=100)await this.storage.delete(staleKeys.slice(i,i+100));
+    }catch{}
+   }
+   return result;
   }
   return json({error:'Not found.'},404);
  }
