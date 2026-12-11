@@ -345,6 +345,7 @@
 
   const state = {
     vehicles: INITIAL_VEHICLES,
+    deletedVehicles: [],
     cmsDocument: BOOT_CMS_DOC,
     draftRevision: 0,
     heroId: INITIAL_VEHICLES[0]?.id || null,
@@ -410,10 +411,11 @@
         const payload = await res.json();
         const doc = payload?.draft?.document || payload?.published?.document;
         if (doc) state.cmsDocument = doc;
+        syncArchivedVehiclesFromCms(doc);
         state.draftRevision = Number(payload?.draft?.revision ?? payload?.published?.revision ?? 0);
         state.ownerAuthed = true;
         state.ownerMode = true;
-        syncAuthChrome(); renderHero(); renderGrid();
+        syncAuthChrome(); renderHero(); renderGrid(); renderAdminPanel();
       } else {
         state.ownerAuthed = false;
         state.ownerMode = false;
@@ -778,13 +780,21 @@
     document.getElementById('toastText').textContent = msg;
     state.undoStack = undoFn;
     uBtn.classList.toggle('hidden', !undoFn);
+    uBtn.disabled = false;
     el.classList.remove('opacity-0', 'translate-y-2');
     el.classList.add('opacity-100', 'translate-y-0');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.classList.add('opacity-0', 'translate-y-2'); el.classList.remove('opacity-100', 'translate-y-0'); state.undoStack = null; }, undoFn ? 5000 : 2400);
+    toastTimer = setTimeout(() => { el.classList.add('opacity-0', 'translate-y-2'); el.classList.remove('opacity-100', 'translate-y-0'); state.undoStack = null; }, undoFn ? 12000 : 2800);
   }
-  document.getElementById('toastUndoBtn').addEventListener('click', () => {
-    if (typeof state.undoStack === 'function') { state.undoStack(); state.undoStack = null; document.getElementById('toastUndoBtn').classList.add('hidden'); showToast('Restored'); }
+  document.getElementById('toastUndoBtn').addEventListener('click', async () => {
+    const fn = state.undoStack;
+    if (typeof fn !== 'function') return;
+    state.undoStack = null;
+    const uBtn = document.getElementById('toastUndoBtn');
+    if (uBtn) { uBtn.disabled = true; uBtn.classList.add('hidden'); }
+    clearTimeout(toastTimer);
+    const result = await fn();
+    if (result === undefined) showToast('Restored');
   });
 
   function copyText(text, msg) {
@@ -1589,6 +1599,23 @@
         <div class="flex items-center gap-1.5"><button type="button" data-admin-status="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${statusPillClass(car.status)}">${esc(car.status)} ↻</button><button type="button" data-admin-edit="${esc(car.id)}" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Edit</button><button type="button" data-admin-poster="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold">9:16</button><button type="button" data-admin-delete="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 text-xs font-semibold">Delete</button></div>
       </div>`;
     }).join('');
+    const delSection = document.getElementById('adminDeletedSection');
+    const delCount = document.getElementById('adminDeletedCount');
+    const delList = document.getElementById('adminDeletedList');
+    if (delSection && delList) {
+      const items = state.deletedVehicles || [];
+      delSection.classList.toggle('hidden', !items.length);
+      if (delCount) delCount.textContent = String(items.length);
+      delList.innerHTML = items.map((entry) => {
+        const car = entry.car;
+        const stockId = getVehicleStockId(car);
+        const label = formatDeleteVehicleLabel(car);
+        return `<div class="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-elevated)]">
+          <div class="flex items-center gap-3 min-w-0 opacity-75"><img src="${displayMediaSrc(car.image)}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 grayscale" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(label)}</div><div class="text-xs text-[var(--text-secondary)]">${stockId ? `Stock #${esc(stockId)} · ` : ''}${entry.localOnly ? 'Unsaved draft' : 'Archived'}</div></div></div>
+          <button type="button" data-admin-restore="${esc(entry.id)}" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 text-xs font-bold">Undo / Restore</button>
+        </div>`;
+      }).join('');
+    }
   }
   function setOwnerMode(en) {
     if (en && !state.ownerAuthed) { openOwnerLogin(); return; }
@@ -1883,7 +1910,7 @@
     syncOwnerPreview(car); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations();
   }
   function addNewCar() {
-    const u = { id: 'drs-' + Date.now(), showroomId: state.activeLocId || 'mai-auto', brand: '', model: '', variant: 'Japan Spec', category: 'Sports', year: new Date().getFullYear(), price: 0, status: 'In Stock', origin: 'Japan Spec', mileage: '', engine: '', color: '', image: '', coverPhotoId: '', gallery: [], focalX: 50, focalY: 54, zoom: 100, highlights: [] };
+    const u = { id: 'drs-' + Date.now(), _localUnsaved: true, showroomId: state.activeLocId || 'mai-auto', brand: '', model: '', variant: 'Japan Spec', category: 'Sports', year: new Date().getFullYear(), price: 0, status: 'In Stock', origin: 'Japan Spec', mileage: '', engine: '', color: '', image: '', coverPhotoId: '', gallery: [], focalX: 50, focalY: 54, zoom: 100, highlights: [] };
     state.vehicles.unshift(u); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); openOwnerDrawer(u.id, true);
   }
 
@@ -2414,6 +2441,7 @@
       if (doneBtn) doneBtn.disabled = false;
     }
     if (!ok) return;
+    if (car && car._localUnsaved) delete car._localUnsaved;
     state.editSnapshot = null;
     state.editIsNew = false;
     state.editDirty = false;
@@ -2618,6 +2646,35 @@
   document.getElementById('pinHeroFromDrawerBtn').addEventListener('click', () => { if (state.activeEditId) { state.heroId = state.activeEditId; state.editDirty = true; updateEditDirtyUI(); renderHero(); renderGrid(); showToast('Hero pinned'); } });
   let pendingDeleteId = null;
   let deletingListing = false;
+  let restoringListingId = null;
+
+  function uiStatusToCmsStatus(status) {
+    if (status === 'Booked') return 'reserved';
+    if (status === 'Sold') return 'sold';
+    return 'available';
+  }
+
+  function syncArchivedVehiclesFromCms(doc) {
+    if (!doc || !Array.isArray(doc.vehicles)) return;
+    const existingById = new Map((state.deletedVehicles || []).map((e) => [e.id, e]));
+    const activeIds = new Set(state.vehicles.map((v) => v.id));
+    doc.vehicles.forEach((raw) => {
+      if (!raw || raw.status !== 'archived' || activeIds.has(raw.id)) return;
+      if (!existingById.has(raw.id)) {
+        const mapped = mapCmsVehicle(raw);
+        mapped.status = 'In Stock';
+        existingById.set(raw.id, {
+          id: raw.id,
+          car: mapped,
+          index: 0,
+          prevCmsStatus: 'available',
+          localOnly: false,
+          deletedAt: Date.now(),
+        });
+      }
+    });
+    state.deletedVehicles = Array.from(existingById.values());
+  }
 
   function formatDeleteVehicleLabel(car) {
     return [car?.year, car?.brand, car?.model].filter(Boolean).join(' ').trim() || 'Untitled listing';
@@ -2641,7 +2698,7 @@
     const infoEl = document.getElementById('deleteConfirmCarInfo');
     if (infoEl) infoEl.textContent = `${carName} · Stock #${stockId}`;
     const bodyEl = document.getElementById('deleteConfirmBody');
-    if (bodyEl) bodyEl.textContent = `Only this listing (${carName}, Stock #${stockId}) will be removed from the public website (homepage, search, comparison, and direct listing page). Unrelated drafts and photos stay untouched, and you can restore it later in Owner Studio.`;
+    if (bodyEl) bodyEl.textContent = `Only this listing (${carName}, Stock #${stockId}) will be removed from the public website (homepage, search, comparison, and direct listing page). Unrelated drafts and photos stay untouched, and you can Undo right away or restore it anytime here in Admin or Owner Studio.`;
     const errBox = document.getElementById('deleteConfirmError');
     if (errBox) { errBox.textContent = ''; errBox.classList.add('hidden'); }
     const confirmBtn = document.getElementById('confirmDeleteCarBtn');
@@ -2692,21 +2749,103 @@
     }
   }
 
+  function recordDeletedVehicle(car, origIdx, localOnly) {
+    const entry = {
+      id: car.id,
+      car: structuredClone(car),
+      index: origIdx >= 0 ? origIdx : 0,
+      prevCmsStatus: uiStatusToCmsStatus(car.status),
+      localOnly: Boolean(localOnly),
+      deletedAt: Date.now(),
+    };
+    state.deletedVehicles = [entry, ...(state.deletedVehicles || []).filter((e) => e.id !== car.id)];
+    return entry;
+  }
+
+  async function undoDeleteListing(carId) {
+    if (restoringListingId) return false;
+    const entry = (state.deletedVehicles || []).find((e) => e.id === carId);
+    if (!entry) return false;
+    const carName = formatDeleteVehicleLabel(entry.car);
+    const stockId = getVehicleStockId(entry.car) || '—';
+    const reinsertClientCar = () => {
+      if (!state.vehicles.some((v) => v.id === entry.id)) {
+        const idx = Math.max(0, Math.min(entry.index ?? 0, state.vehicles.length));
+        state.vehicles.splice(idx, 0, structuredClone(entry.car));
+      }
+      state.deletedVehicles = (state.deletedVehicles || []).filter((e) => e.id !== entry.id);
+      if (!state.heroId) state.heroId = entry.id;
+      if (state.cmsDocument && Array.isArray(state.cmsDocument.vehicles)) {
+        const cmsIdx = state.cmsDocument.vehicles.findIndex((x) => x && x.id === entry.id);
+        if (cmsIdx >= 0) state.cmsDocument.vehicles[cmsIdx] = { ...state.cmsDocument.vehicles[cmsIdx], status: entry.prevCmsStatus || 'available' };
+      }
+      renderCategories();
+      renderHero();
+      renderGrid();
+      renderCompareDock();
+      updateBudgetBento();
+      renderLocations();
+      renderAdminPanel();
+      if (document.getElementById('cmdPalette')?.classList.contains('open')) {
+        renderCmdResults(document.getElementById('cmdInput')?.value || '');
+      }
+    };
+    if (entry.localOnly) {
+      reinsertClientCar();
+      showToast(`Restored unsaved draft (${carName})`);
+      return true;
+    }
+    restoringListingId = carId;
+    try {
+      const res = await fetch('/api/owner/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          baseRevision: state.draftRevision,
+          scope: { collection: 'vehicles', id: entry.id, fields: ['status'] },
+          patch: { status: entry.prevCmsStatus || 'available' },
+        }),
+      });
+      if (res.status === 401) {
+        state.ownerAuthed = false; state.ownerMode = false; syncAuthChrome();
+        showToast('Session expired — please sign in again.');
+        return false;
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.error || 'Could not restore listing. Please try again.');
+        return false;
+      }
+      const okData = await res.json().catch(() => ({}));
+      if (okData.revision != null) state.draftRevision = Number(okData.revision);
+      reinsertClientCar();
+      showToast(`Restored ${carName} (Stock #${stockId}) to public website ✓`);
+      return true;
+    } catch (e) {
+      showToast('Network error — could not restore listing. Please try again.');
+      return false;
+    } finally {
+      restoringListingId = null;
+    }
+  }
+
   async function confirmDeleteListing() {
     if (deletingListing || !pendingDeleteId) return;
-    const car = state.vehicles.find((v) => v.id === pendingDeleteId);
+    const origIdx = state.vehicles.findIndex((v) => v.id === pendingDeleteId);
+    const car = origIdx >= 0 ? state.vehicles[origIdx] : null;
     if (!car) { closeDeleteConfirm(); return; }
     const carName = formatDeleteVehicleLabel(car);
     const stockId = getVehicleStockId(car) || '—';
     const isUnsavedLocalNew = Boolean(
-      state.editIsNew
-      && state.activeEditId === car.id
-      && !(state.cmsDocument?.vehicles || []).some((x) => x && x.id === car.id)
+      car._localUnsaved
+      || (state.editIsNew && state.activeEditId === car.id && !(state.cmsDocument?.vehicles || []).some((x) => x && x.id === car.id))
     );
     if (isUnsavedLocalNew) {
+      recordDeletedVehicle(car, origIdx, true);
       removeDeletedVehicleFromClientState(car.id);
       closeDeleteConfirm();
-      showToast(`Removed unsaved draft (${carName})`);
+      showToast(`Removed unsaved draft (${carName})`, () => undoDeleteListing(car.id));
       return;
     }
     const confirmBtn = document.getElementById('confirmDeleteCarBtn');
@@ -2750,9 +2889,10 @@
       const okData = await res.json().catch(() => ({}));
       if (okData.revision != null) state.draftRevision = Number(okData.revision);
       deletingListing = false;
+      recordDeletedVehicle(car, origIdx, false);
       closeDeleteConfirm();
       removeDeletedVehicleFromClientState(car.id);
-      showToast(`Deleted ${carName} (Stock #${stockId}) from public website`);
+      showToast(`Deleted ${carName} (Stock #${stockId}) from public website`, () => undoDeleteListing(car.id));
     } finally {
       deletingListing = false;
       if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Delete listing'; }
@@ -2764,6 +2904,7 @@
   document.getElementById('cancelDeleteConfirmBtn')?.addEventListener('click', closeDeleteConfirm);
   document.getElementById('closeDeleteConfirmBtn')?.addEventListener('click', closeDeleteConfirm);
   document.getElementById('deleteConfirmModal')?.addEventListener('click', (e) => { if (e.target.id === 'deleteConfirmModal') closeDeleteConfirm(); });
+  document.getElementById('adminDeletedList')?.addEventListener('click', async (e) => { const btn = e.target.closest('[data-admin-restore]'); if (btn) await undoDeleteListing(btn.dataset.adminRestore); });
 
   document.getElementById('openCompareModalBtn').addEventListener('click', openCompareModal);
   document.getElementById('compareModal').addEventListener('click', (e) => { if (e.target.id === 'compareModal') closeAllModals(); });
