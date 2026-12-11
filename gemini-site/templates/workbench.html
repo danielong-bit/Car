@@ -3,70 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0a0d12">
-  <title>Inventory workbench · Danny Recond Select</title>
+  <meta name="theme-color" content="#f5f5f7">
+  <title>Facebook Studio · Danny Recon Select</title>
   <meta name="robots" content="noindex,nofollow">
-  <link rel="stylesheet" href="/exhibition.css?v=owner-20261022c">
-  <link rel="stylesheet" href="/layout-refinements.css?v=showroom-restore-1">
-  <link rel="stylesheet" href="/workbench-theme.css?v=owner-20261022c">
-  <link rel="stylesheet" href="/workbench.css?v=owner-ads-20261119">
-  <link rel="stylesheet" href="/product-system.css?v=bloom-theme-20261024a">
-  <script src="/site-theme-init.js?v=owner-20261022c"></script>
-  <link rel="stylesheet" href="/brand-system.css?v=brand-compact-20261026a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('drs_theme_v1');
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/studio-facebook.css?v=fb-studio-20261211a">
 </head>
-<body class="workbench">
-  <aside class="wb-sidebar"></aside>
-  <main class="wb-main">
-    <header class="wb-topbar">
-      <div>
-        <p class="eyebrow brand-eyebrow"><span class="brand-logo" aria-hidden="true"><img class="brand-logo-img logo-dark" src="/assets/logo-danny-dark.png" alt="" width="20" height="14" decoding="async"><img class="brand-logo-img logo-light" src="/assets/logo-danny-light.png" alt="" width="20" height="14" decoding="async"></span><span>DANNY RECON SELECT</span></p>
-        <h1 id="pageHeading">Overview</h1>
+<body>
+  <div class="fb-app">
+    <header class="fb-topbar">
+      <div class="fb-brand">
+        <img class="fb-brand-logo fb-logo-light" src="/assets/brand-symbol-black.png" alt="Danny Recon Select" width="24" height="17">
+        <img class="fb-brand-logo fb-logo-dark" src="/assets/brand-symbol-white.png" alt="Danny Recon Select" width="24" height="17">
+        <span class="fb-brand-name">Danny Recon Select</span>
+        <span class="fb-brand-pill">Facebook Studio</span>
       </div>
-      <div class="wb-top-actions">
-        <span id="saveState">Loading…</span>
-        <button type="button" class="button" id="openPreview">Preview showroom</button>
-        <button type="button" class="button primary" id="exportUpdate">Export site update</button>
+
+      <nav class="fb-nav-tabs" role="tablist" aria-label="Studio views">
+        <button type="button" class="fb-tab-btn is-active" role="tab" aria-selected="true" data-studio-tab="ads">Facebook Ads</button>
+        <button type="button" class="fb-tab-btn" role="tab" aria-selected="false" data-studio-tab="settings">Settings</button>
+      </nav>
+
+      <div class="fb-top-actions">
+        <a class="fb-btn" href="/#admin">Website Admin</a>
+        <button type="button" class="fb-btn fb-btn-icon" id="studioThemeBtn" aria-label="Toggle theme" title="Toggle theme">☾</button>
+        <form method="post" action="/api/owner/logout" style="margin:0;">
+          <button type="submit" class="fb-btn">Log out</button>
+        </form>
       </div>
     </header>
-    <div id="wbLocalBanner" class="wb-local-note" data-state="clean" style="display:none!important">
-      <span class="status-dot" aria-hidden="true"></span>
-      <span id="wbLocalStatusText">Interactive Workbench Ready</span>
-      <button type="button" class="text-button" id="exportHelp">Publishing help</button>
-    </div>
-    <div id="workspaceContent">
-      <div class="wb-skeleton-shell" role="status" aria-label="Loading showroom workbench">
-        <div class="wb-skeleton-kpis">
-          <div class="wb-skeleton-card"><span class="wb-skel-line is-sm"></span><span class="wb-skel-line is-lg"></span></div>
-          <div class="wb-skeleton-card"><span class="wb-skel-line is-sm"></span><span class="wb-skel-line is-lg"></span></div>
-          <div class="wb-skeleton-card"><span class="wb-skel-line is-sm"></span><span class="wb-skel-line is-lg"></span></div>
-          <div class="wb-skeleton-card"><span class="wb-skel-line is-sm"></span><span class="wb-skel-line is-lg"></span></div>
-        </div>
-        <div class="wb-skeleton-panel">
-          <span class="wb-skel-line is-md"></span>
-          <span class="wb-skel-block"></span>
-        </div>
-        <div class="wb-skeleton-panel">
-          <span class="wb-skel-line is-sm"></span>
-          <span class="wb-skel-row"></span>
-          <span class="wb-skel-row"></span>
-          <span class="wb-skel-row"></span>
-        </div>
-      </div>
-    </div>
-  </main>
-  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
-    <div class="dialog-head">
-      <h3 id="confirmTitle">Confirm Action</h3>
-      <button type="button" data-close aria-label="Close dialog">×</button>
-    </div>
-    <p id="confirmCopy"></p>
-    <div class="actions">
-      <button type="button" class="button quiet" id="confirmCancel">Cancel</button>
-      <button type="button" class="button" id="confirmYes">Confirm</button>
-    </div>
-  </dialog>
-  <dialog id="cardPreview" aria-label="Card preview"></dialog>
-  <div class="toast" id="workbenchToast" role="status" hidden></div>
-  <script type="module" src="/workbench.mjs?v=owner-ads-20261211c"></script>
+
+    <main id="studioMain" aria-live="polite"></main>
+  </div>
+
+  <div id="studioToast" class="fb-toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/studio-facebook.mjs?v=fb-studio-20261211a"></script>
 </body>
 </html>
