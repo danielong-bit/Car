@@ -379,7 +379,7 @@
           <div id="detailSpecsGrid" class="grid grid-cols-2 gap-2 text-xs"></div>
           <div id="detailLoanCalcBox" class="rounded-2xl p-4 bg-[var(--bg-subtle)] space-y-3.5">
             <div class="flex items-end justify-between border-b border-[var(--border-subtle)] pb-2.5 gap-3">
-              <div><span class="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">Est. Monthly</span><span id="calcMonthlyOut" class="text-2xl font-bold"></span></div>
+              <div><span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]"><span>Est. Monthly</span><span class="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[9px] font-semibold">Estimate</span></span><span id="calcMonthlyOut" class="block text-2xl font-bold"></span></div>
               <div class="text-right"><span class="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">Road Tax / yr</span><span id="calcRoadTaxOut" class="text-sm font-bold text-[var(--text-primary)]"></span></div>
             </div>
             <div><div class="flex justify-between text-xs mb-1"><span class="text-[var(--text-secondary)]">Downpayment</span><span id="calcDownLabel" class="font-semibold"></span></div><input id="calcDownSlider" type="range" min="10" max="50" step="5" value="10" class="w-full" /></div>
@@ -388,11 +388,29 @@
               <div><div class="flex justify-between text-xs mb-1"><span class="text-[var(--text-secondary)]">Rate</span><span id="calcRateLabel" class="font-semibold">2.5%</span></div><input id="calcRateSlider" type="range" min="2.0" max="4.5" step="0.1" value="2.5" class="w-full" /></div>
             </div>
           </div>
+          <div id="detailViewingWrap" class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] overflow-hidden">
+            <button id="detailPlanViewingBtn" type="button" aria-expanded="false" class="w-full tap-target px-4 py-3 flex items-center justify-between gap-2 text-xs font-bold text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+              <span class="inline-flex items-center gap-2"><i data-lucide="calendar-check" class="w-4 h-4 text-[var(--accent)]"></i><span>Plan my viewing</span></span>
+              <span id="detailViewingToggleHint" class="text-[11px] font-semibold text-[var(--text-secondary)]">Showroom &amp; map ▾</span>
+            </button>
+            <div id="detailViewingPanel" class="hidden px-4 pb-4 pt-1 border-t border-[var(--border-subtle)] space-y-2.5 text-xs">
+              <div id="detailViewingStock" class="font-mono text-[11px] font-semibold text-[var(--accent)]"></div>
+              <div>
+                <div id="detailViewingShowroom" class="font-bold text-[var(--text-primary)]"></div>
+                <p id="detailViewingAddress" class="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-relaxed"></p>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <a id="detailViewingMapsLink" href="#" target="_blank" rel="noopener" class="tap-target px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-bold inline-flex items-center gap-1.5"><span>Google Maps</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
+                <a id="detailViewingWazeLink" href="#" target="_blank" rel="noopener" class="tap-target px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-bold inline-flex items-center gap-1.5"><span>Waze</span><i data-lucide="navigation" class="w-3.5 h-3.5"></i></a>
+                <a id="detailViewingWaLink" href="#" target="_blank" rel="noopener" class="tap-target px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i><span>Book viewing</span></a>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div id="detailMoreWrap" class="hidden order-3 lg:col-span-12 pt-5 mt-1 border-t border-[var(--border-subtle)]">
           <div class="flex items-center justify-between gap-2 mb-3">
-            <span class="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">More in Showroom</span>
+            <span id="detailMoreHeading" class="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">Same budget, different car</span>
             <span id="detailMoreCount" class="text-[11px] font-medium text-[var(--text-secondary)]"></span>
           </div>
           <div id="detailMoreRail" class="flex items-stretch gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"></div>
@@ -730,5 +748,6 @@
   </div>
 
   <script defer src="/apple-showroom.js?v=apple-20261211m"></script>
+  <script defer src="/warp-speed-enhancements.js?v=ws-20261211a"></script>
 </body>
 </html>
