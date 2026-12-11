@@ -1558,3 +1558,236 @@ test('Homepage editor removes fake local Delete (routes to Studio) and WhatsApp 
   assert.ok(!/deleted/i.test(getEl('toastText').textContent), `Toast must not falsely claim car was Deleted, got: ${getEl('toastText').textContent}`);
   assert.equal(getEl('heroCounter').textContent, '01 / 02', 'Vehicle must not be removed locally from homepage inventory');
 });
+
+function createShowroomDomSandbox(doc, search = '') {
+  const elements = new Map();
+  const makeEl = (id = '') => {
+    const listeners = {};
+    const classes = new Set();
+    const el = {
+      id,
+      tagName: id === 'manageInStudioBtn' ? 'A' : 'BUTTON',
+      value: id === 'calcDownSlider' ? '10' : id === 'calcTenureSlider' ? '9' : id === 'calcRateSlider' ? '2.5' : '',
+      textContent: '',
+      innerHTML: '',
+      href: '',
+      src: '',
+      style: {},
+      dataset: {},
+      classList: {
+        add: (...c) => c.forEach((x) => classes.add(x)),
+        remove: (...c) => c.forEach((x) => classes.delete(x)),
+        toggle: (c, f) => (f === undefined ? (classes.has(c) ? classes.delete(c) : classes.add(c)) : (f ? classes.add(c) : classes.delete(c))),
+        contains: (c) => classes.has(c),
+      },
+      addEventListener: (ev, fn) => { (listeners[ev] ||= []).push(fn); },
+      dispatchEvent: (e) => { (listeners[e.type] || []).forEach((fn) => fn(e)); },
+      click: (extra = {}) => {
+        const evt = { type: 'click', currentTarget: el, target: el, preventDefault() {}, ...extra };
+        (listeners.click || []).forEach((fn) => fn(evt));
+      },
+      querySelector: () => makeEl(),
+      querySelectorAll: () => [],
+      closest: () => null,
+      getBoundingClientRect: () => ({ width: 320, height: 240, left: 0, top: 0 }),
+      getAttribute(k) { return this[k] ?? null; },
+      setAttribute(k, v) { this[k] = v; },
+      removeAttribute(k) { delete this[k]; },
+      appendChild() {},
+      removeChild() {},
+      focus() {},
+      scrollIntoView() {},
+    };
+    return el;
+  };
+  const getEl = (id) => {
+    if (!elements.has(id)) elements.set(id, makeEl(id));
+    return elements.get(id);
+  };
+  const origin = 'https://danny.stocklist.workers.dev';
+  const sandbox = {
+    console,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    URL,
+    URLSearchParams,
+    structuredClone,
+    navigator: { clipboard: { writeText: async () => {} } },
+    localStorage: { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+    sessionStorage: { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+    location: { origin, pathname: '/', search, hash: '', href: `${origin}/${search}` },
+    history: { pushState() {}, replaceState() {} },
+    document: {
+      documentElement: makeEl('html'),
+      body: makeEl('body'),
+      getElementById: getEl,
+      querySelector: () => makeEl(),
+      querySelectorAll: () => [],
+      createElement: () => makeEl(),
+      addEventListener: () => {},
+    },
+    fetch: async () => ({ ok: false, status: 401, json: async () => ({}) }),
+    matchMedia: () => ({ matches: false }),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    requestAnimationFrame: (fn) => fn(0),
+    IntersectionObserver: class { observe() {} disconnect() {} },
+    Image: class { set src(v) { this._src = v; } },
+    CMS_CONTENT_CURRENT: true,
+    CMS_DATA: doc,
+    lucide: { createIcons() {} },
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  return { sandbox, getEl };
+}
+
+test('WhatsApp draft for unknown-price vehicle asks for price without RM 0 or loan estimate', async () => {
+  const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+  const doc = {
+    vehicles: [
+      {
+        id: 'bmw-m2-99001',
+        stockId: '99001',
+        make: 'BMW',
+        brand: 'BMW',
+        model: 'M2 Coupe',
+        year: 2024,
+        price: 0,
+        priceRm: 0,
+        status: 'available',
+        coverImageUrl: '/assets/uploads/m2-1.jpg',
+        gallery: [{ id: 'p1', url: '/assets/uploads/m2-1.jpg', visible: true }],
+      },
+    ],
+    stories: [],
+    tintPackages: [],
+    homepage: {},
+    profile: { phone: '60125686528' },
+    finance: { rate: 2.5, tenure: 9 },
+  };
+  const { sandbox, getEl } = createShowroomDomSandbox(doc, '?vehicle=bmw-m2-99001');
+  vm.runInNewContext(scriptSrc, sandbox);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+
+  for (const [label, elId] of [['Hero', 'heroWhatsappLink'], ['Detail', 'detailWhatsappLink']]) {
+    const msg = decodeURIComponent(getEl(elId).href);
+    assert.ok(msg.includes('Please share the price'), `${label} WhatsApp draft must ask to share the price, got: ${msg}`);
+    assert.ok(!msg.includes('RM 0'), `${label} WhatsApp draft must not include RM 0, got: ${msg}`);
+    assert.ok(!/Loan:|\/mo/i.test(msg), `${label} WhatsApp draft must not include loan estimate, got: ${msg}`);
+    assert.ok(msg.includes('Stock #99001'), `${label} WhatsApp draft must include exact stock ID, got: ${msg}`);
+    assert.ok(msg.includes('https://danny.stocklist.workers.dev/?vehicle=bmw-m2-99001'), `${label} WhatsApp draft must include listing link, got: ${msg}`);
+  }
+});
+
+test('WhatsApp draft for sold vehicle asks for similar stock with exact stock ID and listing link', async () => {
+  const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+  const doc = {
+    vehicles: [
+      {
+        id: 'bmw-m2-26815',
+        stockId: '26815',
+        make: 'BMW',
+        brand: 'BMW',
+        model: 'M2 Coupe',
+        year: 2024,
+        price: 369800,
+        priceRm: 369800,
+        status: 'sold',
+        coverImageUrl: '/assets/uploads/m2-1.jpg',
+        gallery: [{ id: 'p1', url: '/assets/uploads/m2-1.jpg', visible: true }],
+      },
+    ],
+    stories: [],
+    tintPackages: [],
+    homepage: {},
+    profile: { phone: '60125686528' },
+    finance: { rate: 2.5, tenure: 9 },
+  };
+  const { sandbox, getEl } = createShowroomDomSandbox(doc, '?vehicle=bmw-m2-26815');
+  vm.runInNewContext(scriptSrc, sandbox);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+
+  for (const [label, elId] of [['Hero', 'heroWhatsappLink'], ['Detail', 'detailWhatsappLink']]) {
+    const msg = decodeURIComponent(getEl(elId).href);
+    assert.ok(msg.includes('Do you have similar stock?'), `${label} WhatsApp draft must ask for similar stock, got: ${msg}`);
+    assert.ok(!msg.includes('RM 0'), `${label} WhatsApp draft must not include RM 0, got: ${msg}`);
+    assert.ok(!/Loan:|\/mo/i.test(msg), `${label} WhatsApp draft must not include loan estimate for sold car, got: ${msg}`);
+    assert.ok(msg.includes('Stock #26815'), `${label} WhatsApp draft must include exact stock ID, got: ${msg}`);
+    assert.ok(msg.includes('https://danny.stocklist.workers.dev/?vehicle=bmw-m2-26815'), `${label} WhatsApp draft must include listing link, got: ${msg}`);
+  }
+});
+
+test('Compare modal shows stock ID and highlights differences in price, mileage, grade, and showroom', async () => {
+  const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+  const doc = {
+    vehicles: [
+      {
+        id: 'bmw-m2-26815',
+        stockId: '26815',
+        make: 'BMW',
+        brand: 'BMW',
+        model: 'M2 Coupe',
+        year: 2024,
+        price: 369800,
+        priceRm: 369800,
+        mileage: '12,400 km',
+        engine: '3.0L Twin-Turbo',
+        auctionGrade: '4.5',
+        interiorGrade: 'A',
+        location: 'Mai Auto (Bukit Jelutong)',
+        status: 'available',
+        coverImageUrl: '/assets/uploads/m2-grey.jpg',
+        gallery: [{ id: 'p1', url: '/assets/uploads/m2-grey.jpg', visible: true }],
+      },
+      {
+        id: 'bmw-m2-30412',
+        stockId: '30412',
+        make: 'BMW',
+        brand: 'BMW',
+        model: 'M2 Coupe',
+        year: 2024,
+        price: 382800,
+        priceRm: 382800,
+        mileage: '6,800 km',
+        engine: '3.0L Twin-Turbo',
+        auctionGrade: '5',
+        interiorGrade: 'A',
+        location: 'Zaman Motors (Glenmarie)',
+        status: 'available',
+        coverImageUrl: '/assets/uploads/m2-blue.jpg',
+        gallery: [{ id: 'p2', url: '/assets/uploads/m2-blue.jpg', visible: true }],
+      },
+    ],
+    stories: [],
+    tintPackages: [],
+    homepage: {},
+    profile: { phone: '60125686528' },
+    finance: { rate: 2.5, tenure: 9 },
+  };
+  const { sandbox, getEl } = createShowroomDomSandbox(doc);
+  vm.runInNewContext(scriptSrc, sandbox);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+
+  // Select both M2s for comparison via vehicleGrid compare toggle
+  for (const id of ['bmw-m2-26815', 'bmw-m2-30412']) {
+    getEl('vehicleGrid').click({
+      target: { closest: (sel) => (sel === '[data-toggle-compare]' ? { dataset: { toggleCompare: id } } : null) },
+    });
+  }
+  getEl('openCompareModalBtn').click();
+
+  const html = getEl('compareBody').innerHTML;
+  assert.ok(html.includes('Stock #26815') && html.includes('Stock #30412'), 'Compare modal must show stock IDs for both M2s');
+  assert.ok(html.includes('data-compare-row="price" data-compare-diff="true"'), 'Price row must be highlighted as different');
+  assert.ok(html.includes('data-compare-row="mileage" data-compare-diff="true"'), 'Mileage row must be highlighted as different');
+  assert.ok(html.includes('data-compare-row="grade" data-compare-diff="true"'), 'Grade row must be highlighted as different');
+  assert.ok(html.includes('data-compare-row="showroom" data-compare-diff="true"'), 'Showroom row must be highlighted as different');
+  assert.ok(html.includes('data-compare-row="year" data-compare-diff="false"'), 'Identical Year row must not be marked as different');
+  assert.ok(html.includes('4.5 / A') && html.includes('5 / A'), 'Compare modal must render vehicle grades');
+  assert.ok(html.includes('Mai Auto (Bukit Jelutong)') && html.includes('Zaman Motors (Glenmarie)'), 'Compare modal must render showrooms');
+  assert.ok(html.includes('Price') && html.includes('Mileage') && html.includes('Grade') && html.includes('Showroom'), 'Key differences summary must mention Price, Mileage, Grade, and Showroom');
+});
