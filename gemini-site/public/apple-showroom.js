@@ -166,6 +166,7 @@
     const category = /mpv/i.test(body) ? 'Luxury MPV' : /suv|crossover/i.test(body) ? 'SUV / Crossover' : /coupe|sport/i.test(body) ? 'Sports' : 'Performance';
     return {
       id: v.id || ('drs-' + Math.random().toString(36).slice(2, 8)),
+      stockId: String(v.stockId || '').trim(),
       showroomId: v.showroomId || showroomId,
       cc: Number(v.engineCc || v.cc) || 0,
       auctionSheet: resolveMediaUrl(v.auctionReport) ? fixMediaAsset(v.auctionReport) : (resolveMediaUrl(v.auctionSheet) ? fixMediaAsset(v.auctionSheet) : null),
@@ -726,6 +727,24 @@
       fetch('/api/analytics/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(payload), keepalive: true }).catch(() => {});
     } catch (e) {}
   }
+  function getVehicleStockId(car) {
+    return String(car?.stockId || car?._raw?.stockId || '').trim();
+  }
+  function buildVehicleListingUrl(car) {
+    if (!car || !car.id) return '';
+    const origin = (typeof location !== 'undefined' && location.origin && location.origin !== 'null') ? location.origin : 'https://danny.stocklist.workers.dev';
+    const pathname = (typeof location !== 'undefined' && location.pathname) ? location.pathname : '/';
+    return `${origin}${pathname}?vehicle=${encodeURIComponent(car.id)}`;
+  }
+  function buildVehicleWhatsappText(car, loanSummary = '') {
+    const stockId = getVehicleStockId(car);
+    const stockPart = stockId ? ` (Stock #${stockId})` : '';
+    const listingUrl = buildVehicleListingUrl(car);
+    let text = `Hi Danny, interested in the ${car.year} ${car.brand} ${car.model}${stockPart} — ${formatRM(car.price)}.`;
+    if (loanSummary) text += ` ${loanSummary}`;
+    if (listingUrl) text += `\nListing: ${listingUrl}`;
+    return text;
+  }
   const waUrl = (txt) => {
     let msg = String(txt ?? '');
     if (!msg.includes('\n[Ref: ')) {
@@ -902,7 +921,7 @@
     document.getElementById('heroSpecEngine').textContent = car.engine || '—';
     animateRMValue(document.getElementById('heroSpecMonthly'), car.price > 0 ? calcMonthly(car.price) : 0, { fallback: '—', animate: true, duration: 380 });
     document.getElementById('heroCounter').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(state.vehicles.length).padStart(2, '0')}`;
-    document.getElementById('heroWhatsappLink').href = waUrl(`Hi Danny, interested in the ${car.year} ${car.brand} ${car.model} (${formatRM(car.price)}).`);
+    document.getElementById('heroWhatsappLink').href = waUrl(buildVehicleWhatsappText(car));
     document.getElementById('heroQuickEditBtn').classList.toggle('hidden', !(state.ownerAuthed && state.ownerMode));
 
     document.getElementById('heroSwitcherDock').innerHTML = state.vehicles.map((v) => {
@@ -1428,7 +1447,7 @@
     animateRMValue(document.getElementById('calcMonthlyOut'), car.price > 0 ? monthly : 0, { suffixHtml: '<span class="text-xs font-normal text-[var(--text-secondary)]">/mo</span>', fallback: '—', animate: animateNums, duration: 420 });
     const rt = calcRoadTax(car);
     animateRMValue(document.getElementById('calcRoadTaxOut'), rt != null ? rt : 0, { fallback: '—', animate: animateNums, duration: 380 });
-    document.getElementById('detailWhatsappLink').href = waUrl(`Hi Danny, interested in the ${car.year} ${car.brand} ${car.model} (${formatRM(car.price)}). Loan: ${down}% down, ${yrs} yrs (~${formatRM(monthly)}/mo).`);
+    document.getElementById('detailWhatsappLink').href = waUrl(buildVehicleWhatsappText(car, `Loan: ${down}% down, ${yrs} yrs (~${formatRM(monthly)}/mo).`));
   }
 
   function generateStoryPoster(carId) {
@@ -1933,7 +1952,7 @@
     closeAllModals(false, true);
     openOwnerDrawer(id, false, currentSrc);
   });
-  document.getElementById('detailShareLinkBtn').addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeDetailId); if (c) copyText(`${location.origin}${location.pathname}?vehicle=${encodeURIComponent(c.id)}`, `Share link copied`); });
+  document.getElementById('detailShareLinkBtn').addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeDetailId); if (c) copyText(buildVehicleListingUrl(c), `Share link copied`); });
   document.getElementById('detailPosterBtn')?.addEventListener('click', () => generateStoryPoster(state.activeDetailId));
   document.getElementById('drawerPosterBtn').addEventListener('click', () => generateStoryPoster(state.activeEditId));
   ['calcDownSlider', 'calcTenureSlider', 'calcRateSlider'].forEach((id) => document.getElementById(id).addEventListener('input', () => updateLoanCalc(false)));
@@ -2506,15 +2525,16 @@
     }
   });
   document.getElementById('pinHeroFromDrawerBtn').addEventListener('click', () => { if (state.activeEditId) { state.heroId = state.activeEditId; state.editDirty = true; updateEditDirtyUI(); renderHero(); renderGrid(); showToast('Hero pinned'); } });
-  document.getElementById('deleteCarBtn').addEventListener('click', () => {
-    if (state.vehicles.length <= 1) { showToast('Keep 1 vehicle'); return; }
-    const snap = structuredClone(state.vehicles), rem = state.vehicles.find((v) => v.id === state.activeEditId);
-    state.editSnapshot = null; state.editIsNew = false; state.editDirty = false; state.editPrevHeroId = null; updateEditDirtyUI();
-    state.vehicles = state.vehicles.filter((v) => v.id !== state.activeEditId); state.compareIds = state.compareIds.filter((x) => x !== state.activeEditId);
-    if (state.heroId === state.activeEditId) state.heroId = state.vehicles[0].id;
-    saveVehicles(); closeAllModals(); renderCategories(); renderHero(); renderGrid(); renderCompareDock(); updateBudgetBento(); renderLocations();
-    showToast(`Deleted ${rem ? rem.model : 'car'}`, () => { state.vehicles = snap; saveVehicles(); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); });
-  });
+  const redirectToStudioForDelete = (e) => {
+    if (e?.currentTarget?.tagName !== 'A') {
+      e?.preventDefault?.();
+      showToast('Delete vehicles in Owner Studio');
+      if (typeof window.location?.assign === 'function') window.location.assign('/studio/');
+      else if (window.location) window.location.href = '/studio/';
+    }
+  };
+  document.getElementById('manageInStudioBtn')?.addEventListener('click', redirectToStudioForDelete);
+  document.getElementById('deleteCarBtn')?.addEventListener('click', redirectToStudioForDelete);
 
   document.getElementById('openCompareModalBtn').addEventListener('click', openCompareModal);
   document.getElementById('compareModal').addEventListener('click', (e) => { if (e.target.id === 'compareModal') closeAllModals(); });
