@@ -1077,3 +1077,294 @@ test('Webpage calcMonthly and Facebook Catalog Feed estimate agree on 525Li RM 3
   assert.equal(calcMonthly(343800), 3198);
   assert.equal(calcMonthly(343800, 10, 9, 2.5), feedMonthly);
 });
+
+test('Homepage bulk Publish Live is rerouted to Owner Studio and unpublished photo, note, and draft-only car survive homepage publish', async () => {
+  // 1. Verify templates/index.html reroutes #adminPublishNowBtn to /studio/
+  const indexHtml = await fs.readFile(path.join(siteRoot, 'templates/index.html'), 'utf8');
+  assert.match(indexHtml, /<a\s+id="adminPublishNowBtn"[^>]*href="\/studio\/"/, 'Homepage bulk publish button must route to Owner Studio (/studio/)');
+
+  // 2. Seed ShowroomContent with a published car, then save Studio draft with unpublished photo + note + draft-only car
+  const storage = makeMemoryStorage();
+  const env = { ASSETS: { async fetch() { return new Response('ok', { status: 200 }); } } };
+  const store = new ShowroomContent({ storage }, env);
+  const origin = 'https://danny.stocklist.workers.dev';
+
+  const liveCar = {
+    id: 'car-live-525li',
+    stockId: '01507',
+    make: 'BMW',
+    model: '525Li',
+    year: 2025,
+    price: 343800,
+    priceRm: 343800,
+    status: 'available',
+    conditionNotes: 'Published inspection note v1',
+    coverPhotoId: 'photo-pub-1',
+    coverImageUrl: '/assets/uploads/pub-1.jpg',
+    gallery: [{ id: 'photo-pub-1', url: '/assets/uploads/pub-1.jpg', visible: true, framing: 'full' }],
+  };
+
+  let res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: makeDoc([liveCar]), baseRevision: 0 }),
+  }));
+  assert.equal(res.status, 200);
+  const r1 = await res.json();
+
+  const studioDraftDoc = makeDoc([
+    {
+      ...structuredClone(liveCar),
+      conditionNotes: 'Studio unpublished inspection note',
+      gallery: [
+        ...structuredClone(liveCar.gallery),
+        { id: 'photo-studio-wip', url: '/assets/uploads/studio-wip.jpg', visible: true, framing: 'full' },
+      ],
+    },
+    {
+      id: 'car-draft-only',
+      stockId: 'DRF-999',
+      make: 'Porsche',
+      model: '911 Carrera',
+      year: 2024,
+      price: 788000,
+      priceRm: 788000,
+      status: 'draft',
+      conditionNotes: 'Draft-only car note',
+      coverPhotoId: 'photo-draft-car-1',
+      coverImageUrl: '/assets/uploads/draft-car-1.jpg',
+      gallery: [{ id: 'photo-draft-car-1', url: '/assets/uploads/draft-car-1.jpg', visible: true, framing: 'full' }],
+    },
+  ]);
+
+  res = await store.fetch(new Request(`${origin}/api/owner/content`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: studioDraftDoc, baseRevision: r1.revision }),
+  }));
+  assert.equal(res.status, 200);
+  const r2 = await res.json();
+
+  // 3. Boot homepage script with ONLY the public snapshot (no draft photo, note, or draft-only car)
+  const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+  const elements = new Map();
+  const makeClassList = () => {
+    const set = new Set();
+    return {
+      add: (...cls) => cls.forEach((c) => set.add(c)),
+      remove: (...cls) => cls.forEach((c) => set.delete(c)),
+      toggle: (c, force) => (force === undefined ? (set.has(c) ? set.delete(c) : set.add(c)) : (force ? set.add(c) : set.delete(c))),
+      contains: (c) => set.has(c),
+    };
+  };
+  const makeEl = (id = '', tagName = 'DIV') => {
+    const listeners = new Map();
+    const el = {
+      id,
+      tagName,
+      value: '',
+      textContent: '',
+      innerHTML: '',
+      src: '',
+      href: '',
+      checked: false,
+      disabled: false,
+      min: '',
+      max: '',
+      dataset: {},
+      style: {},
+      className: '',
+      classList: makeClassList(),
+      children: [],
+      scrollWidth: 0,
+      clientWidth: 0,
+      scrollLeft: 0,
+      addEventListener(ev, fn) {
+        if (!listeners.has(ev)) listeners.set(ev, []);
+        listeners.get(ev).push(fn);
+      },
+      dispatch(ev, eventObj = {}) {
+        const list = listeners.get(ev) || [];
+        let prevented = false;
+        for (const fn of list) {
+          fn({
+            target: el,
+            currentTarget: el,
+            preventDefault() { prevented = true; },
+            stopPropagation() {},
+            ...eventObj,
+          });
+        }
+        return prevented;
+      },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      closest: () => null,
+      appendChild(c) { this.children.push(c); return c; },
+      remove() {},
+      focus() {},
+      click() { this.dispatch('click'); },
+      scrollIntoView() {},
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+      setAttribute(k, v) { this[k] = v; },
+      getAttribute(k) { return this[k] ?? null; },
+    };
+    return el;
+  };
+  const getEl = (id) => {
+    if (!elements.has(id)) elements.set(id, makeEl(id, id === 'adminPublishNowBtn' ? 'BUTTON' : 'DIV'));
+    return elements.get(id);
+  };
+
+  let navigatedTo = null;
+  let publishRequests = 0;
+  const publicDoc = makeDoc([structuredClone(liveCar)]);
+
+  const fetchImpl = async (url, init = {}) => {
+    const u = String(url);
+    if (u.startsWith('/api/owner/session')) {
+      return new Response(JSON.stringify({ authenticated: true, draftRevision: r2.revision }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (u.startsWith('/api/public/content') || u.startsWith('/public-site.json')) {
+      return new Response(JSON.stringify({ document: publicDoc }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (u.startsWith('/api/owner/publish')) {
+      publishRequests++;
+      return store.fetch(new Request(`${origin}/api/owner/publish`, {
+        method: init.method || 'POST',
+        headers: init.headers || { 'Content-Type': 'application/json' },
+        body: init.body,
+      }));
+    }
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  const sandbox = {
+    console,
+    setTimeout,
+    clearTimeout,
+    Promise,
+    JSON,
+    Math,
+    Date,
+    Number,
+    String,
+    Boolean,
+    Array,
+    Object,
+    Set,
+    Map,
+    WeakMap,
+    URL,
+    URLSearchParams,
+    RegExp,
+    Error,
+    structuredClone,
+    fetch: fetchImpl,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    navigator: { clipboard: { writeText: async () => {} }, sendBeacon: () => true },
+    location: {
+      origin,
+      pathname: '/',
+      search: '',
+      hash: '',
+      href: origin + '/',
+      assign(target) { navigatedTo = target; },
+      replace(target) { navigatedTo = target; },
+    },
+    history: { replaceState() {}, pushState() {} },
+    document: {
+      documentElement: makeEl('html'),
+      body: makeEl('body'),
+      title: '',
+      getElementById: getEl,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      createElement: (tag) => makeEl('', tag.toUpperCase()),
+      addEventListener() {},
+      removeEventListener() {},
+    },
+    window: null,
+    addEventListener() {},
+    removeEventListener() {},
+    scrollTo() {},
+    innerWidth: 1280,
+    innerHeight: 800,
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    requestAnimationFrame: (fn) => fn(0),
+    IntersectionObserver: class { observe() {} disconnect() {} },
+    CMS_CONTENT_CURRENT: true,
+    CMS_DATA: { document: publicDoc },
+    lucide: { createIcons() {} },
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  vm.runInNewContext(scriptSrc, sandbox);
+  await new Promise((r) => setTimeout(r, 40));
+
+  // 4. Clicking #adminPublishNowBtn reroutes to /studio/ and MUST NOT call /api/owner/publish
+  getEl('adminPublishNowBtn').click();
+  assert.equal(navigatedTo, '/studio/', 'Clicking #adminPublishNowBtn must redirect to Owner Studio');
+  assert.equal(publishRequests, 0, 'Clicking #adminPublishNowBtn must not send a bulk publish request');
+
+  // 5. Homepage scoped price-only publish preserves unpublished photo, note, and draft-only car
+  res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      baseRevision: r2.revision,
+      scope: { collection: 'vehicles', id: 'car-live-525li', fields: ['price', 'priceRm'] },
+      patch: { price: 339800, priceRm: 339800 },
+    }),
+  }));
+  assert.equal(res.status, 200);
+  const r3 = await res.json();
+
+  // 6. Homepage single-vehicle add publish (item payload) ALSO preserves unpublished photo, note, and draft-only car
+  const newHomeCar = {
+    id: 'car-home-added',
+    stockId: 'H001',
+    make: 'Honda',
+    model: 'Civic Type R',
+    year: 2024,
+    price: 318000,
+    priceRm: 318000,
+    status: 'available',
+    coverPhotoId: 'photo-home-1',
+    coverImageUrl: '/assets/uploads/home-1.jpg',
+    gallery: [{ id: 'photo-home-1', url: '/assets/uploads/home-1.jpg', visible: true, framing: 'full' }],
+  };
+  res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      baseRevision: r3.revision,
+      scope: { collection: 'vehicles', id: 'car-home-added' },
+      item: newHomeCar,
+    }),
+  }));
+  assert.equal(res.status, 200);
+
+  const finalStateRes = await store.fetch(new Request(`${origin}/api/owner/content`));
+  const finalState = await finalStateRes.json();
+
+  // Verify draft kept unpublished photo, unpublished note, AND draft-only car
+  const draftLive = finalState.draft.document.vehicles.find((v) => v.id === 'car-live-525li');
+  const draftOnly = finalState.draft.document.vehicles.find((v) => v.id === 'car-draft-only');
+  assert.ok(draftLive, 'Live car must remain in draft');
+  assert.equal(draftLive.priceRm, 339800, 'Draft must reflect homepage price edit');
+  assert.equal(draftLive.conditionNotes, 'Studio unpublished inspection note', 'Unpublished inspection note must survive homepage publish');
+  assert.ok(draftLive.gallery.some((g) => g.id === 'photo-studio-wip'), 'Unpublished photo must survive homepage publish');
+  assert.ok(draftOnly, 'Draft-only car must survive homepage publish');
+  assert.equal(draftOnly.status, 'draft');
+
+  // Verify published updated live car + added new car WITHOUT leaking unpublished photo, note, or draft-only car
+  const pubIds = finalState.published.document.vehicles.map((v) => v.id);
+  assert.deepEqual(pubIds, ['car-live-525li', 'car-home-added']);
+  const pubLive = finalState.published.document.vehicles.find((v) => v.id === 'car-live-525li');
+  assert.equal(pubLive.priceRm, 339800);
+  assert.equal(pubLive.conditionNotes, 'Published inspection note v1');
+  assert.equal(pubLive.gallery.length, 1);
+});

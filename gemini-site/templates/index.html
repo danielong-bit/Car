@@ -30,7 +30,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'system-ui', 'sans-serif'] } } } };
   </script>
-  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261211c" />
+  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261211d" />
 </head>
 <body class="selection:bg-[#38bdf8]/30 selection:text-white">
   <div id="scrollProgress" aria-hidden="true"></div>
@@ -603,7 +603,7 @@
               <label class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"><i data-lucide="upload" class="w-3.5 h-3.5"></i><span>Import JSON</span><input id="adminImportInput" type="file" accept="application/json" class="hidden" /></label>
               <button id="adminOptimizePhotosBtn" type="button" class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-xs font-semibold flex items-center gap-1.5 transition-colors"><i data-lucide="zap" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span id="adminOptimizeLabel">Optimize Photos</span></button>
             </div>
-            <button id="adminPublishNowBtn" type="button" class="tap-target px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold flex items-center gap-1.5"><i data-lucide="cloud-upload" class="w-4 h-4"></i><span>Publish Live</span></button>
+            <a id="adminPublishNowBtn" href="/studio/" class="tap-target px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold flex items-center gap-1.5"><i data-lucide="external-link" class="w-4 h-4"></i><span>Publish in Studio</span></a>
           </div>
           <div id="adminInventoryList" class="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden"></div>
         </div>
@@ -643,6 +643,6 @@
     </div>
   </div>
 
-  <script defer src="/apple-showroom.js?v=apple-20261211c"></script>
+  <script defer src="/apple-showroom.js?v=apple-20261211d"></script>
 </body>
 </html>

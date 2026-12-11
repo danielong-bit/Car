@@ -130,6 +130,20 @@ export class ShowroomContent{
         pubList[pubIdx]=applyFieldPatch(pubList[pubIdx],patchSource,allowedFields);
         input[collection]=pubList;
        }
+      }else if(['vehicles','stories','tintPackages'].includes(collection)&&typeof id==='string'&&body.item&&typeof body.item==='object'&&!Array.isArray(body.item)){
+       const latestDraftBase=old?.document?structuredClone(old.document):(published?.document?structuredClone(published.document):structuredClone(baseline));
+       const dList=latestDraftBase[collection]||[];
+       const dIdx=dList.findIndex(x=>x&&x.id===id);
+       if(dIdx<0)dList.push(structuredClone(body.item));
+       else dList[dIdx]=structuredClone(body.item);
+       latestDraftBase[collection]=dList;
+       validateContent(latestDraftBase,false);
+       draftInput=latestDraftBase;
+       validateContent(input);
+       const list=input[collection]||[];const index=list.findIndex(x=>x&&x.id===id);
+       if(index<0)list.push(structuredClone(body.item));
+       else list[index]=structuredClone(body.item);
+       input[collection]=list;
       }else{
        validateContent(input);
        validateContent(draftInput);
