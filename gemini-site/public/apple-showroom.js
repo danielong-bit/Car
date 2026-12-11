@@ -941,7 +941,7 @@
       const act = v.id === car.id;
       return `<button type="button" data-hero-switch="${esc(v.id)}" class="snap-start shrink-0 flex items-center gap-2.5 p-1.5 pr-3.5 rounded-2xl transition-all tap-target ${act ? 'bg-white text-zinc-950 shadow-lg' : 'glass-obsidian text-zinc-200 hover:bg-white/15'}">
         <img src="${v.image}" alt="${esc(v.model)}" loading="lazy" decoding="async" class="w-12 h-9 rounded-xl object-cover ${v.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%" />
-        <div class="text-left leading-tight"><div class="text-[11px] font-bold truncate max-w-[112px]">${esc(v.model)}</div><div class="text-[10px] ${act ? 'text-zinc-600' : 'text-zinc-400'}">${formatRM(v.price)}</div></div>
+        <div class="text-left leading-tight"><div class="text-[11px] font-bold truncate max-w-[112px]">${esc(v.model)}</div><div class="text-[10px] ${act ? 'text-zinc-600' : 'text-zinc-400'}">${formatPrice(v.price)}</div></div>
       </button>`;
     }).join('');
   }
@@ -1451,16 +1451,32 @@
   }
   function updateLoanCalc(animateNums = false) {
     const car = state.vehicles.find((v) => v.id === state.activeDetailId); if (!car) return;
+    const hasPrice = Number(car.price) > 0;
+    const calcBox = document.getElementById('detailLoanCalcBox');
+    if (calcBox) calcBox.classList.toggle('hidden', !hasPrice);
     const down = Number(document.getElementById('calcDownSlider').value) || 10, yrs = Number(document.getElementById('calcTenureSlider').value) || 9, rate = Number(document.getElementById('calcRateSlider').value) || 2.5;
+    if (!hasPrice) {
+      const downLabel = document.getElementById('calcDownLabel');
+      const monthlyOut = document.getElementById('calcMonthlyOut');
+      const roadTaxOut = document.getElementById('calcRoadTaxOut');
+      if (downLabel) downLabel.textContent = 'Enquire';
+      if (monthlyOut) monthlyOut.textContent = 'Enquire';
+      if (roadTaxOut) {
+        const rt = calcRoadTax(car);
+        roadTaxOut.textContent = rt != null ? formatRM(rt) : '—';
+      }
+      document.getElementById('detailWhatsappLink').href = waUrl(buildVehicleWhatsappText(car, ''));
+      return;
+    }
     const monthly = calcMonthly(car.price, down, yrs, rate);
     const downAmt = Math.round(car.price * down / 100);
-    animateRMValue(document.getElementById('calcDownLabel'), downAmt, { prefixText: `${down}% (`, suffixText: ')', fallback: `${down}% (RM 0)`, animate: animateNums, duration: 400 });
+    animateRMValue(document.getElementById('calcDownLabel'), downAmt, { prefixText: `${down}% (`, suffixText: ')', fallback: 'Enquire', animate: animateNums, duration: 400 });
     document.getElementById('calcTenureLabel').textContent = `${yrs}Y`;
     document.getElementById('calcRateLabel').textContent = `${rate.toFixed(1)}%`;
-    animateRMValue(document.getElementById('calcMonthlyOut'), car.price > 0 ? monthly : 0, { suffixHtml: '<span class="text-xs font-normal text-[var(--text-secondary)]">/mo</span>', fallback: '—', animate: animateNums, duration: 420 });
+    animateRMValue(document.getElementById('calcMonthlyOut'), monthly, { suffixHtml: '<span class="text-xs font-normal text-[var(--text-secondary)]">/mo</span>', fallback: 'Enquire', animate: animateNums, duration: 420 });
     const rt = calcRoadTax(car);
     animateRMValue(document.getElementById('calcRoadTaxOut'), rt != null ? rt : 0, { fallback: '—', animate: animateNums, duration: 380 });
-    const loanSummary = (car.status !== 'Sold' && Number(car.price) > 0) ? `Loan: ${down}% down, ${yrs} yrs (~${formatRM(monthly)}/mo).` : '';
+    const loanSummary = car.status !== 'Sold' ? `Loan: ${down}% down, ${yrs} yrs (~${formatRM(monthly)}/mo).` : '';
     document.getElementById('detailWhatsappLink').href = waUrl(buildVehicleWhatsappText(car, loanSummary));
   }
 
@@ -1556,7 +1572,7 @@
     document.getElementById('adminInventoryList').innerHTML = state.vehicles.map((car) => {
       const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
       return `<div class="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)]">
-        <div class="flex items-center gap-3 min-w-0"><img src="${car.image}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})</div><div class="text-xs text-[var(--text-secondary)]">${formatRM(car.price)} · ${esc(sr.name)}</div></div></div>
+        <div class="flex items-center gap-3 min-w-0"><img src="${car.image}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})</div><div class="text-xs text-[var(--text-secondary)]">${formatPrice(car.price)} · ${esc(sr.name)}</div></div></div>
         <div class="flex items-center gap-1.5"><button type="button" data-admin-status="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${statusPillClass(car.status)}">${esc(car.status)} ↻</button><button type="button" data-admin-edit="${esc(car.id)}" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Edit</button><button type="button" data-admin-poster="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold">9:16</button></div>
       </div>`;
     }).join('');
@@ -1917,7 +1933,7 @@
     const items = [
       { label: state.ownerAuthed ? 'Open Admin Panel' : 'Owner Login', meta: 'Shift+E', opensModal: true, run: openAdminPanel },
       { label: 'Switch Theme', meta: state.theme, run: () => { const o = ['obsidian', 'titanium', 'porcelain']; triggerThemeSwitch(o[(o.indexOf(state.theme) + 1) % 3]); } },
-      ...state.vehicles.map((v) => ({ label: `${v.brand} ${v.model} (${v.year})`, meta: `${formatRM(v.price)} · ${v.status}`, opensModal: true, run: () => openDetailModal(v.id) })),
+      ...state.vehicles.map((v) => ({ label: `${v.brand} ${v.model} (${v.year})`, meta: `${formatPrice(v.price)} · ${v.status}`, opensModal: true, run: () => openDetailModal(v.id) })),
     ].filter((i) => !term || i.label.toLowerCase().includes(term) || i.meta.toLowerCase().includes(term));
     const wrap = document.getElementById('cmdResults');
     wrap.innerHTML = items.map((it, i) => `<button type="button" data-ci="${i}" class="w-full px-3.5 py-3 rounded-xl hover:bg-[var(--bg-subtle)] flex items-center justify-between text-left"><span class="text-sm font-medium">${esc(it.label)}</span><span class="text-xs text-[var(--text-secondary)]">${esc(it.meta)}</span></button>`).join('');
