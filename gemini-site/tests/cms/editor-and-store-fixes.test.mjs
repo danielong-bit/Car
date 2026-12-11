@@ -1617,8 +1617,9 @@ test('Website Admin restores recoverable Delete listing (no Delete in Studio red
   assert.equal(getEl('deleteConfirmModal').classList.contains('open'), true, 'Delete confirmation modal must open');
   assert.ok(getEl('deleteConfirmCarInfo').textContent.includes('2025 BMW 525Li'), 'Confirmation must show car name');
   assert.ok(getEl('deleteConfirmCarInfo').textContent.includes('Stock #01507'), 'Confirmation must show Stock ID');
-  assert.ok(/only this listing/i.test(getEl('deleteConfirmBody').textContent), 'Confirmation must state only this listing will be removed');
-  assert.ok(/public website/i.test(getEl('deleteConfirmBody').textContent), 'Confirmation must state removal is from the public website');
+  assert.equal(getEl('deleteConfirmTitle').textContent, 'Remove from website?', 'Confirmation title must match exact copy');
+  assert.equal(getEl('deleteConfirmBody').textContent, 'You can restore it in Admin. Facebook listing stays live.', 'Confirmation body must include Facebook stays live notice for FB-eligible car');
+  assert.equal(getEl('confirmDeleteCarBtn').textContent, 'Remove', 'Confirm button must read Remove');
 
   // 4. First confirm attempt fails (500): must show error, must NOT claim deleted, must keep car intact
   await getEl('confirmDeleteCarBtn').click();
@@ -1656,17 +1657,29 @@ test('Website Admin restores recoverable Delete listing (no Delete in Studio red
       },
     },
   };
-  const directRes = await worker.fetch(new Request(`${origin}/vehicle/dummy-525li-01507/`), workerEnv);
-  assert.equal(directRes.status, 404, 'Deleted listing direct URL /vehicle/:id/ must return 404');
+  // Facebook catalog feed and landing link must STILL work after website-only removal
+  const fbJsonRes = await store.fetch(new Request(`${origin}/api/facebook/catalog.json`));
+  const fbJson = await fbJsonRes.json();
+  assert.ok(fbJson.items.some((i) => i.vehicle_id === '01507' || i.id === '01507'), 'Website-only removal must keep Facebook catalog JSON live');
+  const fbCsvText = await (await store.fetch(new Request(`${origin}/api/facebook/catalog.csv`))).text();
+  assert.ok(fbCsvText.includes('01507'), 'Website-only removal must keep Facebook catalog CSV live');
+  const pubCheck = await (await store.fetch(new Request(`${origin}/api/content/published`))).json();
+  assert.ok(!pubCheck.document.vehicles.some((v) => v.id === 'dummy-525li-01507'), 'Website-removed car must be excluded from public website list');
+  const prevRewriter = globalThis.HTMLRewriter;
+  globalThis.HTMLRewriter = class { on() { return this; } transform(r) { return r; } };
+  try {
+    const landingRes = await worker.fetch(new Request(`${origin}/?vehicle=dummy-525li-01507&utm_source=facebook&utm_medium=catalog`), workerEnv);
+    assert.equal(landingRes.status, 200, 'Facebook landing link must still return 200 after website-only removal');
+  } finally { globalThis.HTMLRewriter = prevRewriter; }
 
-  // 7. Verify recoverable delete + unrelated drafts & photos untouched in ShowroomContent
+  // 7. Verify recoverable website-only removal + unrelated drafts & photos untouched in ShowroomContent
   const pubAfter = await store.read('published');
   const draftAfter = await store.read('draft');
   const prevAfter = await store.read('previous');
   assert.ok(prevAfter?.document?.vehicles?.some((v) => v.id === 'dummy-525li-01507' && v.status === 'available'), 'Previous snapshot must preserve pre-delete state');
-  const archivedInDraft = draftAfter.document.vehicles.find((v) => v.id === 'dummy-525li-01507');
-  assert.ok(archivedInDraft && archivedInDraft.status === 'archived', 'Deleted car must remain recoverable (archived) in draft');
-  assert.equal(archivedInDraft.gallery[0].url, '/assets/uploads/dummy-525li.jpg', 'Archived car photo must stay intact for recovery');
+  const hiddenInDraft = draftAfter.document.vehicles.find((v) => v.id === 'dummy-525li-01507');
+  assert.ok(hiddenInDraft && hiddenInDraft.websiteHidden === true && hiddenInDraft.status === 'available', 'Website-removed car must preserve its status with websiteHidden: true');
+  assert.equal(hiddenInDraft.gallery[0].url, '/assets/uploads/dummy-525li.jpg', 'Removed car photo must stay intact for recovery');
 
   const unrelatedM2Draft = draftAfter.document.vehicles.find((v) => v.id === 'dummy-m2-26815');
   assert.equal(unrelatedM2Draft.conditionNotes, 'Unrelated Studio M2 draft note', 'Unrelated Studio draft notes must stay untouched');
@@ -2385,4 +2398,120 @@ test('Delete works even when live listing is missing from Studio draft, and Undo
   assert.equal(getEl('toastUndoBtn').classList.contains('hidden'), false, 'Unsaved local draft removal must offer Undo');
   await getEl('toastUndoBtn').click();
   assert.ok(getEl('heroCounter').textContent.endsWith('/ 03'), 'Undo must restore unsaved local draft');
+});
+
+
+test('Website-only removal preserves Sold/Booked status across reload, omits FB notice when not in feed, and keeps FB feed + landing link live', async () => {
+  const { ShowroomContent } = await import('../../content-store.mjs');
+  const { classifyVehicleForStudio } = await import('../../public/studio-facebook.mjs');
+  const storage = makeMemoryStorage();
+  const origin = 'https://danny.stocklist.workers.dev';
+  const baseDoc = {
+    vehicles: [
+      {
+        id: 'dummy-booked-m2',
+        stockId: 'DRS-BK-1',
+        make: 'BMW',
+        brand: 'BMW',
+        model: 'M2 Coupe',
+        year: 2024,
+        price: 398000,
+        priceRm: 398000,
+        status: 'reserved',
+        gallery: [{ id: 'p1', url: '/assets/uploads/dummy-m2.jpg', visible: true }],
+        coverImageUrl: '/assets/uploads/dummy-m2.jpg',
+      },
+      {
+        id: 'dummy-sold-porsche',
+        stockId: 'DRS-SL-2',
+        make: 'Porsche',
+        brand: 'Porsche',
+        model: '911 Carrera',
+        year: 2023,
+        price: 780000,
+        priceRm: 780000,
+        status: 'sold',
+        gallery: [{ id: 'p2', url: '/assets/uploads/dummy-911.jpg', visible: true }],
+        coverImageUrl: '/assets/uploads/dummy-911.jpg',
+      },
+      {
+        id: 'dummy-enquire-car',
+        stockId: 'DRS-NQ-3',
+        make: 'Audi',
+        brand: 'Audi',
+        model: 'RS3',
+        year: 2025,
+        price: 0,
+        priceRm: 0,
+        status: 'available',
+        gallery: [{ id: 'p3', url: '/assets/uploads/dummy-rs3.jpg', visible: true }],
+        coverImageUrl: '/assets/uploads/dummy-rs3.jpg',
+      },
+    ],
+    homepage: { showSoldVehicles: true },
+    profile: { name: 'Danny', phone: '60125686528' },
+    finance: { rate: 2.5, tenure: 9, downPayment: 10 },
+    stories: [],
+    tintPackages: [],
+  };
+
+  // Verify Studio classification into Ready / Needs fixes / Not in feed
+  assert.equal(classifyVehicleForStudio(baseDoc.vehicles[0]).label, 'Ready');
+  assert.equal(classifyVehicleForStudio(baseDoc.vehicles[1]).label, 'Not in feed');
+  assert.equal(classifyVehicleForStudio(baseDoc.vehicles[2]).label, 'Needs fixes');
+
+  const store = new ShowroomContent({ storage }, {
+    ASSETS: { fetch: async () => new Response('ok', { status: 200 }) },
+  });
+  await store.write('published', { document: structuredClone(baseDoc), revision: 1, updatedAt: new Date().toISOString() });
+  await store.write('draft', { document: structuredClone(baseDoc), revision: 1, updatedAt: new Date().toISOString(), pendingChanges: false });
+
+  // 1. Remove Booked car (FB-eligible) from website via websiteHidden: true
+  const r1 = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ baseRevision: 1, scope: { collection: 'vehicles', id: 'dummy-booked-m2', fields: ['websiteHidden'] }, patch: { websiteHidden: true } }),
+  }));
+  assert.equal(r1.status, 200);
+
+  // 2. Remove Sold car (NOT in FB feed) from website via websiteHidden: true
+  const r2 = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ baseRevision: 2, scope: { collection: 'vehicles', id: 'dummy-sold-porsche', fields: ['websiteHidden'] }, patch: { websiteHidden: true } }),
+  }));
+  assert.equal(r2.status, 200);
+
+  // Verify both are hidden from public website list, while Booked car stays in FB feed & landing resolver
+  const pubRes = await (await store.fetch(new Request(`${origin}/api/content/published?resolveHiddenVehicle=dummy-booked-m2`))).json();
+  assert.equal(pubRes.document.vehicles.length, 1);
+  assert.equal(pubRes.document.vehicles[0].id, 'dummy-enquire-car');
+  assert.equal(pubRes.document.hiddenLandingVehicle?.id, 'dummy-booked-m2', 'FB-live hidden car must resolve on landing link');
+
+  const soldLanding = await (await store.fetch(new Request(`${origin}/api/content/published?resolveHiddenVehicle=dummy-sold-porsche`))).json();
+  assert.equal(soldLanding.document.hiddenLandingVehicle, undefined, 'Non-FB sold hidden car must not resolve as FB landing vehicle');
+
+  const fbFeed = await (await store.fetch(new Request(`${origin}/api/facebook/catalog.json`))).json();
+  assert.equal(fbFeed.items.length, 1);
+  assert.equal(fbFeed.items[0].vehicle_id, 'DRS-BK-1', 'Booked car must remain in Facebook catalog feed after website-only removal');
+
+  // 3. Simulate reload: restore both via websiteHidden: false -> status must remain reserved (Booked) and sold (Sold)
+  const r3 = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ baseRevision: 3, scope: { collection: 'vehicles', id: 'dummy-booked-m2', fields: ['websiteHidden'] }, patch: { websiteHidden: false } }),
+  }));
+  assert.equal(r3.status, 200);
+  const r4 = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ baseRevision: 4, scope: { collection: 'vehicles', id: 'dummy-sold-porsche', fields: ['websiteHidden'] }, patch: { websiteHidden: false } }),
+  }));
+  assert.equal(r4.status, 200);
+
+  const pubRestored = await (await store.fetch(new Request(`${origin}/api/content/published`))).json();
+  const restoredBooked = pubRestored.document.vehicles.find((v) => v.id === 'dummy-booked-m2');
+  const restoredSold = pubRestored.document.vehicles.find((v) => v.id === 'dummy-sold-porsche');
+  assert.equal(restoredBooked?.status, 'reserved', 'Restoring Booked car after reload must keep status reserved (Booked), not In Stock');
+  assert.equal(restoredSold?.status, 'sold', 'Restoring Sold car after reload must keep status sold (Sold), not In Stock');
 });
