@@ -86,6 +86,9 @@ export function diagnoseVehicleForFacebook(vehicle) {
   if (v.status !== 'sold' && (numericPrice == null || numericPrice <= 0)) {
     issues.push('Missing numeric price (RM) required by Meta Catalog');
   }
+  if (v.facebookHidden) {
+    issues.push('Removed from Facebook catalog');
+  }
   if (!['available', 'reserved', 'sold'].includes(v.status)) {
     issues.push('Not published (Draft / Archived)');
   }
@@ -108,6 +111,7 @@ export function diagnoseVehicleForFacebook(vehicle) {
 
   return {
     ready: issues.length === 0,
+    facebookHidden: Boolean(v.facebookHidden),
     score,
     photoCount: photos.length,
     hasPrice: numericPrice != null && numericPrice > 0,

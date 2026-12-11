@@ -13,14 +13,17 @@ const THEME_KEY = 'drs_theme_v1';
 const state = {
   view: 'ads', // 'ads' | 'settings'
   doc: { vehicles: [], profile: {}, finance: {}, homepage: {} },
+  publishedDoc: { vehicles: [], profile: {}, finance: {}, homepage: {} },
+  publishedFeed: { count: 0, items: [], source: 'published' },
   revision: 0,
   search: '',
-  filter: 'all', // 'all' | 'ready' | 'fixes' | 'notinfeed'
+  filter: 'all', // 'all' | 'infeed' | 'ready' | 'fixes' | 'notinfeed'
   selectedId: null,
   campaign: 'fb_automotive_catalog',
   lang: 'en',
   loading: true,
   savingSettings: false,
+  togglingFacebookId: null,
   error: '',
 };
 
@@ -51,16 +54,54 @@ function getVehicleCover(v) {
   return visible?.url || v?.galleryUrls?.[0] || '';
 }
 
+function hasDraftDifference(draftVehicle, publishedVehicle) {
+  if (!draftVehicle) return false;
+  if (!publishedVehicle) return true;
+  const dPrice = Number(draftVehicle.priceRm ?? draftVehicle.price ?? 0) || 0;
+  const pPrice = Number(publishedVehicle.priceRm ?? publishedVehicle.price ?? 0) || 0;
+  if (dPrice !== pPrice) return true;
+  if (String(draftVehicle.status || '') !== String(publishedVehicle.status || '')) return true;
+  if (Boolean(draftVehicle.facebookHidden) !== Boolean(publishedVehicle.facebookHidden)) return true;
+  if (Boolean(draftVehicle.websiteHidden) !== Boolean(publishedVehicle.websiteHidden)) return true;
+  if (getVehicleTitle(draftVehicle) !== getVehicleTitle(publishedVehicle)) return true;
+  if (getVehicleCover(draftVehicle) !== getVehicleCover(publishedVehicle)) return true;
+  if (String(draftVehicle.stockId || '') !== String(publishedVehicle.stockId || '')) return true;
+  return false;
+}
+
 /**
- * Classifies each vehicle into the exact 3 Facebook feed states:
- * - 'ready': Active (available/reserved) and passes all Meta catalog requirements
- * - 'fixes': Active (available/reserved) but has blockers (missing price, cover photo, make/model, stock ID)
- * - 'notinfeed': Draft, Sold, Unavailable, or Archived (not exported in Meta feed)
+ * Classifies each vehicle into the 3 Facebook eligibility states plus live feed truth:
+ * - 'ready': Eligible for Meta catalog (does not mean exported or that Meta is running an ad)
+ * - 'fixes': Active (available/reserved) and not Facebook-hidden, but has blockers
+ * - 'notinfeed': Removed from Facebook, Draft, Sold, Unavailable, or Archived
+ * Also tracks:
+ * - inCatalogFeed: true ONLY when present in the actual published /api/facebook/catalog.json feed
+ * - isDraftPreview: true when this vehicle is unpublished or has draft edits differing from published
  */
-export function classifyVehicleForStudio(vehicle) {
+export function classifyVehicleForStudio(vehicle, opts = {}) {
   const v = vehicle || {};
+  const publishedVehicle = opts?.publishedVehicle || null;
+  const inCatalogFeed = Boolean(opts?.inCatalogFeed);
+  const isDraftPreview = opts?.publishedVehicle !== undefined
+    ? hasDraftDifference(v, publishedVehicle)
+    : v.status === 'draft';
   const diag = diagnoseVehicleForFacebook(v);
   const inActivePool = ['available', 'reserved'].includes(v.status);
+
+  if (v.facebookHidden) {
+    return {
+      bucket: 'notinfeed',
+      label: 'Not in feed',
+      badgeClass: 'fb-badge-notinfeed',
+      inCatalogFeed,
+      isDraftPreview,
+      facebookHidden: true,
+      diag,
+      blockers: ['Removed from Facebook catalog — click Add to Facebook to include it in the feed.'],
+      warnings: diag.warnings,
+    };
+  }
+
   if (!inActivePool) {
     const reason =
       v.status === 'sold'
@@ -74,25 +115,36 @@ export function classifyVehicleForStudio(vehicle) {
       bucket: 'notinfeed',
       label: 'Not in feed',
       badgeClass: 'fb-badge-notinfeed',
+      inCatalogFeed,
+      isDraftPreview,
+      facebookHidden: false,
       diag,
       blockers: [reason],
       warnings: diag.warnings,
     };
   }
+
   if (!diag.ready) {
     return {
       bucket: 'fixes',
       label: 'Needs fixes',
       badgeClass: 'fb-badge-fixes',
+      inCatalogFeed,
+      isDraftPreview,
+      facebookHidden: false,
       diag,
       blockers: diag.issues,
       warnings: diag.warnings,
     };
   }
+
   return {
     bucket: 'ready',
     label: 'Ready',
     badgeClass: 'fb-badge-ready',
+    inCatalogFeed,
+    isDraftPreview,
+    facebookHidden: false,
     diag,
     blockers: [],
     warnings: diag.warnings,
@@ -107,7 +159,7 @@ function showToast(message, isError = false) {
   el.classList.toggle('is-error', Boolean(isError));
   el.classList.add('is-open');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('is-open'), 3200);
+  toastTimer = setTimeout(() => el.classList.remove('is-open'), 3400);
 }
 
 async function copyText(text, successMsg) {
@@ -151,21 +203,56 @@ function getLiveOrigin() {
   }
 }
 
+function getPublishedFeedStockIds() {
+  const items = Array.isArray(state.publishedFeed?.items) ? state.publishedFeed.items : [];
+  const set = new Set();
+  for (const item of items) {
+    if (item?.id) set.add(String(item.id).toLowerCase());
+    if (item?.vehicle_id) set.add(String(item.vehicle_id).toLowerCase());
+  }
+  return set;
+}
+
 function getClassifiedVehicles() {
-  const list = Array.isArray(state.doc?.vehicles) ? state.doc.vehicles : [];
-  return list.map((v) => ({
-    vehicle: v,
-    title: getVehicleTitle(v),
-    stockId: String(v.stockId || v.id || '—'),
-    cover: getVehicleCover(v),
-    info: classifyVehicleForStudio(v),
-  }));
+  const draftList = Array.isArray(state.doc?.vehicles) ? state.doc.vehicles : [];
+  const pubList = Array.isArray(state.publishedDoc?.vehicles) ? state.publishedDoc.vehicles : [];
+  const pubById = new Map(pubList.filter((v) => v && v.id).map((v) => [v.id, v]));
+  const seen = new Set();
+  const merged = [];
+  for (const v of draftList) {
+    if (!v || !v.id) continue;
+    seen.add(v.id);
+    merged.push({ draft: v, published: pubById.get(v.id) || null });
+  }
+  for (const pv of pubList) {
+    if (!pv || !pv.id || seen.has(pv.id)) continue;
+    merged.push({ draft: pv, published: pv });
+  }
+  const feedIds = getPublishedFeedStockIds();
+  return merged.map(({ draft, published }) => {
+    const stockKey = String(draft.stockId || draft.id || '').toLowerCase();
+    const pubStockKey = String(published?.stockId || published?.id || '').toLowerCase();
+    const inCatalogFeed = Boolean(
+      (stockKey && feedIds.has(stockKey)) ||
+      (pubStockKey && feedIds.has(pubStockKey)) ||
+      feedIds.has(String(draft.id || '').toLowerCase())
+    );
+    return {
+      vehicle: draft,
+      publishedVehicle: published,
+      title: getVehicleTitle(draft),
+      stockId: String(draft.stockId || draft.id || '—'),
+      cover: getVehicleCover(draft),
+      info: classifyVehicleForStudio(draft, { publishedVehicle: published, inCatalogFeed }),
+    };
+  });
 }
 
 function getFilteredVehicles(all) {
   const q = state.search.trim().toLowerCase();
   return all.filter((row) => {
-    if (state.filter !== 'all' && row.info.bucket !== state.filter) return false;
+    if (state.filter === 'infeed' && !row.info.inCatalogFeed) return false;
+    if (state.filter !== 'all' && state.filter !== 'infeed' && row.info.bucket !== state.filter) return false;
     if (!q) return true;
     return (
       row.title.toLowerCase().includes(q) ||
@@ -183,10 +270,49 @@ function buildAdminFixUrl(vehicle) {
   return `/#edit=${encodeURIComponent(vehicle.id)}`;
 }
 
+async function toggleFacebookVisibility(vehicleId, nextHidden) {
+  if (!vehicleId || state.togglingFacebookId) return;
+  const draftCar = (state.doc?.vehicles || []).find((v) => v && v.id === vehicleId)
+    || (state.publishedDoc?.vehicles || []).find((v) => v && v.id === vehicleId);
+  if (!draftCar) return;
+  state.togglingFacebookId = vehicleId;
+  render();
+  try {
+    const res = await fetch('/api/owner/publish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        baseRevision: state.revision,
+        scope: { collection: 'vehicles', id: vehicleId, fields: ['facebookHidden'] },
+        patch: { facebookHidden: Boolean(nextHidden) },
+      }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      showToast(err.error || 'Could not update Facebook catalog status.', true);
+      return;
+    }
+    await refreshData();
+    showToast(
+      nextHidden
+        ? `Removed Stock #${draftCar.stockId || draftCar.id} from Facebook feed (website unchanged)`
+        : `Added Stock #${draftCar.stockId || draftCar.id} to Facebook feed (website unchanged)`
+    );
+  } catch {
+    showToast('Network error updating Facebook catalog status.', true);
+  } finally {
+    state.togglingFacebookId = null;
+    render();
+  }
+}
+
 function renderAdsView() {
   const all = getClassifiedVehicles();
+  const liveFeedCount = Number(state.publishedFeed?.count ?? all.filter((r) => r.info.inCatalogFeed).length);
   const counts = {
     all: all.length,
+    infeed: all.filter((r) => r.info.inCatalogFeed).length,
     ready: all.filter((r) => r.info.bucket === 'ready').length,
     fixes: all.filter((r) => r.info.bucket === 'fixes').length,
     notinfeed: all.filter((r) => r.info.bucket === 'notinfeed').length,
@@ -206,6 +332,12 @@ function renderAdsView() {
           const hiddenTag = row.vehicle.websiteHidden
             ? '<span class="fb-badge fb-badge-hidden">Website hidden</span>'
             : '';
+          const draftTag = row.info.isDraftPreview
+            ? '<span class="fb-badge fb-badge-draft">Draft preview</span>'
+            : '';
+          const liveBadge = row.info.inCatalogFeed
+            ? '<span class="fb-badge fb-badge-live">In catalog feed</span>'
+            : `<span class="fb-badge ${row.info.badgeClass}">${esc(row.info.label)}</span>`;
           return `
             <button type="button" class="fb-car-row${isSel ? ' is-selected' : ''}" data-select-car="${esc(row.vehicle.id)}">
               ${
@@ -220,9 +352,12 @@ function renderAdsView() {
                   <span>·</span>
                   <span>${esc(formatRm(row.vehicle.priceRm ?? row.vehicle.price))}</span>
                   ${hiddenTag}
+                  ${draftTag}
                 </div>
               </div>
-              <span class="fb-badge ${row.info.badgeClass}">${esc(row.info.label)}</span>
+              <div class="fb-row-badges">
+                ${liveBadge}
+              </div>
             </button>
           `;
         })
@@ -233,10 +368,12 @@ function renderAdsView() {
 
   if (selected) {
     const v = selected.vehicle;
+    const pubV = selected.publishedVehicle;
     const info = selected.info;
     const fixUrl = buildAdminFixUrl(v);
     const trackingUrl = buildFacebookAdUrl(v, origin, state.campaign, { includeUtm: true });
-    const campaignData = buildFacebookAdCampaignData(v, state.doc.profile || {}, origin, {
+    const previewSource = info.inCatalogFeed && !info.isDraftPreview && pubV ? pubV : v;
+    const campaignData = buildFacebookAdCampaignData(previewSource, state.doc.profile || {}, origin, {
       campaign: state.campaign,
       lang: state.lang,
       tone: 'clean',
@@ -245,15 +382,20 @@ function renderAdsView() {
       includeDraftLink: true,
     });
     const priceLabel = formatRm(v.priceRm ?? v.price);
-    const visibilityNote = v.websiteHidden
-      ? info.bucket === 'ready'
-        ? 'Hidden from website · Facebook listing stays live'
-        : 'Hidden from website'
-      : 'Live on website';
+    const websiteNote = v.websiteHidden
+      ? 'Website: Hidden'
+      : ['available', 'reserved', 'sold'].includes(v.status)
+        ? 'Website: Live'
+        : `Website: ${v.status || 'Draft'}`;
+    const fbNote = info.inCatalogFeed
+      ? 'Facebook: In catalog feed'
+      : v.facebookHidden
+        ? 'Facebook: Removed from Facebook'
+        : 'Facebook: Not in catalog feed';
 
     const issueItems = [
       ...info.blockers.map(
-        (b) => `<li class="fb-issue-item is-blocker"><span>${esc(b)}</span><a class="fb-btn fb-btn-sm" href="${esc(fixUrl)}">Fix in Admin</a></li>`
+        (b) => `<li class="fb-issue-item is-blocker"><span>${esc(b)}</span>${v.facebookHidden ? '' : `<a class="fb-btn fb-btn-sm" href="${esc(fixUrl)}">Fix in Admin</a>`}</li>`
       ),
       ...info.warnings.map(
         (w) => `<li class="fb-issue-item is-warning"><span>${esc(w)}</span><a class="fb-btn fb-btn-sm" href="${esc(fixUrl)}">Improve</a></li>`
@@ -261,10 +403,37 @@ function renderAdsView() {
     ];
 
     if (!issueItems.length) {
-      issueItems.push(
-        '<li class="fb-issue-item is-ok"><span>Ready for Meta Catalog & Dynamic Ads — all required fields present.</span></li>'
-      );
+      if (info.inCatalogFeed) {
+        issueItems.push(
+          '<li class="fb-issue-item is-ok"><span>In published catalog feed — eligible for Meta Commerce Manager sync (check Meta Ads Manager to confirm active ad delivery).</span></li>'
+        );
+      } else {
+        issueItems.push(
+          '<li class="fb-issue-item is-warning"><span>Ready (eligible) in draft, but not yet in the live published catalog feed. Publish in Website Admin to export it.</span><a class="fb-btn fb-btn-sm" href="/#admin">Publish in Admin</a></li>'
+        );
+      }
     }
+
+    const canToggleFacebook = Boolean(pubV) && ['available', 'reserved'].includes(pubV.status || v.status);
+    const isToggling = state.togglingFacebookId === v.id;
+    const fbToggleBtn = canToggleFacebook
+      ? v.facebookHidden
+        ? `<button type="button" class="fb-btn fb-btn-primary" id="studioToggleFacebookBtn" data-fb-action="add" data-fb-car="${esc(v.id)}"${isToggling ? ' disabled' : ''}>${isToggling ? 'Updating…' : 'Add to Facebook'}</button>`
+        : `<button type="button" class="fb-btn fb-btn-danger" id="studioToggleFacebookBtn" data-fb-action="remove" data-fb-car="${esc(v.id)}"${isToggling ? ' disabled' : ''}>${isToggling ? 'Updating…' : 'Remove from Facebook'}</button>`
+      : '';
+
+    const statusBadges = [
+      info.inCatalogFeed
+        ? '<span class="fb-badge fb-badge-live">In catalog feed</span>'
+        : `<span class="fb-badge ${info.badgeClass}">${esc(info.label)}</span>`,
+      info.isDraftPreview ? '<span class="fb-badge fb-badge-draft">Draft preview</span>' : '',
+    ].filter(Boolean).join(' ');
+
+    const previewLabel = info.isDraftPreview
+      ? '<span class="fb-preview-tag fb-badge-draft">Draft preview (unpublished changes)</span>'
+      : info.inCatalogFeed
+        ? '<span class="fb-preview-tag fb-badge-live">Published feed preview</span>'
+        : '<span class="fb-preview-tag fb-badge-notinfeed">Preview only (not in feed)</span>';
 
     inspectorMarkup = `
       <div class="fb-card fb-section">
@@ -277,16 +446,17 @@ function renderAdsView() {
             }
             <div>
               <h2 class="fb-inspector-title">${esc(selected.title)}</h2>
-              <p class="fb-inspector-sub">Stock #${esc(selected.stockId)} · ${esc(priceLabel)} · ${esc(visibilityNote)}</p>
+              <p class="fb-inspector-sub">Stock #${esc(selected.stockId)} · ${esc(priceLabel)} · ${esc(websiteNote)} · ${esc(fbNote)}</p>
             </div>
           </div>
-          <span class="fb-badge ${info.badgeClass}">${esc(info.label)}</span>
+          <div class="fb-row-badges">${statusBadges}</div>
         </div>
 
         <ul class="fb-issue-list">${issueItems.join('')}</ul>
 
         <div class="fb-actions-row">
-          <a class="fb-btn fb-btn-primary" href="${esc(fixUrl)}">${info.bucket === 'ready' ? 'Edit in Website Admin' : 'Fix in Website Admin'}</a>
+          ${fbToggleBtn}
+          <a class="fb-btn" href="${esc(fixUrl)}">${info.bucket === 'ready' ? 'Edit in Website Admin' : 'Fix in Website Admin'}</a>
           <a class="fb-btn" href="${esc(trackingUrl)}" target="_blank" rel="noopener">Open landing link</a>
         </div>
       </div>
@@ -313,14 +483,17 @@ function renderAdsView() {
       </div>
 
       <div class="fb-card fb-section">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-          <p class="fb-section-label" style="margin:0;">Ad preview</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <p class="fb-section-label" style="margin:0;">Ad preview</p>
+            ${previewLabel}
+          </div>
           <button type="button" class="fb-btn fb-btn-sm" id="studioCopyAdTextBtn">Copy ad text</button>
         </div>
         <div class="fb-ad-preview">
           <div class="fb-ad-preview-head">
             <div>${esc(state.doc.profile?.facebookPageId || 'Danny Recon Select')}</div>
-            <span>Sponsored</span>
+            <span>${info.isDraftPreview ? 'Draft preview' : 'Sponsored'}</span>
           </div>
           ${
             selected.cover
@@ -346,7 +519,8 @@ function renderAdsView() {
     <div class="fb-header">
       <div>
         <h1 class="fb-title">Facebook Ads</h1>
-        <p class="fb-subtitle">${counts.ready} ready in feed · ${counts.fixes} need fixes · ${counts.notinfeed} not in feed</p>
+        <p class="fb-subtitle">${liveFeedCount} in catalog feed · ${counts.ready} ready (eligible) · ${counts.fixes} need fixes · ${counts.notinfeed} not in feed</p>
+        <p class="fb-truth-note">Ready means eligible for the feed — it does not mean exported or that Meta is running an ad.</p>
       </div>
     </div>
 
@@ -358,6 +532,7 @@ function renderAdsView() {
       <div class="fb-filters" role="group" aria-label="Filter by Facebook feed status">
         ${[
           ['all', 'All', counts.all],
+          ['infeed', 'In catalog feed', counts.infeed],
           ['ready', 'Ready', counts.ready],
           ['fixes', 'Needs fixes', counts.fixes],
           ['notinfeed', 'Not in feed', counts.notinfeed],
@@ -383,9 +558,13 @@ function renderSettingsView() {
   const origin = getLiveOrigin();
   const csvUrl = `${origin}/api/facebook/catalog.csv`;
   const jsonUrl = `${origin}/api/facebook/catalog.json`;
-  const feed = buildFacebookCatalogFeed(state.doc, { origin, includeSold: false });
+  const liveCount = Number(state.publishedFeed?.count ?? 0);
+  const draftEligibleCount = buildFacebookCatalogFeed(state.doc, { origin, includeSold: false }).count;
   const pixelId = state.doc.profile?.facebookPixelId || '';
   const pageId = state.doc.profile?.facebookPageId || '';
+  const diffNote = draftEligibleCount !== liveCount
+    ? ` (${draftEligibleCount} eligible in draft — publish in Website Admin to update the live feed.)`
+    : '';
 
   return `
     <div class="fb-header">
@@ -397,20 +576,20 @@ function renderSettingsView() {
 
     <div class="fb-settings-grid">
       <div class="fb-card fb-section">
-        <p class="fb-section-label">Meta Catalog Feeds</p>
-        <p class="fb-field-hint" style="margin-bottom:12px;">${feed.count} eligible vehicle(s) currently exported to Meta Commerce Manager.</p>
+        <p class="fb-section-label">Meta Catalog Feeds (Published)</p>
+        <p class="fb-field-hint" style="margin-bottom:12px;">${liveCount} vehicle(s) currently in the live published feed.${esc(diffNote)}</p>
 
         <div class="fb-field">
-          <label for="studioCsvUrl">Catalog CSV feed</label>
+          <label for="studioCsvUrl">Live published CSV feed</label>
           <div class="fb-url-box">
             <input id="studioCsvUrl" class="fb-input" type="text" readonly value="${esc(csvUrl)}">
             <button type="button" class="fb-btn fb-btn-sm" data-copy-url="${esc(csvUrl)}" data-copy-label="Catalog CSV URL copied">Copy</button>
-            <button type="button" class="fb-btn fb-btn-sm" id="studioDownloadCsvBtn">Download</button>
+            <button type="button" class="fb-btn fb-btn-sm" id="studioDownloadCsvBtn">Download live CSV</button>
           </div>
         </div>
 
         <div class="fb-field" style="margin-bottom:0;">
-          <label for="studioJsonUrl">Catalog JSON feed</label>
+          <label for="studioJsonUrl">Live published JSON feed</label>
           <div class="fb-url-box">
             <input id="studioJsonUrl" class="fb-input" type="text" readonly value="${esc(jsonUrl)}">
             <button type="button" class="fb-btn fb-btn-sm" data-copy-url="${esc(jsonUrl)}" data-copy-label="Catalog JSON URL copied">Copy</button>
@@ -491,6 +670,15 @@ function bindEvents() {
     };
   });
 
+  const toggleFbBtn = document.getElementById('studioToggleFacebookBtn');
+  if (toggleFbBtn) {
+    toggleFbBtn.onclick = () => {
+      const carId = toggleFbBtn.dataset.fbCar;
+      const nextHidden = toggleFbBtn.dataset.fbAction === 'remove';
+      toggleFacebookVisibility(carId, nextHidden);
+    };
+  }
+
   const campaignSel = document.getElementById('studioCampaignSelect');
   if (campaignSel) {
     campaignSel.onchange = (e) => {
@@ -529,16 +717,22 @@ function bindEvents() {
 
   const dlCsvBtn = document.getElementById('studioDownloadCsvBtn');
   if (dlCsvBtn) {
-    dlCsvBtn.onclick = () => {
-      const feed = buildFacebookCatalogFeed(state.doc, { origin: getLiveOrigin(), includeSold: false });
-      const blob = new Blob([feed.csv], { type: 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'danny-facebook-catalog.csv';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(`Downloaded CSV (${feed.count} vehicles)`);
+    dlCsvBtn.onclick = async () => {
+      try {
+        const res = await fetch('/api/facebook/catalog.csv', { credentials: 'same-origin' });
+        if (!res.ok) throw new Error('Could not fetch live catalog CSV');
+        const csvText = await res.text();
+        const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'danny-facebook-catalog.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Downloaded live published CSV (${state.publishedFeed?.count ?? 0} vehicles)`);
+      } catch {
+        showToast('Could not download live catalog CSV.', true);
+      }
     };
   }
 
@@ -625,6 +819,43 @@ function render() {
   bindEvents();
 }
 
+async function refreshData() {
+  const [ownerRes, feedRes] = await Promise.all([
+    fetch('/api/owner/content', { credentials: 'same-origin' }),
+    fetch('/api/facebook/catalog.json', { credentials: 'same-origin' }).catch(() => null),
+  ]);
+  if (ownerRes.status === 401) {
+    location.href = '/owner-login/';
+    return false;
+  }
+  if (!ownerRes.ok) throw new Error('Could not load inventory.');
+  const payload = await ownerRes.json();
+  const draftDoc = payload?.draft?.document || payload?.published?.document || { vehicles: [], profile: {}, finance: {}, homepage: {} };
+  const pubDoc = payload?.published?.document || { vehicles: [], profile: {}, finance: {}, homepage: {} };
+  state.doc = draftDoc;
+  state.publishedDoc = pubDoc;
+  state.revision = Number(payload?.draft?.revision ?? payload?.published?.revision ?? 0);
+
+  if (feedRes && feedRes.ok) {
+    const feedJson = await feedRes.json().catch(() => null);
+    if (feedJson && Array.isArray(feedJson.items)) {
+      state.publishedFeed = {
+        count: Number(feedJson.count ?? feedJson.items.length),
+        items: feedJson.items,
+        source: 'published-api',
+      };
+      return true;
+    }
+  }
+  const fallbackFeed = buildFacebookCatalogFeed(pubDoc, { origin: getLiveOrigin(), includeSold: false });
+  state.publishedFeed = {
+    count: fallbackFeed.count,
+    items: fallbackFeed.items,
+    source: 'published-fallback',
+  };
+  return true;
+}
+
 async function boot() {
   applyTheme(getTheme());
   document.getElementById('studioThemeBtn')?.addEventListener('click', () => {
@@ -633,16 +864,8 @@ async function boot() {
 
   render();
   try {
-    const res = await fetch('/api/owner/content', { credentials: 'same-origin' });
-    if (res.status === 401) {
-      location.href = '/owner-login/';
-      return;
-    }
-    if (!res.ok) throw new Error('Could not load inventory.');
-    const payload = await res.json();
-    const doc = payload?.draft?.document || payload?.published?.document || { vehicles: [], profile: {}, finance: {}, homepage: {} };
-    state.doc = doc;
-    state.revision = Number(payload?.draft?.revision ?? payload?.published?.revision ?? 0);
+    const ok = await refreshData();
+    if (!ok) return;
     state.loading = false;
     render();
   } catch (err) {

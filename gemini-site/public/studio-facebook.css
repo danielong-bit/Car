@@ -767,3 +767,58 @@ html:not([data-theme="dark"]):not(.dark) .fb-logo-dark { display: none; }
     flex-wrap: wrap;
   }
 }
+
+/* Batch 2: Truthful catalog feed badges & Remove/Add Facebook action */
+.fb-badge-live {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+[data-theme="dark"] .fb-badge-live {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+.fb-badge-draft {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+[data-theme="dark"] .fb-badge-draft {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+.fb-btn-danger {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.32);
+  color: #be123c;
+}
+.fb-btn-danger:hover {
+  background: rgba(244, 63, 94, 0.2);
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #9f1239;
+}
+[data-theme="dark"] .fb-btn-danger {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+}
+.fb-row-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.fb-truth-note {
+  font-size: 12px;
+  color: var(--fb-text-secondary);
+  margin: 4px 0 0;
+}
+.fb-preview-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
