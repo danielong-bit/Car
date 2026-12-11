@@ -108,6 +108,37 @@ export class ShowroomContent{
     let input=path.endsWith('/rollback')?prevBefore?.document:body.document;
     let draftInput=input;
     let draftOnlyQuickEdit=false;
+    if(body.scope&&path==='/api/owner/content'){
+     try{
+      const {collection,id,fields}=body.scope;
+      if(!['vehicles','stories','tintPackages'].includes(collection)||typeof id!=='string'||!id)throw Error('Choose a valid item to save.');
+      const latestDraftBase=old?.document?structuredClone(old.document):(published?.document?structuredClone(published.document):{vehicles:[],stories:[],homepage:{},profile:{},finance:{},articles:[],tintPackages:[]});
+      const draftList=latestDraftBase[collection]||[];
+      const draftIdx=draftList.findIndex(x=>x&&x.id===id);
+      if(Array.isArray(fields)&&fields.length>0){
+       const allowedFields=fields.filter(f=>typeof f==='string'&&f&&!['id','__proto__','constructor','prototype'].includes(f));
+       if(!allowedFields.length)throw Error('Choose a valid field to save.');
+       const patchSource=(body.patch&&typeof body.patch==='object'&&!Array.isArray(body.patch))?body.patch:null;
+       if(!patchSource)throw Error('Provide changes to save.');
+       if(draftIdx>=0){
+        draftList[draftIdx]=applyFieldPatch(draftList[draftIdx],patchSource,allowedFields);
+       }else{
+        const pubItem=(published?.document?.[collection]||[]).find(x=>x&&x.id===id);
+        if(pubItem)draftList.push(applyFieldPatch(pubItem,patchSource,allowedFields));
+        else throw Error('Item not found in draft.');
+       }
+      }else if(body.item&&typeof body.item==='object'&&!Array.isArray(body.item)){
+       if(draftIdx<0)draftList.push(structuredClone(body.item));
+       else draftList[draftIdx]=structuredClone(body.item);
+      }else{
+       throw Error('Provide an item or field patch to save.');
+      }
+      latestDraftBase[collection]=draftList;
+      validateContent(latestDraftBase,false);
+      input=latestDraftBase;
+      draftInput=latestDraftBase;
+     }catch(e){return json({error:e.message},400);}
+    }
     if(body.scope&&path==='/api/owner/publish'){
      try{
       let baseline=published?.document;
@@ -194,7 +225,7 @@ export class ShowroomContent{
      const keep=new Set([...referencedMedia(input),...referencedMedia(published?.document),...referencedMedia(keptDraftDoc)]);
      removedMedia=referencedMedia(prevBefore.document).filter(f=>!keep.has(f));
     }
-    const pendingChanges=draftOnlyQuickEdit?true:((isRollback||body.scope)?JSON.stringify(publicContent(keptDraftDoc,'',{includeWebsiteHidden:true}))!==JSON.stringify(publicContent(input,'',{includeWebsiteHidden:true})):path==='/api/owner/content');
+    const pendingChanges=path==='/api/owner/content'?true:(draftOnlyQuickEdit?true:((isRollback||body.scope)?JSON.stringify(publicContent(keptDraftDoc,'',{includeWebsiteHidden:true}))!==JSON.stringify(publicContent(input,'',{includeWebsiteHidden:true})):false));
     await store.write('draft',{...snapshot,document:keptDraftDoc,pendingChanges});return json({ok:true,revision:snapshot.revision,updatedAt:snapshot.updatedAt,pendingChanges,published:effectivePublish,draftOnly:draftOnlyQuickEdit});
    });
    if(result.ok&&removedMedia.length){
