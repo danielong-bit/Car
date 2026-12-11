@@ -127,10 +127,14 @@
     const locStr = String(v.location || '').toLowerCase();
     const showroomId = locStr.includes('zaman') ? 'zaman-motors' : locStr.includes('venture') ? 'v-ventures' : 'mai-auto';
     const visibleRawGal = Array.isArray(v.gallery) ? v.gallery.filter((g) => g && (g.url || g.src) && g.visible !== false) : [];
+    const savedCoverId = String(v.coverPhotoId || '').trim();
     const savedCoverCandidate = v.coverImageUrl || v.image || '';
-    const matchedVisibleCover = savedCoverCandidate ? visibleRawGal.find((g) => !g.video && sameMediaUrl(g.url || g.src, savedCoverCandidate)) : null;
+    const matchedById = savedCoverId ? visibleRawGal.find((g) => !g.video && g.id && String(g.id).trim() === savedCoverId) : null;
+    const matchedByUrl = !matchedById && savedCoverCandidate ? visibleRawGal.find((g) => !g.video && sameMediaUrl(g.url || g.src, savedCoverCandidate)) : null;
+    const matchedVisibleCover = matchedById || matchedByUrl;
     const firstVisiblePhoto = visibleRawGal.find((g) => !g.video);
     const rawCover = (matchedVisibleCover && (matchedVisibleCover.url || matchedVisibleCover.src)) || (firstVisiblePhoto && (firstVisiblePhoto.url || firstVisiblePhoto.src)) || savedCoverCandidate || `${ASSETS}/audi-s5/main-car-16x9.jpg`;
+    const resolvedCoverPhotoId = String((matchedVisibleCover && matchedVisibleCover.id) || (firstVisiblePhoto && firstVisiblePhoto.id) || savedCoverId || '').trim();
     const hiddenGallery = [];
     const gal = [];
     if (Array.isArray(v.gallery) && v.gallery.length) {
@@ -177,6 +181,7 @@
       engine: v.engine || '—',
       color: v.exteriorColor || v.color || '—',
       image: fixMediaAsset(rawCover),
+      coverPhotoId: resolvedCoverPhotoId,
       gallery: gal,
       focalX: Number(v.focalX ?? 50),
       focalY: Number(v.focalY ?? 54),
@@ -248,7 +253,7 @@
     if (car.color !== snap.color) mark('color', ['color', 'exteriorColor']);
     if (car.showroomId !== snap.showroomId) mark('showroomId', ['location', 'showroomId']);
     if (JSON.stringify(car.highlights || []) !== JSON.stringify(snap.highlights || [])) mark('highlights', ['highlights']);
-    if (car.image !== snap.image) mark('image', ['image', 'coverImageUrl']);
+    if (car.image !== snap.image || String(car.coverPhotoId || '') !== String(snap.coverPhotoId || '')) mark('image', ['image', 'coverImageUrl', 'coverPhotoId']);
     if (Number(car.focalX ?? 50) !== Number(snap.focalX ?? 50) || Number(car.focalY ?? 54) !== Number(snap.focalY ?? 54) || Number(car.zoom ?? 100) !== Number(snap.zoom ?? 100)) {
       mark('focal', ['focalX', 'focalY', 'zoom']);
     }
@@ -287,7 +292,7 @@
       if (editedFields.has('color')) { out.color = car.color; out.exteriorColor = car.color; }
       if (editedFields.has('showroomId')) { out.location = sr.label; out.showroomId = car.showroomId; }
       if (editedFields.has('highlights')) { out.highlights = car.highlights; }
-      if (editedFields.has('image')) { out.image = car.image; out.coverImageUrl = car.image; }
+      if (editedFields.has('image')) { out.image = car.image; out.coverImageUrl = car.image; out.coverPhotoId = car.coverPhotoId || ''; }
       if (editedFields.has('focal')) { out.focalX = car.focalX; out.focalY = car.focalY; out.zoom = car.zoom; }
       if (editedFields.has('auctionSheet')) { out.auctionReport = serializeCmsAuctionReport(car, out); }
       if (editedFields.has('gallery')) { out.gallery = serializeCmsGallery(car); }
@@ -317,6 +322,7 @@
       showroomId: car.showroomId,
       image: car.image,
       coverImageUrl: car.image,
+      coverPhotoId: car.coverPhotoId || '',
       focalX: car.focalX,
       focalY: car.focalY,
       zoom: car.zoom,
@@ -497,8 +503,13 @@
         baseDoc.vehicles = state.vehicles.map((c) => toCmsVehicle(c));
         baseDoc.profile = { ...(baseDoc.profile || {}), phone: state.siteConfig.whatsapp || WA_PHONE };
       }
-      const payload = { document: baseDoc, baseRevision: state.draftRevision };
-      if (scope) payload.scope = scope;
+      const isFieldPatch = Boolean(scope && Array.isArray(scope.fields) && scope.fields.length && updatedCmsCar);
+      const patchObj = isFieldPatch
+        ? Object.fromEntries(scope.fields.filter((k) => Object.prototype.hasOwnProperty.call(updatedCmsCar, k)).map((k) => [k, updatedCmsCar[k]]))
+        : null;
+      const payload = isFieldPatch
+        ? { baseRevision: state.draftRevision, scope, patch: patchObj }
+        : { document: baseDoc, baseRevision: state.draftRevision, ...(scope ? { scope } : {}) };
       try {
         const res = await fetch('/api/owner/publish', {
           method: 'POST',
@@ -519,20 +530,33 @@
         if (res.ok) {
           const okData = await res.json().catch(() => ({}));
           if (okData.revision != null) state.draftRevision = Number(okData.revision);
-          state.cmsDocument = baseDoc;
-          if (updatedCar && updatedCmsCar) {
-            updatedCar._raw = structuredClone(updatedCmsCar);
-            delete updatedCar._newAuctionReport;
-          } else {
-            const byId = new Map((baseDoc.vehicles || []).map((x) => [x.id, x]));
-            state.vehicles.forEach((v) => {
-              if (byId.has(v.id)) {
-                v._raw = structuredClone(byId.get(v.id));
-                delete v._newAuctionReport;
+          if (isFieldPatch && patchObj) {
+            if (state.cmsDocument && Array.isArray(state.cmsDocument.vehicles)) {
+              const docIdx = state.cmsDocument.vehicles.findIndex((x) => x && x.id === vehicleId);
+              if (docIdx >= 0) {
+                state.cmsDocument.vehicles[docIdx] = { ...state.cmsDocument.vehicles[docIdx], ...structuredClone(patchObj) };
               }
-            });
+            }
+            if (updatedCar) {
+              updatedCar._raw = { ...(updatedCar._raw || {}), ...structuredClone(patchObj) };
+              delete updatedCar._newAuctionReport;
+            }
+          } else {
+            state.cmsDocument = baseDoc;
+            if (updatedCar && updatedCmsCar) {
+              updatedCar._raw = structuredClone(updatedCmsCar);
+              delete updatedCar._newAuctionReport;
+            } else {
+              const byId = new Map((baseDoc.vehicles || []).map((x) => [x.id, x]));
+              state.vehicles.forEach((v) => {
+                if (byId.has(v.id)) {
+                  v._raw = structuredClone(byId.get(v.id));
+                  delete v._newAuctionReport;
+                }
+              });
+            }
           }
-          showToast('Published live to Cloudflare ✓');
+          showToast((okData.draftOnly || okData.published === false) ? 'Saved to draft only. Publish in Studio to go live.' : 'Published live to Cloudflare ✓');
           return true;
         } else {
           const err = await res.json().catch(() => ({}));
@@ -608,14 +632,18 @@
     el.classList.add(dir > 0 ? 'detail-glide-next' : 'detail-glide-prev');
     if (delayClass) el.classList.add(delayClass);
   }
-  const calcMonthly = (price, down = 10, yrs = 9, rate = 2.5) => {
+  const calcMonthly = (price, down, yrs, rate) => {
+    const fin = state.cmsDocument?.finance || {};
+    const d = down ?? (Number.isFinite(Number(fin.downPayment)) ? Number(fin.downPayment) : 10);
+    const y = yrs ?? (Number.isFinite(Number(fin.tenure)) ? Number(fin.tenure) : 9);
+    const rt = rate ?? (Number.isFinite(Number(fin.rate)) ? Number(fin.rate) : 2.5);
     const p = Number(price) || 0;
     if (p <= 0) return 0;
-    const loan = p * (1 - down / 100);
-    const months = Math.max(1, yrs * 12);
-    const method = String(state.cmsDocument?.finance?.method || 'reducing').toLowerCase();
-    if (method === 'flat') return Math.round((loan + loan * (rate / 100) * yrs) / months);
-    const r = (rate / 100) / 12;
+    const loan = p * (1 - d / 100);
+    const months = Math.max(1, y * 12);
+    const method = String(fin.method || 'reducing').toLowerCase();
+    if (method === 'flat') return Math.round((loan + loan * (rt / 100) * y) / months);
+    const r = Math.pow(1 + rt / 100, 1 / 12) - 1;
     if (r <= 0) return Math.round(loan / months);
     return Math.round((loan * r) / (1 - Math.pow(1 + r, -months)));
   };
@@ -1155,7 +1183,7 @@
     const item = typeof photoOrSrc === 'object' && photoOrSrc
       ? photoOrSrc
       : (car && Array.isArray(car.gallery) ? car.gallery.find((g) => g.src === src) : null);
-    const isCover = Boolean(car && src && sameMediaUrl(src, car.image));
+    const isCover = Boolean(car && ((car.coverPhotoId && item && item.id) ? String(item.id) === String(car.coverPhotoId) : (src && sameMediaUrl(src, car.image))));
     const fallbackX = isCover ? (car.focalX ?? 50) : 50;
     const fallbackY = isCover ? (car.focalY ?? 54) : 50;
     const fallbackZ = isCover ? (car.zoom ?? 100) : 100;
@@ -1718,7 +1746,7 @@
     const gal = ensureCarGallery(car);
     const active = getActiveEditPhoto(car);
     const f = getPhotoFraming(car, active);
-    const isCover = sameMediaUrl(active.src, car.image);
+    const isCover = (car.coverPhotoId && active.id) ? String(active.id) === String(car.coverPhotoId) : sameMediaUrl(active.src, car.image);
     const img = document.getElementById('ownerPreviewImg');
     img.src = active.src;
     img.style.objectPosition = `${f.focalX}% ${f.focalY}%`;
@@ -1740,7 +1768,7 @@
     const strip = document.getElementById('ownerGalleryStrip');
     strip.innerHTML = gal.map((g, idx) => {
       const selected = idx === state.activeEditPhotoIdx;
-      const isCov = sameMediaUrl(g.src, car.image);
+      const isCov = (car.coverPhotoId && g.id) ? String(g.id) === String(car.coverPhotoId) : sameMediaUrl(g.src, car.image);
       const gf = getPhotoFraming(car, g);
       return `<div class="relative shrink-0"><img src="${g.src}" alt="${esc(g.label)}" data-select-gal-idx="${idx}" class="w-16 h-12 rounded-lg object-cover cursor-pointer border-2 transition-all ${selected ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/40' : 'border-transparent opacity-80 hover:opacity-100'}" style="object-position:${gf.focalX}% ${gf.focalY}%;" />${isCov ? '<span class="pointer-events-none absolute top-0.5 left-0.5 px-1 py-px rounded bg-black/75 text-white text-[8px] font-bold uppercase tracking-wider leading-tight">Cover</span>' : ''}<span data-gal-size-idx="${idx}" class="hidden"></span>${gal.length > 1 ? `<button type="button" data-del-gal-idx="${idx}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">×</button>` : ''}</div>`;
     }).join('');
@@ -2317,6 +2345,7 @@
     const active = getActiveEditPhoto(c);
     if (!active) return;
     c.image = active.src;
+    c.coverPhotoId = active.id || '';
     const f = getPhotoFraming(c, active);
     c.focalX = f.focalX; c.focalY = f.focalY; c.zoom = f.zoom;
     state.editDirty = true; updateEditDirtyUI();
