@@ -1154,8 +1154,25 @@
     document.getElementById('compareCountText').textContent = `${state.compareIds.length} Selected`;
   }
 
+  const MODAL_IDS = ['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal', 'deleteConfirmModal'];
   let modalHistoryPushed = false;
   let suppressHashCheck = false;
+  function hasOpenModal() {
+    return MODAL_IDS.some((id) => document.getElementById(id)?.classList.contains('open'));
+  }
+  function syncBodyScrollLock() {
+    const locked = hasOpenModal();
+    document.body.style.overflow = locked ? 'hidden' : '';
+    if (document.documentElement?.style) document.documentElement.style.overflow = '';
+    if (!locked && modalHistoryPushed) {
+      modalHistoryPushed = false;
+      try {
+        if (location.hash.startsWith('#car/') || location.hash === '#admin' || (history.state && history.state.drsModal)) {
+          history.replaceState(null, '', location.pathname + location.search);
+        }
+      } catch (e) {}
+    }
+  }
   function markModalOpened(targetHash = null) {
     document.body.style.overflow = 'hidden';
     const hash = targetHash ? (targetHash.startsWith('#') ? targetHash : '#' + targetHash) : (location.hash || '');
@@ -1170,6 +1187,7 @@
   function closeLightboxOnly() {
     lightboxFromDetail = false;
     document.getElementById('lightboxModal')?.classList.remove('open');
+    syncBodyScrollLock();
   }
   function closeAllModals(fromPop = false, keepHistory = false) {
     lightboxFromDetail = false;
@@ -1178,25 +1196,26 @@
       cancelOwnerEdit();
     }
     pendingDeleteId = null;
-    ['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal', 'deleteConfirmModal'].forEach((id) => {
+    MODAL_IDS.forEach((id) => {
       const el = document.getElementById(id); if (el) el.classList.remove('open');
     });
-    document.body.style.overflow = '';
     suppressHashCheck = true;
     if (!keepHistory) {
-      try { if (location.hash.startsWith('#car/') || location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-      if (modalHistoryPushed && !fromPop) {
-        modalHistoryPushed = false;
-        try { if (history.state && history.state.drsModal) history.back(); } catch (e) {}
-      } else modalHistoryPushed = false;
+      modalHistoryPushed = false;
+      try {
+        if (location.hash.startsWith('#car/') || location.hash === '#admin' || (history.state && history.state.drsModal)) {
+          history.replaceState(null, '', location.pathname + location.search);
+        }
+      } catch (e) {}
     } else if (location.hash.startsWith('#car/') || location.hash === '#admin') {
       try { history.replaceState(modalHistoryPushed ? { drsModal: true } : null, '', location.pathname + location.search); } catch (e) {}
     }
+    syncBodyScrollLock();
     setTimeout(() => { suppressHashCheck = false; }, 120);
   }
   document.addEventListener('click', (e) => { const btn = e.target.closest('[data-close-modal]'); if (btn) { e.preventDefault(); e.stopPropagation(); if (btn.id === 'closeLightboxBtn' && lightboxFromDetail) closeLightboxOnly(); else closeAllModals(); } }, true);
   window.addEventListener('popstate', () => {
-    if (['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal'].some((id) => document.getElementById(id)?.classList.contains('open'))) closeAllModals(true);
+    if (hasOpenModal()) closeAllModals(true);
   });
 
   function getCarFullGallery(car) {
@@ -2687,6 +2706,7 @@
     if (modal) modal.classList.remove('open');
     const errBox = document.getElementById('deleteConfirmError');
     if (errBox) { errBox.textContent = ''; errBox.classList.add('hidden'); }
+    syncBodyScrollLock();
   }
 
   function openDeleteConfirm(carId) {
@@ -2705,6 +2725,7 @@
     if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Delete listing'; }
     const modal = document.getElementById('deleteConfirmModal');
     if (modal) modal.classList.add('open');
+    syncBodyScrollLock();
     scheduleIcons();
   }
 
@@ -2747,6 +2768,7 @@
     if (document.getElementById('cmdPalette')?.classList.contains('open')) {
       renderCmdResults(document.getElementById('cmdInput')?.value || '');
     }
+    syncBodyScrollLock();
   }
 
   function recordDeletedVehicle(car, origIdx, localOnly) {
@@ -2789,6 +2811,7 @@
       if (document.getElementById('cmdPalette')?.classList.contains('open')) {
         renderCmdResults(document.getElementById('cmdInput')?.value || '');
       }
+      syncBodyScrollLock();
     };
     if (entry.localOnly) {
       reinsertClientCar();
