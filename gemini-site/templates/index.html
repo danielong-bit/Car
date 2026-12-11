@@ -30,7 +30,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'system-ui', 'sans-serif'] } } } };
   </script>
-  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261211f" />
+  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261211g" />
 </head>
 <body class="selection:bg-[#38bdf8]/30 selection:text-white">
   <div id="scrollProgress" aria-hidden="true"></div>
@@ -371,7 +371,7 @@
             <div id="detailPrice" class="mt-2.5 text-3xl font-bold tracking-tight text-[var(--text-primary)]"></div>
           </div>
           <div id="detailSpecsGrid" class="grid grid-cols-2 gap-2 text-xs"></div>
-          <div class="rounded-2xl p-4 bg-[var(--bg-subtle)] space-y-3.5">
+          <div id="detailLoanCalcBox" class="rounded-2xl p-4 bg-[var(--bg-subtle)] space-y-3.5">
             <div class="flex items-end justify-between border-b border-[var(--border-subtle)] pb-2.5 gap-3">
               <div><span class="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">Est. Monthly</span><span id="calcMonthlyOut" class="text-2xl font-bold"></span></div>
               <div class="text-right"><span class="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">Road Tax / yr</span><span id="calcRoadTaxOut" class="text-sm font-bold text-[var(--text-primary)]"></span></div>
@@ -643,6 +643,6 @@
     </div>
   </div>
 
-  <script defer src="/apple-showroom.js?v=apple-20261211f"></script>
+  <script defer src="/apple-showroom.js?v=apple-20261211g"></script>
 </body>
 </html>
