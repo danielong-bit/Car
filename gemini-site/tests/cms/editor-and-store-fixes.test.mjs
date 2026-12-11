@@ -1857,3 +1857,155 @@ test('Unpriced vehicle shows Enquire everywhere and hides detail loan calculator
   assert.equal(getEl('detailLoanCalcBox').classList.contains('hidden'), false, 'Detail loan calculator must be visible when vehicle has a price');
   assert.ok(getEl('calcDownLabel').textContent.includes('RM 36,980'), `Priced car downpayment must render, got: ${getEl('calcDownLabel').textContent}`);
 });
+
+test('New listings start without a borrowed Audi S5 cover photo', async () => {
+  const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+  const doc = {
+    vehicles: [
+      {
+        id: 'bmw-m2-26815',
+        stockId: '26815',
+        make: 'BMW',
+        brand: 'BMW',
+        model: 'M2 Coupe',
+        year: 2024,
+        price: 369800,
+        priceRm: 369800,
+        status: 'available',
+        coverImageUrl: '/assets/uploads/m2-grey.jpg',
+        gallery: [{ id: 'p2', url: '/assets/uploads/m2-grey.jpg', visible: true }],
+      },
+    ],
+    stories: [],
+    tintPackages: [],
+    homepage: {},
+    profile: { phone: '60125686528' },
+    finance: { rate: 2.5, tenure: 9 },
+  };
+
+  const { sandbox, getEl } = createShowroomDomSandbox(doc, '');
+  sandbox.fetch = async (url) => {
+    if (String(url).includes('/api/owner/content')) {
+      return { ok: true, status: 200, json: async () => ({ draft: { document: doc, revision: 1 } }) };
+    }
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+  vm.runInNewContext(scriptSrc, sandbox);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+
+  // Trigger Add Car from owner bar
+  getEl('addCarBtn').click({});
+  const previewSrc = String(getEl('ownerPreviewImg').src || '');
+  assert.ok(!previewSrc.includes('audi-s5'), `New car must not borrow Audi S5 cover, got: ${previewSrc}`);
+  assert.ok(previewSrc.startsWith('data:image/svg+xml'), `New car must use neutral placeholder SVG, got: ${previewSrc}`);
+  assert.ok(!getEl('vehicleGrid').innerHTML.includes('audi-s5'), 'Inventory grid must not render borrowed Audi S5 cover for new car');
+});
+
+test('Separate vehicle page applies same price rules for RM 0 and null (Enquire, no 9-yr loan quote, no RM 0 in WhatsApp)', async () => {
+  const { initialVehicleMarkup } = await import('../../public/vehicle-initial.mjs');
+  const { estimate } = await import('../../public/inventory-domain.mjs');
+  const { estimateVehiclePayment } = await import('../../public/vehicle-tools.mjs');
+  const showroomSrc = await fs.readFile(path.join(siteRoot, 'public/showroom.mjs'), 'utf8');
+
+  const doc = {
+    profile: { phone: '60125686528' },
+    finance: { rate: 2.5, tenure: 9, downPayment: 10, method: 'reducing' },
+  };
+  const unpricedZero = {
+    id: 'porsche-zero',
+    stockId: '99002',
+    make: 'Porsche',
+    model: 'New Arrival',
+    year: 2025,
+    priceRm: 0,
+    status: 'available',
+    gallery: [{ id: 'g1', url: '/assets/uploads/porsche-1.jpg', visible: true }],
+  };
+
+  assert.equal(estimate(unpricedZero, doc.finance), null, 'estimate() must return null for priceRm === 0');
+  assert.throws(() => estimateVehiclePayment(unpricedZero, doc.finance, 10, 9), /Price is not provided/);
+
+  const html = initialVehicleMarkup(unpricedZero, doc, { base: '/', pathname: '/vehicle/porsche-zero/' });
+  assert.match(html, />Enquire</);
+  assert.ok(!html.includes('9-yr loan quote'), 'Unpriced separate vehicle page must not offer 9-yr loan quote chip');
+  assert.ok(!html.includes('id="vehicleCalculator"'), 'Unpriced separate vehicle page must hide loan calculator');
+  assert.ok(!html.includes('RM 0') && !html.includes('RM%200'), 'Unpriced separate vehicle page must never contain RM 0 in HTML or WhatsApp links');
+  assert.ok(html.includes(encodeURIComponent('Please share the price.')), 'Primary WhatsApp draft must ask for the price');
+  assert.ok(html.includes('Stock%20%2399002') || html.includes('99002'), 'WhatsApp draft must keep exact stock ID');
+
+  // Verify showroom.mjs uses the same hasPrice guard for 9-yr loan quote and calculator
+  assert.ok(showroomSrc.includes("const hasPrice=Number(v.priceRm)>0;"), 'showroom.mjs must guard on Number(v.priceRm) > 0');
+  assert.ok(showroomSrc.includes("${hasPrice?calculatorMarkup(v,d.finance,lang):''}"), 'showroom.mjs must hide calculator when unpriced');
+});
+
+test('Detail modal ArrowRight/ArrowLeft steps photos and never switches cars (car switching reserved for labelled buttons)', async () => {
+  const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+  const doc = {
+    vehicles: [
+      {
+        id: 'porsche-1',
+        stockId: '99002',
+        make: 'Porsche',
+        brand: 'Porsche',
+        model: '911 Carrera',
+        year: 2025,
+        price: 0,
+        priceRm: 0,
+        status: 'available',
+        coverImageUrl: '/assets/uploads/porsche-1.jpg',
+        gallery: [
+          { id: 'p1', url: '/assets/uploads/porsche-1.jpg', visible: true },
+          { id: 'p2', url: '/assets/uploads/porsche-2.jpg', visible: true },
+        ],
+      },
+      {
+        id: 'bmw-m2-26815',
+        stockId: '26815',
+        make: 'BMW',
+        brand: 'BMW',
+        model: 'M2 Coupe',
+        year: 2024,
+        price: 369800,
+        priceRm: 369800,
+        status: 'available',
+        coverImageUrl: '/assets/uploads/m2-grey.jpg',
+        gallery: [{ id: 'm1', url: '/assets/uploads/m2-grey.jpg', visible: true }],
+      },
+    ],
+    stories: [],
+    tintPackages: [],
+    homepage: {},
+    profile: { phone: '60125686528' },
+    finance: { rate: 2.5, tenure: 9 },
+  };
+
+  const { sandbox, getEl } = createShowroomDomSandbox(doc, '?vehicle=porsche-1');
+  const winListeners = {};
+  const origWinAdd = sandbox.window.addEventListener;
+  sandbox.window.addEventListener = (type, fn) => {
+    (winListeners[type] ||= []).push(fn);
+    if (origWinAdd) origWinAdd(type, fn);
+  };
+  sandbox.document.activeElement = { tagName: 'BODY' };
+
+  vm.runInNewContext(scriptSrc, sandbox);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+
+  assert.equal(getEl('detailTitle').textContent, '911 Carrera');
+  assert.equal(getEl('detailPhotoCounter').textContent, '1 / 2');
+
+  // Press ArrowRight: must advance photo to 2 / 2 and STAY on 911 Carrera (never switch to M2)
+  for (const fn of winListeners.keydown || []) {
+    fn({ key: 'ArrowRight', metaKey: false, ctrlKey: false, shiftKey: false, preventDefault() {} });
+  }
+  assert.equal(getEl('detailTitle').textContent, '911 Carrera', 'ArrowRight in detail view must not switch cars');
+  assert.equal(getEl('detailPhotoCounter').textContent, '2 / 2', 'ArrowRight in detail view must advance photo');
+  const waAfterKey = decodeURIComponent(getEl('detailWhatsappLink').href);
+  assert.ok(waAfterKey.includes('911 Carrera') && waAfterKey.includes('Stock #99002'), `WhatsApp draft must stay on Porsche, got: ${waAfterKey}`);
+
+  // Labelled Next Car button must still switch to the M2
+  getEl('detailNextCarBtn').click({});
+  assert.equal(getEl('detailTitle').textContent, 'M2 Coupe', 'Labelled Next Car button must switch cars');
+});
