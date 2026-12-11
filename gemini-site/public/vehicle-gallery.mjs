@@ -261,9 +261,10 @@ export function bindGallery(photos,title,lang,base,openPhoto){
   try{
    const source=await cache.load(detail);commit(source,true);
    if(token!==request||!stage.isConnected)return;
-   for(const offset of [1,-1,2,-2]){
-    const neighbour=photos[filtered[wrapIndex(selectedPosition+offset,filtered.length)]];
-    if(neighbour&&neighbour!==photo)void cache.load(staticSrc(neighbour.url,base),'low').catch(()=>{});
+   const saveData=Boolean(typeof navigator!=='undefined'&&navigator.connection&&navigator.connection.saveData);
+   if(!saveData&&filtered.length>1){
+    const nextPhoto=photos[filtered[wrapIndex(selectedPosition+1,filtered.length)]];
+    if(nextPhoto&&nextPhoto!==photo)void cache.load(staticSrc(nextPhoto.url,base),'low').catch(()=>{});
    }
   }catch{
    if(token!==request||!stage.isConnected||previewShown)return;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeDocument, resolveCoverPhotoUrl, estimate } from '../../public/inventory-domain.mjs';
@@ -159,4 +159,20 @@ test('Warp Speed UI contracts: Admin bar Facebook Studio, Single Estimate label,
   assert.match(INDEX_HTML, />Estimate</);
   assert.match(WS_JS, /syncPlanViewing/);
   assert.match(WS_JS, /syncSameBudgetRail/);
+});
+
+test('Warp Speed property: vehicle gallery preloads strictly 1 next photo and respects saveData; unused legacy files stay deleted', () => {
+  const galleryJs = readFileSync(new URL('../../public/vehicle-gallery.mjs', import.meta.url), 'utf8');
+
+  assert.doesNotMatch(galleryJs, /for\(const offset of \[1,-1,2,-2\]\)/);
+  assert.match(galleryJs, /wrapIndex\(selectedPosition\+1,filtered\.length\)/);
+  assert.match(galleryJs, /navigator\.connection\.saveData/);
+
+  for (const deadFile of ['contact-lanyard.mjs', 'mobile-filter-sheet.css', 'workbench-theme.css']) {
+    assert.equal(
+      existsSync(new URL(`../../public/${deadFile}`, import.meta.url)),
+      false,
+      `Unused legacy file should be removed: ${deadFile}`
+    );
+  }
 });
