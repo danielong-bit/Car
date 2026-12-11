@@ -136,10 +136,13 @@ export default{
   if(response.status===404&&vehiclePage)response=await env.ASSETS.fetch(new Request(new URL('/audi/',url),assetRequest));
   if(publicPage&&response.ok&&response.headers.get('Content-Type')?.includes('text/html')&&env.CONTENT_STORE){
    try{
-    const published=await env.CONTENT_STORE.get(env.CONTENT_STORE.idFromName('showroom')).fetch(new Request(new URL('/api/content/published',url)));
+    const pubUrl=new URL('/api/content/published',url);
+    const hiddenLookupKey=url.searchParams.get('vehicle')||url.searchParams.get('car')||(path.match(/^\/(?:vehicle|stock)\/([^/?#]+)/i)?.[1]||'');
+    if(hiddenLookupKey)pubUrl.searchParams.set('resolveHiddenVehicle',decodeURIComponent(hiddenLookupKey));
+    const published=await env.CONTENT_STORE.get(env.CONTENT_STORE.idFromName('showroom')).fetch(new Request(pubUrl));
     if(!published.ok)throw Error('Published content unavailable');
     const {document}=await published.json();
-    const vehicle=findVehicleByQueryOrPath(document,path,url.searchParams);
+    const vehicle=findVehicleByQueryOrPath(document,path,url.searchParams)||document?.hiddenLandingVehicle||null;
     if(vehiclePage&&document&&!vehicle)return vehicleNotFound();
     if(document){
      const data=JSON.stringify(document).replaceAll('<','\\u003c').replaceAll('>','\\u003e');

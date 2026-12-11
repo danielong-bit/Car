@@ -1,6 +1,6 @@
 import {validateContent,publicContent,referencedMedia} from './content-contracts.mjs';
 import {visitorAnalytics} from './visitor-analytics.mjs';
-import {buildFacebookCatalogFeed} from './public/facebook-catalog.mjs';
+import {buildFacebookCatalogFeed,diagnoseVehicleForFacebook,findVehicleByQueryOrPath} from './public/facebook-catalog.mjs';
 const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store',...extra}});
 const CHUNK=60000;
 const MEDIA_CLEANUP_BATCH=25;
@@ -44,10 +44,23 @@ export class ShowroomContent{
  async fetch(request){
   const url=new URL(request.url),path=url.pathname;
   if(((path==='/api/analytics/visit'||path==='/api/analytics/event')&&request.method==='POST')||(path==='/api/owner/analytics'&&request.method==='GET'))return visitorAnalytics(this.storage,request);
-  if(path==='/api/content/published'){const p=await this.read('published');return json(p?{...p,document:publicContent(p.document,url.origin)}:{document:null,revision:0});}
+  if(path==='/api/content/published'){
+   const p=await this.read('published');
+   if(!p)return json({document:null,revision:0});
+   const pubDoc=publicContent(p.document,url.origin);
+   const hiddenKey=String(url.searchParams.get('resolveHiddenVehicle')||'').trim();
+   if(hiddenKey){
+    const allPublic=publicContent(p.document,url.origin,{includeWebsiteHidden:true});
+    const match=findVehicleByQueryOrPath(allPublic,'/',new URLSearchParams([['vehicle',hiddenKey]]));
+    if(match&&match.websiteHidden&&['available','reserved'].includes(match.status)&&diagnoseVehicleForFacebook(match).ready){
+     pubDoc.hiddenLandingVehicle=match;
+    }
+   }
+   return json({...p,document:pubDoc});
+  }
   if((path==='/api/facebook/catalog.csv'||path==='/api/facebook/catalog.json')&&['GET','HEAD'].includes(request.method)){
    const p=await this.read('published');
-   let doc=p?.document?publicContent(p.document,url.origin):null;
+   let doc=p?.document?publicContent(p.document,url.origin,{includeWebsiteHidden:true}):null;
    if(!doc&&this.env?.ASSETS){try{const baseRes=await this.env.ASSETS.fetch(new URL('/published-baseline.json',request.url));if(baseRes.ok)doc=(await baseRes.json()).document;}catch{}}
    const feed=buildFacebookCatalogFeed(doc||{vehicles:[]},url.origin);
    if(path.endsWith('.csv'))return new Response(request.method==='HEAD'?null:feed.csv,{status:200,headers:{'Content-Type':'text/csv; charset=utf-8','Cache-Control':'public, max-age=300','Access-Control-Allow-Origin':'*'}});
@@ -172,7 +185,7 @@ export class ShowroomContent{
     try{validateContent(input,effectivePublish);}catch(e){return json({error:e.message},400);}
     const snapshot={document:input,revision:(old?.revision||0)+1,updatedAt:new Date().toISOString()};
     if(effectivePublish){
-     const files=referencedMedia(publicContent(input));for(const file of files){if(!await store.storage.get('media:'+file)){const existing=await this.env.ASSETS.fetch(new URL(file,request.url));if(!existing.ok)return json({error:'An uploaded file is missing. Re-upload it before publishing.'},400);}}
+     const files=referencedMedia(publicContent(input,'',{includeWebsiteHidden:true}));for(const file of files){if(!await store.storage.get('media:'+file)){const existing=await this.env.ASSETS.fetch(new URL(file,request.url));if(!existing.ok)return json({error:'An uploaded file is missing. Re-upload it before publishing.'},400);}}
      if(published)await store.write('previous',published);await store.write('published',snapshot);await store.storage.put('public-media',files);
     }
     const isRollback=path.endsWith('/rollback');
@@ -181,7 +194,7 @@ export class ShowroomContent{
      const keep=new Set([...referencedMedia(input),...referencedMedia(published?.document),...referencedMedia(keptDraftDoc)]);
      removedMedia=referencedMedia(prevBefore.document).filter(f=>!keep.has(f));
     }
-    const pendingChanges=draftOnlyQuickEdit?true:((isRollback||body.scope)?JSON.stringify(publicContent(keptDraftDoc))!==JSON.stringify(publicContent(input)):path==='/api/owner/content');
+    const pendingChanges=draftOnlyQuickEdit?true:((isRollback||body.scope)?JSON.stringify(publicContent(keptDraftDoc,'',{includeWebsiteHidden:true}))!==JSON.stringify(publicContent(input,'',{includeWebsiteHidden:true})):path==='/api/owner/content');
     await store.write('draft',{...snapshot,document:keptDraftDoc,pendingChanges});return json({ok:true,revision:snapshot.revision,updatedAt:snapshot.updatedAt,pendingChanges,published:effectivePublish,draftOnly:draftOnlyQuickEdit});
    });
    if(result.ok&&removedMedia.length){

@@ -1,4 +1,4 @@
-const vehicleKeys=['id','stockId','brand','make','model','variant','body','year','manufactureYear','registrationYear','price','priceRm','monthlyEstimateRm','mileage','mileageKm','engine','engineCc','power','torque','color','exteriorColor','interiorColor','sub','status','sample','gallery','galleryUrls','coverImageUrl','coverPhotoId','specs','features','tour','featured','presenter','chassisNumber','chassisCode','conditionType','transmission','fuelType','seats','auctionGrade','interiorGrade','conditionExample','auctionReport','conditionNotes','description','warrantyInfo','location','isFeatured','auctionHouse','gradeVerified','specialBadges','badgeLabel','lowKm','focalX','focalY','zoom','highlights','showroomId','origin'];
+const vehicleKeys=['id','stockId','brand','make','model','variant','body','year','manufactureYear','registrationYear','price','priceRm','monthlyEstimateRm','mileage','mileageKm','engine','engineCc','power','torque','color','exteriorColor','interiorColor','sub','status','websiteHidden','sample','gallery','galleryUrls','coverImageUrl','coverPhotoId','specs','features','tour','featured','presenter','chassisNumber','chassisCode','conditionType','transmission','fuelType','seats','auctionGrade','interiorGrade','conditionExample','auctionReport','conditionNotes','description','warrantyInfo','location','isFeatured','auctionHouse','gradeVerified','specialBadges','badgeLabel','lowKm','focalX','focalY','zoom','highlights','showroomId','origin'];
 function sameMediaUrl(a,b){
  const sa=String(a||'').trim(),sb=String(b||'').trim();
  if(!sa||!sb)return false;
@@ -28,8 +28,9 @@ export function validateContent(d,publishing=false){
  if(JSON.stringify(d).length>1500000)throw Error('Content is too large.');
  const visit=x=>{if(typeof x==='string'&&/^\s*(javascript:|data:text\/html)/i.test(x))throw Error('Unsafe link in content.');if(x&&typeof x==='object')Object.values(x).forEach(visit);};visit(d);return d;
 }
-export function publicContent(d,origin=''){
- const result={vehicles:d.vehicles.filter(v=>['available','reserved','sold'].includes(v.status)&&(v.status!=='sold'||d.homepage?.showSoldVehicles)).map(v=>{
+export function publicContent(d,origin='',opts={}){
+ const includeWebsiteHidden=Boolean(opts&&opts.includeWebsiteHidden);
+ const result={vehicles:d.vehicles.filter(v=>['available','reserved','sold'].includes(v.status)&&(includeWebsiteHidden||!v.websiteHidden)&&(v.status!=='sold'||d.homepage?.showSoldVehicles)).map(v=>{
   const clean=Object.fromEntries(vehicleKeys.filter(k=>k in v).map(k=>[k,v[k]]));
   const visibleGallery=(v.gallery||[]).filter(m=>m&&m.visible!==false);
   const savedCover=String(v.coverImageUrl||v.image||'').trim();

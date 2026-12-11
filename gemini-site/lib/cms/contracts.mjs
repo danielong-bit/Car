@@ -11,9 +11,10 @@ function sameMediaUrl(a, b) {
   const pb = sb.startsWith('/') ? sb : (sb.match(/^https?:\/\/[^/]+(\/.*)$/i)?.[1] || '');
   return Boolean(pa && pb && pa === pb && (sa.startsWith('/') !== sb.startsWith('/')));
 }
-const vehicleKeys = ['id','stockId','brand','model','body','year','price','mileage','engine','power','torque','color','sub','status','sample','gallery','specs','features','tour','featured','presenter','make','variant','chassisNumber','chassisCode','manufactureYear','registrationYear','conditionType','priceRm','monthlyEstimateRm','mileageKm','engineCc','transmission','fuelType','exteriorColor','interiorColor','auctionGrade','interiorGrade','auctionHouse','auctionReport','conditionExample','gradeVerified','conditionNotes','isFeatured','badgeLabel','location','warrantyInfo','description','coverImageUrl','galleryUrls'];
-export function publicDocument(d) {
-  const vehicles=(d.vehicles||[]).map(normalizeVehicle).filter(v=>['available','reserved','sold'].includes(v.status)&&(v.status!=='sold'||d.homepage?.showSoldVehicles!==false)).map(v=>{
+const vehicleKeys = ['id','stockId','brand','model','body','year','price','mileage','engine','power','torque','color','sub','status','websiteHidden','sample','gallery','specs','features','tour','featured','presenter','make','variant','chassisNumber','chassisCode','manufactureYear','registrationYear','conditionType','priceRm','monthlyEstimateRm','mileageKm','engineCc','transmission','fuelType','exteriorColor','interiorColor','auctionGrade','interiorGrade','auctionHouse','auctionReport','conditionExample','gradeVerified','conditionNotes','isFeatured','badgeLabel','location','warrantyInfo','description','coverImageUrl','galleryUrls'];
+export function publicDocument(d, opts = {}) {
+  const includeWebsiteHidden = Boolean(opts && opts.includeWebsiteHidden);
+  const vehicles=(d.vehicles||[]).map(normalizeVehicle).filter(v=>['available','reserved','sold'].includes(v.status)&&(includeWebsiteHidden||!v.websiteHidden)&&(v.status!=='sold'||d.homepage?.showSoldVehicles!==false)).map(v=>{
     const visibleGallery=v.gallery.filter(m=>m&&m.visible!==false);
     const savedCover=String(v.coverImageUrl||v.image||'').trim();
     const coverIdx=savedCover?visibleGallery.findIndex(m=>m.url&&!m.video&&sameMediaUrl(m.url,savedCover)):-1;

@@ -700,3 +700,99 @@ html:not(.dark) #appleSelectMenu {
 #detailStageFrame.is-fit-mode .detail-stage-underlay {
   object-fit: contain !important;
 }
+
+/* Defensive native styling for Remove confirmation dialog (works even before Tailwind CDN loads) */
+#deleteConfirmModal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+#deleteConfirmModal .sheet-panel {
+  width: 100%;
+  max-width: min(420px, calc(100vw - 32px));
+  box-sizing: border-box;
+  border-radius: 24px;
+  background: var(--bg-elevated, #16181d);
+  color: var(--text-primary, #f5f5f7);
+  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.14));
+  padding: 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#deleteConfirmModal .flex.items-start.justify-between {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+#deleteConfirmModal h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+#deleteConfirmCarInfo {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary, #f5f5f7);
+}
+#deleteConfirmBody {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary, #98989f);
+}
+#deleteConfirmModal .flex.items-center.justify-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+#cancelDeleteConfirmBtn {
+  padding: 9px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+  background: var(--bg-subtle, #23262f);
+  color: var(--text-primary, #f5f5f7);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#confirmDeleteCarBtn {
+  padding: 9px 18px;
+  border-radius: 12px;
+  border: 0;
+  background: #f43f5e;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#closeDeleteConfirmBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--bg-subtle, #23262f);
+  color: var(--text-primary, #f5f5f7);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
