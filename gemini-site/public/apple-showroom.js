@@ -261,13 +261,18 @@
     if (car.color !== snap.color) mark('color', ['color', 'exteriorColor']);
     if (car.showroomId !== snap.showroomId) mark('showroomId', ['location', 'showroomId']);
     if (JSON.stringify(car.highlights || []) !== JSON.stringify(snap.highlights || [])) mark('highlights', ['highlights']);
-    if (car.image !== snap.image || String(car.coverPhotoId || '') !== String(snap.coverPhotoId || '')) mark('image', ['image', 'coverImageUrl', 'coverPhotoId']);
+    const normUrl = (u) => {
+      const s = String(u || '').trim();
+      if (!s) return '';
+      try { const parsed = new URL(s, location.origin); return parsed.origin === location.origin ? parsed.pathname + parsed.search : parsed.href; } catch { return s; }
+    };
+    if (!sameMediaUrl(car.image, snap.image) || String(car.coverPhotoId || '') !== String(snap.coverPhotoId || '')) mark('image', ['image', 'coverImageUrl', 'coverPhotoId']);
     if (Number(car.focalX ?? 50) !== Number(snap.focalX ?? 50) || Number(car.focalY ?? 54) !== Number(snap.focalY ?? 54) || Number(car.zoom ?? 100) !== Number(snap.zoom ?? 100)) {
       mark('focal', ['focalX', 'focalY', 'zoom']);
     }
     const normGal = (list) => (list || []).map((g) => ({
       id: g.id || null,
-      src: g.src || '',
+      src: normUrl(g.src),
       label: g.label || '',
       cat: g.cat || '',
       focalX: g.focalX ?? null,
@@ -347,6 +352,7 @@
     vehicles: INITIAL_VEHICLES,
     deletedVehicles: [],
     cmsDocument: BOOT_CMS_DOC,
+    publishedDocument: BOOT_CMS_DOC ? structuredClone(BOOT_CMS_DOC) : null,
     draftRevision: 0,
     heroId: INITIAL_VEHICLES[0]?.id || null,
     lang: loadPref(LANG_KEY, 'en'),
@@ -408,6 +414,7 @@
       const doc = data?.document || data;
       if (doc && Array.isArray(doc.vehicles)) {
         state.cmsDocument = doc;
+        state.publishedDocument = structuredClone(doc);
         state.vehicles = doc.vehicles.map(mapCmsVehicle);
         state.hiddenLandingVehicle = doc.hiddenLandingVehicle ? mapCmsVehicle(doc.hiddenLandingVehicle) : null;
         state.heroId = state.vehicles[0]?.id || null;
@@ -424,6 +431,8 @@
         const payload = await res.json();
         const doc = payload?.draft?.document || payload?.published?.document;
         if (doc) state.cmsDocument = doc;
+        if (payload?.published?.document) state.publishedDocument = payload.published.document;
+        else if (doc && !state.publishedDocument) state.publishedDocument = structuredClone(doc);
         syncArchivedVehiclesFromCms(doc);
         state.draftRevision = Number(payload?.draft?.revision ?? payload?.published?.revision ?? 0);
         state.ownerAuthed = true;
@@ -495,6 +504,75 @@
       r.onload = () => resolve(r.result);
       r.readAsDataURL(file);
     });
+  }
+
+  async function saveDraftToCloudflare(opts = {}) {
+    if (!state.ownerAuthed) return { ok: false, error: 'Please sign in first.' };
+    const { vehicleId = null, editedFields = null, cmsFields = null, isNew = false } = opts || {};
+    const car = state.vehicles.find((v) => v.id === vehicleId) || null;
+    if (!car) return { ok: false, error: 'Vehicle not found.' };
+    const updatedCmsCar = toCmsVehicle(car, isNew ? null : editedFields);
+    const isFieldPatch = Boolean(!isNew && Array.isArray(cmsFields) && cmsFields.length);
+    const scope = isFieldPatch
+      ? { collection: 'vehicles', id: vehicleId, fields: cmsFields }
+      : { collection: 'vehicles', id: vehicleId };
+    const patchObj = isFieldPatch
+      ? Object.fromEntries(cmsFields.filter((k) => Object.prototype.hasOwnProperty.call(updatedCmsCar, k)).map((k) => [k, updatedCmsCar[k]]))
+      : null;
+    const payload = isFieldPatch
+      ? { baseRevision: state.draftRevision, scope, patch: patchObj }
+      : { baseRevision: state.draftRevision, scope, item: updatedCmsCar };
+    try {
+      const res = await fetch('/api/owner/content', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload),
+      });
+      if (res.status === 409) {
+        const err = await res.json().catch(() => ({}));
+        const msg = err.error || 'A newer edit exists. Reload before saving to avoid overwriting it.';
+        showToast(msg);
+        return { ok: false, conflict: true, error: msg };
+      }
+      if (res.status === 401) {
+        state.ownerAuthed = false; state.ownerMode = false; syncAuthChrome();
+        const msg = 'Session expired — please sign in again';
+        showToast(msg);
+        return { ok: false, error: msg };
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = err.error || 'Could not save draft.';
+        showToast(msg);
+        return { ok: false, error: msg };
+      }
+      const okData = await res.json().catch(() => ({}));
+      if (okData.revision != null) state.draftRevision = Number(okData.revision);
+      if (!state.cmsDocument) state.cmsDocument = { vehicles: [], stories: [], homepage: {}, profile: { name: 'Danny', phone: WA_PHONE }, finance: {}, articles: [], tintPackages: [] };
+      const list = Array.isArray(state.cmsDocument.vehicles) ? state.cmsDocument.vehicles : [];
+      const docIdx = list.findIndex((x) => x && x.id === vehicleId);
+      if (isFieldPatch && patchObj && docIdx >= 0) {
+        list[docIdx] = { ...list[docIdx], ...structuredClone(patchObj) };
+        car._raw = { ...(car._raw || {}), ...structuredClone(patchObj) };
+      } else if (docIdx >= 0) {
+        list[docIdx] = structuredClone(updatedCmsCar);
+        car._raw = structuredClone(updatedCmsCar);
+      } else {
+        list.push(structuredClone(updatedCmsCar));
+        car._raw = structuredClone(updatedCmsCar);
+      }
+      state.cmsDocument.vehicles = list;
+      delete car._localUnsaved;
+      delete car._newAuctionReport;
+      const sid = getVehicleStockId(car) || car.id;
+      showToast(`Draft saved · Stock #${sid} (not live yet)`);
+      renderAdminPanel();
+      return { ok: true, revision: state.draftRevision };
+    } catch (e) {
+      showToast('Network error while saving draft');
+      return { ok: false, error: 'Network error while saving draft.' };
+    }
   }
 
   let savePublishTimer = null;
@@ -590,7 +668,23 @@
               });
             }
           }
-          showToast((okData.draftOnly || okData.published === false) ? 'Saved to draft only. Publish in Studio to go live.' : 'Published live to Cloudflare ✓');
+          if (okData.published !== false && !okData.draftOnly) {
+            if (!state.publishedDocument) state.publishedDocument = { vehicles: [], stories: [], homepage: {}, profile: { name: 'Danny', phone: WA_PHONE }, finance: {}, articles: [], tintPackages: [] };
+            const pList = Array.isArray(state.publishedDocument.vehicles) ? state.publishedDocument.vehicles : [];
+            const pIdx = pList.findIndex((x) => x && x.id === vehicleId);
+            if (isFieldPatch && patchObj && pIdx >= 0) {
+              pList[pIdx] = { ...pList[pIdx], ...structuredClone(patchObj) };
+            } else if (updatedCmsCar) {
+              if (pIdx >= 0) pList[pIdx] = structuredClone(updatedCmsCar);
+              else pList.push(structuredClone(updatedCmsCar));
+            }
+            state.publishedDocument.vehicles = pList;
+          }
+          const pubSid = updatedCar ? (getVehicleStockId(updatedCar) || updatedCar.id) : '';
+          showToast((okData.draftOnly || okData.published === false)
+            ? 'Saved to draft only. Use Publish to website to go live.'
+            : (pubSid ? `Published Stock #${pubSid} to website ✓` : 'Published to website ✓'));
+          renderAdminPanel();
           return true;
         } else {
           const err = await res.json().catch(() => ({}));
@@ -1174,7 +1268,7 @@
     document.getElementById('compareCountText').textContent = `${state.compareIds.length} Selected`;
   }
 
-  const MODAL_IDS = ['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal', 'deleteConfirmModal'];
+  const MODAL_IDS = ['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal', 'deleteConfirmModal', 'publishConfirmModal', 'restoreStatusModal'];
   let modalHistoryPushed = false;
   let suppressHashCheck = false;
   function hasOpenModal() {
@@ -1209,7 +1303,11 @@
     document.getElementById('lightboxModal')?.classList.remove('open');
     syncBodyScrollLock();
   }
+  let detailReturnScrollY = null;
   function closeAllModals(fromPop = false, keepHistory = false) {
+    const wasDetailOpen = Boolean(document.getElementById('detailModal')?.classList.contains('open'));
+    const restoreScrollY = wasDetailOpen && detailReturnScrollY != null ? detailReturnScrollY : null;
+    if (wasDetailOpen) detailReturnScrollY = null;
     lightboxFromDetail = false;
     closeAppleSelectMenu();
     if (document.getElementById('ownerDrawer')?.classList.contains('open') && (state.editSnapshot || state.editIsNew)) {
@@ -1231,6 +1329,9 @@
       try { history.replaceState(modalHistoryPushed ? { drsModal: true } : null, '', location.pathname + location.search); } catch (e) {}
     }
     syncBodyScrollLock();
+    if (restoreScrollY != null && typeof window.scrollTo === 'function') {
+      try { window.scrollTo(0, restoreScrollY); } catch (e) {}
+    }
     setTimeout(() => { suppressHashCheck = false; }, 120);
   }
   document.addEventListener('click', (e) => { const btn = e.target.closest('[data-close-modal]'); if (btn) { e.preventDefault(); e.stopPropagation(); if (btn.id === 'closeLightboxBtn' && lightboxFromDetail) closeLightboxOnly(); else closeAllModals(); } }, true);
@@ -1238,13 +1339,34 @@
     if (hasOpenModal()) closeAllModals(true);
   });
 
+  function isPdfAsset(url) {
+    const s = String(url || '').trim();
+    return /\.pdf(?:$|[?#])/i.test(s) || /^data:application\/pdf/i.test(s);
+  }
+  function getCarPdfDocuments(car) {
+    const docs = [];
+    const seen = new Set();
+    const addDoc = (url, label) => {
+      const clean = String(url || '').trim();
+      if (!clean || !isPdfAsset(clean) || seen.has(clean)) return;
+      seen.add(clean);
+      docs.push({ src: displayMediaSrc(clean), rawSrc: clean, label: label || 'Auction / Inspection Report (PDF)' });
+    };
+    if (Array.isArray(car.gallery)) {
+      car.gallery.forEach((g) => { if (g && isPdfAsset(g.src)) addDoc(g.src, g.label || 'Vehicle Document (PDF)'); });
+    }
+    if (car.auctionSheet && isPdfAsset(car.auctionSheet)) {
+      addDoc(car.auctionSheet, car._raw?.auctionReport?.name || 'Original Auction Report (PDF)');
+    }
+    return docs;
+  }
   function getCarFullGallery(car) {
-    const realGal = Array.isArray(car.gallery) ? car.gallery.filter((g) => g && !isPlaceholderMedia(g.src)) : [];
-    const baseList = realGal.length ? realGal : (!isPlaceholderMedia(car.image) ? [{ label: 'Exterior', cat: 'Exterior', src: car.image }] : [{ label: 'No Photo', cat: 'Exterior', src: NO_PHOTO_PLACEHOLDER, isPlaceholder: true }]);
+    const realGal = Array.isArray(car.gallery) ? car.gallery.filter((g) => g && !isPlaceholderMedia(g.src) && !isPdfAsset(g.src)) : [];
+    const baseList = realGal.length ? realGal : (!isPlaceholderMedia(car.image) && !isPdfAsset(car.image) ? [{ label: 'Exterior', cat: 'Exterior', src: car.image }] : [{ label: 'No Photo', cat: 'Exterior', src: NO_PHOTO_PLACEHOLDER, isPlaceholder: true }]);
     const list = baseList.map((g) => ({
       ...g, cat: g.cat || (g.isDoc ? 'Docs' : /cockpit|interior|seat|climate|boot/i.test(g.label) ? 'Interior' : /engine/i.test(g.label) ? 'Engine' : 'Exterior'),
     }));
-    if (car.auctionSheet) list.push({ label: 'Auction Sheet', cat: 'Docs', src: car.auctionSheet, isDoc: true });
+    if (car.auctionSheet && !isPdfAsset(car.auctionSheet)) list.push({ label: 'Auction Sheet', cat: 'Docs', src: car.auctionSheet, isDoc: true });
     return list;
   }
   const preloadedImgs = new Map();
@@ -1360,12 +1482,21 @@
     if (shimmer) shimmer.classList.remove('hidden');
     const loader = new Image();
     loader.decoding = 'async';
+    const errOv = document.getElementById('detailImgErrorOverlay');
+    if (errOv) errOv.classList.add('hidden');
     loader.onload = () => {
       preloadedImgs.set(src, loader);
+      if (errOv) errOv.classList.add('hidden');
       if (typeof loader.decode === 'function') loader.decode().catch(() => {}).finally(commitSwap);
       else commitSwap();
     };
-    loader.onerror = commitSwap;
+    loader.onerror = () => {
+      commitSwap();
+      if (errOv) {
+        errOv.dataset.retrySrc = src;
+        errOv.classList.remove('hidden');
+      }
+    };
     loader.src = src;
   }
   function renderDetailGallery(car, dir = 0) {
@@ -1460,6 +1591,9 @@
     const car = findCarForDetail(carId);
     if (!car) return;
     const isSwitching = switchDir !== 0 && document.getElementById('detailModal').classList.contains('open');
+    if (!isSwitching && !document.getElementById('detailModal').classList.contains('open')) {
+      detailReturnScrollY = typeof window.scrollY === 'number' ? window.scrollY : 0;
+    }
     state.activeDetailId = carId; state.galleryCat = 'All'; state.galleryIdx = 0; state.splitCompareActive = false; lastGalleryKey = '';
     if (!isSwitching) lastDetailSrc = '';
     document.getElementById('compareSplitOverlay').classList.add('hidden');
@@ -1481,7 +1615,24 @@
     renderDetailGallery(car, isSwitching ? switchDir : 0);
     hiEl.innerHTML = (car.highlights || []).map((h) => `<span class="px-3 py-1 rounded-full text-xs font-medium bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)]">${esc(h)}</span>`).join('');
     const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
-    specsEl.innerHTML = [['Year', car.year], ['Mileage', car.mileage], ['Engine', car.engine], ['Showroom', sr.name]].map(([k, v]) => `<div class="rounded-xl p-3 bg-[var(--bg-subtle)]"><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(k)}</div><div class="font-semibold mt-0.5 truncate">${esc(v)}</div></div>`).join('');
+    const specVal = (v) => {
+      const s = String(v ?? '').trim();
+      return (!s || s === '—' || s === '-') ? 'Not listed' : s;
+    };
+    const gradeVal = getVehicleGradeLabel(car);
+    const srLabel = getVehicleShowroomLabel(car) || sr.name;
+    specsEl.innerHTML = [
+      ['Mileage', specVal(car.mileage)],
+      ['Auction Grade', specVal(gradeVal)],
+      ['Showroom', specVal(srLabel)],
+      ['Year', specVal(car.year)],
+    ].map(([k, v]) => `<div class="rounded-xl p-3 bg-[var(--bg-subtle)]"><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(k)}</div><div class="font-semibold mt-0.5 truncate">${esc(v)}</div></div>`).join('');
+    const docsWrap = document.getElementById('detailDocumentsWrap');
+    if (docsWrap) {
+      const pdfDocs = getCarPdfDocuments(car);
+      docsWrap.classList.toggle('hidden', !pdfDocs.length);
+      docsWrap.innerHTML = pdfDocs.map((d) => `<a href="${esc(d.src)}" target="_blank" rel="noopener" data-pdf-document="true" class="tap-target inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text-primary)] transition-colors"><span>📄 ${esc(d.label)}</span><span class="text-[var(--accent)]">Open PDF ↗</span></a>`).join('');
+    }
     if (isSwitching) {
       triggerDetailGlide(brandTop, switchDir);
       triggerDetailGlide(badge, switchDir);
@@ -1630,12 +1781,25 @@
     document.getElementById('adminKpiRes').textContent = state.vehicles.length - avail.length;
     document.getElementById('adminKpiValue').textContent = formatRM(avail.reduce((a, v) => a + (Number(v.price) || 0), 0));
     document.getElementById('adminLiveEditLabel').textContent = state.ownerMode ? 'Live Edit: ON' : 'Live Edit: OFF';
+    const pendingList = getPendingPublishVehicles();
+    const pendingById = new Map(pendingList.map((p) => [p.car.id, p]));
+    const pubLabelEl = document.getElementById('adminPublishNowLabel');
+    if (pubLabelEl) {
+      pubLabelEl.textContent = pendingList.length ? `Publish to website (${pendingList.length})` : 'Publish to website';
+    }
     document.getElementById('adminInventoryList').innerHTML = state.vehicles.map((car) => {
       const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
       const stockId = getVehicleStockId(car);
+      const pending = pendingById.get(car.id);
+      const draftTag = pending
+        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold ml-1.5">${pending.isNew ? 'Draft' : 'Draft changes'}</span>`
+        : '';
+      const publishBtn = pending
+        ? `<button type="button" data-admin-publish="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold">Publish</button>`
+        : '';
       return `<div class="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)]">
-        <div class="flex items-center gap-3 min-w-0"><img src="${displayMediaSrc(car.image)}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})</div><div class="text-xs text-[var(--text-secondary)]">${stockId ? `Stock #${esc(stockId)} · ` : ''}${formatPrice(car.price)} · ${esc(sr.name)}</div></div></div>
-        <div class="flex items-center gap-1.5"><button type="button" data-admin-status="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${statusPillClass(car.status)}">${esc(car.status)} ↻</button><button type="button" data-admin-edit="${esc(car.id)}" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Edit</button><button type="button" data-admin-poster="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold">9:16</button><button type="button" data-admin-delete="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 text-xs font-semibold">Delete</button></div>
+        <div class="flex items-center gap-3 min-w-0"><img src="${displayMediaSrc(car.image)}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})${draftTag}</div><div class="text-xs text-[var(--text-secondary)]">${stockId ? `Stock #${esc(stockId)} · ` : ''}${formatPrice(car.price)} · ${esc(sr.name)}</div></div></div>
+        <div class="flex items-center gap-1.5">${publishBtn}<button type="button" data-admin-status="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${statusPillClass(car.status)}">${esc(car.status)} ↻</button><button type="button" data-admin-edit="${esc(car.id)}" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Edit</button><button type="button" data-admin-poster="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold">9:16</button><button type="button" data-admin-delete="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 text-xs font-semibold">Delete</button></div>
       </div>`;
     }).join('');
     const delSection = document.getElementById('adminDeletedSection');
@@ -1649,9 +1813,14 @@
         const car = entry.car;
         const stockId = getVehicleStockId(car);
         const label = formatDeleteVehicleLabel(car);
+        const statusNote = entry.localOnly
+          ? 'Unsaved draft'
+          : entry.needsStatusChoice
+            ? 'Archived · choose status on restore'
+            : `Hidden from website · ${car.status || 'Saved status'}`;
         return `<div class="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-elevated)]">
-          <div class="flex items-center gap-3 min-w-0 opacity-75"><img src="${displayMediaSrc(car.image)}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 grayscale" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(label)}</div><div class="text-xs text-[var(--text-secondary)]">${stockId ? `Stock #${esc(stockId)} · ` : ''}${entry.localOnly ? 'Unsaved draft' : 'Archived'}</div></div></div>
-          <button type="button" data-admin-restore="${esc(entry.id)}" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 text-xs font-bold">Undo / Restore</button>
+          <div class="flex items-center gap-3 min-w-0 opacity-75"><img src="${displayMediaSrc(car.image)}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 grayscale" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(label)}</div><div class="text-xs text-[var(--text-secondary)]">${stockId ? `Stock #${esc(stockId)} · ` : ''}${esc(statusNote)}</div></div></div>
+          <button type="button" data-admin-restore="${esc(entry.id)}" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 text-xs font-bold">${entry.needsStatusChoice ? 'Restore…' : 'Undo / Restore'}</button>
         </div>`;
       }).join('');
     }
@@ -1968,40 +2137,102 @@
     return ext || intG || '—';
   }
 
-  function openCompareModal() {
-    const cars = state.compareIds.map((id) => state.vehicles.find((v) => v.id === id)).filter(Boolean);
-    if (cars.length < 2) return;
-    const norm = (val) => String(val ?? '—').trim().toLowerCase().replace(/\s+/g, ' ');
+  state.compareMode = 'diff'; // 'diff' (Differences only) | 'all' (Show all)
+  function buildCompareShortlistUrl(cars) {
+    const u = new URL(location.href);
+    u.hash = '';
+    u.searchParams.delete('vehicle');
+    u.searchParams.delete('car');
+    u.searchParams.set('compare', cars.map((c) => getVehicleStockId(c) || c.id).join(','));
+    return u.toString();
+  }
+  function renderCompareBody() {
+    const cars = state.compareIds.slice(0, 3).map((id) => state.vehicles.find((v) => v.id === id)).filter(Boolean);
+    if (cars.length < 2) return false;
+    const missing = (val) => {
+      const s = String(val ?? '').trim();
+      return (!s || s === '—' || s === '-' || /^not provided$/i.test(s)) ? 'Not listed' : s;
+    };
+    const norm = (val) => missing(val).toLowerCase().replace(/\s+/g, ' ');
+    const validPrices = cars.map((c) => Number(c.price)).filter((n) => Number.isFinite(n) && n > 0);
+    const minPrice = validPrices.length ? Math.min(...validPrices) : null;
+    const hasPriceGap = validPrices.length >= 2 && new Set(validPrices.map((n) => Math.round(n))).size > 1;
+    const renderPriceCell = (c) => {
+      const p = Number(c.price);
+      if (!Number.isFinite(p) || p <= 0) return '<span class="font-bold">Enquire</span>';
+      const gap = hasPriceGap && minPrice != null
+        ? (Math.round(p) === Math.round(minPrice)
+          ? '<div class="text-[10px] font-bold text-emerald-500 mt-0.5">Lowest</div>'
+          : `<div class="text-[10px] font-bold text-amber-500 mt-0.5">+RM ${Math.round(p - minPrice).toLocaleString('en-MY')}</div>`)
+        : '';
+      return `<div class="font-bold tabular-nums">${formatPrice(p)}</div>${gap}`;
+    };
+    const getVerifiedOptions = (c) => {
+      const opts = Array.isArray(c.highlights) ? c.highlights.map((x) => String(x || '').trim()).filter(Boolean) : [];
+      return opts.length ? opts.join(' · ') : 'Not listed';
+    };
     const rows = [
-      { key: 'price', label: 'Price', raw: (c) => (Number(c.price) > 0 ? String(Math.round(Number(c.price))) : 'enquire'), render: (c) => `<span class="font-bold">${formatPrice(c.price)}</span>` },
-      { key: 'mileage', label: 'Mileage', raw: (c) => norm(c.mileage || '—'), render: (c) => esc(c.mileage || '—') },
-      { key: 'grade', label: 'Grade', raw: (c) => norm(getVehicleGradeLabel(c)), render: (c) => esc(getVehicleGradeLabel(c)) },
-      { key: 'showroom', label: 'Showroom', raw: (c) => norm(getVehicleShowroomLabel(c)), render: (c) => esc(getVehicleShowroomLabel(c)) },
-      { key: 'monthly', label: 'Est. / mo', raw: (c) => (Number(c.price) > 0 ? String(calcMonthly(c.price)) : '—'), render: (c) => (c.price > 0 ? formatRM(calcMonthly(c.price)) : '—') },
-      { key: 'roadtax', label: 'Road Tax', raw: (c) => { const rt = calcRoadTax(c); return rt != null ? String(rt) : '—'; }, render: (c) => { const rt = calcRoadTax(c); return rt != null ? formatRM(rt) : '—'; } },
-      { key: 'status', label: 'Status', raw: (c) => norm(c.status), render: (c) => `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusPillClass(c.status)}">${esc(c.status)}</span>` },
-      { key: 'year', label: 'Year', raw: (c) => String(c.year || ''), render: (c) => esc(c.year) },
-      { key: 'color', label: 'Color', raw: (c) => norm(c.color || '—'), render: (c) => esc(c.color || '—') },
-      { key: 'engine', label: 'Engine', raw: (c) => norm(c.engine || '—'), render: (c) => esc(c.engine || '—') },
+      { key: 'price', label: 'Price', raw: (c) => (Number(c.price) > 0 ? String(Math.round(Number(c.price))) : 'enquire'), render: renderPriceCell },
+      { key: 'mileage', label: 'Mileage', raw: (c) => norm(c.mileage), render: (c) => esc(missing(c.mileage)) },
+      { key: 'year', label: 'Year', raw: (c) => norm(c.year), render: (c) => esc(missing(c.year)) },
+      { key: 'grade', label: 'Auction Grade', raw: (c) => norm(getVehicleGradeLabel(c)), render: (c) => esc(missing(getVehicleGradeLabel(c))) },
+      { key: 'options', label: 'Verified Options', raw: (c) => norm(getVerifiedOptions(c)), render: (c) => esc(getVerifiedOptions(c)) },
+      { key: 'showroom', label: 'Showroom', raw: (c) => norm(getVehicleShowroomLabel(c)), render: (c) => esc(missing(getVehicleShowroomLabel(c))) },
+      { key: 'status', label: 'Status', raw: (c) => norm(c.status), render: (c) => `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${statusPillClass(c.status)}">${esc(missing(c.status))}</span>` },
+      { key: 'monthly', label: 'Est. / mo', raw: (c) => (Number(c.price) > 0 ? String(calcMonthly(c.price)) : 'not listed'), render: (c) => (Number(c.price) > 0 ? formatRM(calcMonthly(c.price)) : 'Not listed') },
+      { key: 'roadtax', label: 'Road Tax', raw: (c) => { const rt = calcRoadTax(c); return rt != null ? String(rt) : 'not listed'; }, render: (c) => { const rt = calcRoadTax(c); return rt != null ? formatRM(rt) : 'Not listed'; } },
+      { key: 'color', label: 'Color', raw: (c) => norm(c.color), render: (c) => esc(missing(c.color)) },
+      { key: 'engine', label: 'Engine', raw: (c) => norm(c.engine), render: (c) => esc(missing(c.engine)) },
     ];
     const analyzed = rows.map((row) => {
       const distinct = new Set(cars.map((c) => row.raw(c)));
       return { ...row, isDiff: distinct.size > 1 };
     });
-    const diffLabels = analyzed.filter((r) => r.isDiff).map((r) => r.label);
+    const diffRows = analyzed.filter((r) => r.isDiff);
+    const diffLabels = diffRows.map((r) => r.label);
+    const visibleRows = (state.compareMode === 'diff' && diffRows.length) ? diffRows : analyzed;
+    const colsCls = cars.length === 3 ? 'compare-cols-3 grid-cols-3' : 'compare-cols-2 grid-cols-2';
+    const shortlistUrl = buildCompareShortlistUrl(cars);
+
+    const toolbar = `<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="inline-flex p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-bold" role="group" aria-label="Compare filter">
+        <button type="button" data-compare-mode="diff" class="px-3 py-1 rounded-full transition-colors ${state.compareMode === 'diff' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--text-secondary)]'}">Differences only</button>
+        <button type="button" data-compare-mode="all" class="px-3 py-1 rounded-full transition-colors ${state.compareMode === 'all' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--text-secondary)]'}">Show all</button>
+      </div>
+      <button type="button" id="shareCompareShortlistBtn" data-shortlist-url="${esc(shortlistUrl)}" class="px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[11px] font-bold text-[var(--text-primary)]">Share shortlist</button>
+    </div>`;
+
     const diffBanner = diffLabels.length
-      ? `<div data-compare-diff-summary="true" class="mb-4 px-3.5 py-2.5 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/25 flex flex-wrap items-center gap-2 text-xs"><span class="font-bold uppercase tracking-wider text-[10px] text-[var(--accent)]">Key differences</span><span class="text-[var(--text-primary)] font-medium">${diffLabels.map((l) => esc(l)).join(' · ')}</span></div>`
-      : `<div data-compare-diff-summary="true" class="mb-4 px-3.5 py-2.5 rounded-2xl bg-[var(--bg-subtle)] text-xs text-[var(--text-secondary)]">All compared specs match.</div>`;
-    const headersHtml = cars.map((c) => {
+      ? `<div data-compare-diff-summary="true" class="mb-3 px-3 py-2 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/25 flex flex-wrap items-center gap-1.5 text-[11px]"><span class="font-bold uppercase tracking-wider text-[10px] text-[var(--accent)]">Key differences</span><span class="text-[var(--text-primary)] font-medium">${diffLabels.map((l) => esc(l)).join(' · ')}</span></div>`
+      : `<div data-compare-diff-summary="true" class="mb-3 px-3 py-2 rounded-2xl bg-[var(--bg-subtle)] text-[11px] text-[var(--text-secondary)]">All compared specs match.</div>`;
+
+    const headerCards = `<div class="grid ${colsCls} gap-2 sm:gap-3 mb-3">${cars.map((c) => {
       const sid = getVehicleStockId(c) || c.id;
-      return `<th class="pb-4 px-3 align-top"><img src="${displayMediaSrc(c.image)}" alt="${esc(c.model)}" class="w-full aspect-[4/3] object-cover rounded-xl mb-2 ${c.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="flex items-center justify-between gap-2"><span class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(c.brand)}</span><span data-compare-stock-id="${esc(sid)}" class="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[10px] font-mono font-bold text-[var(--text-primary)]">Stock #${esc(sid)}</span></div><div class="text-sm font-bold mt-0.5">${esc(c.model)}</div></th>`;
-    }).join('');
-    const rowsHtml = analyzed.map((row) => {
-      const rowCls = row.isDiff ? 'bg-[var(--accent)]/8' : '';
+      return `<div class="min-w-0 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] p-2 sm:p-3 flex flex-col">
+        <img src="${displayMediaSrc(c.image)}" alt="${esc(c.model)}" class="compare-card-img w-full aspect-[4/3] object-cover rounded-xl mb-1.5 ${c.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" />
+        <span data-compare-stock-id="${esc(sid)}" class="inline-block self-start px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[9px] sm:text-[10px] font-mono font-bold text-[var(--text-primary)] mb-1 truncate max-w-full">Stock #${esc(sid)}</span>
+        <div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] truncate">${esc(c.brand)}</div>
+        <div class="text-xs sm:text-sm font-bold leading-snug break-words">${esc(c.model)}</div>
+      </div>`;
+    }).join('')}</div>`;
+
+    const rowsHtml = visibleRows.map((row) => {
+      const rowCls = row.isDiff ? 'bg-[var(--accent)]/8 border-[var(--accent)]/20' : 'bg-[var(--bg-subtle)]/50 border-[var(--border-subtle)]';
       const diffBadge = row.isDiff ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-[var(--accent)]/20 text-[var(--accent)] text-[9px] font-bold uppercase tracking-wider">Diff</span>` : '';
-      return `<tr data-compare-row="${esc(row.key)}" data-compare-diff="${row.isDiff ? 'true' : 'false'}" class="${rowCls}"><td class="py-3 pr-4 pl-2 text-xs font-semibold text-[var(--text-secondary)] whitespace-nowrap">${esc(row.label)}${diffBadge}</td>${cars.map((c) => `<td class="py-3 px-3 ${row.isDiff ? 'font-semibold text-[var(--text-primary)]' : ''}">${row.render(c)}</td>`).join('')}</tr>`;
+      return `<div data-compare-row="${esc(row.key)}" data-compare-diff="${row.isDiff ? 'true' : 'false'}" class="rounded-2xl border p-2.5 sm:p-3 ${rowCls}">
+        <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">${esc(row.label)}${diffBadge}</div>
+        <div class="grid ${colsCls} gap-2 sm:gap-3 text-xs sm:text-sm">
+          ${cars.map((c) => `<div class="compare-cell min-w-0 break-words ${row.isDiff ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--text-primary)]'}">${row.render(c)}</div>`).join('')}
+        </div>
+      </div>`;
     }).join('');
-    document.getElementById('compareBody').innerHTML = `${diffBanner}<table class="w-full text-left border-collapse min-w-[520px]"><thead><tr><th class="pb-4 pr-4 w-32"></th>${headersHtml}</tr></thead><tbody class="divide-y divide-[var(--border-subtle)] text-sm">${rowsHtml}</tbody></table>`;
+
+    document.getElementById('compareBody').innerHTML = `${toolbar}${diffBanner}${headerCards}<div class="space-y-2">${rowsHtml}</div>`;
+    return true;
+  }
+  function openCompareModal() {
+    state.compareMode = 'diff';
+    if (!renderCompareBody()) return;
     document.getElementById('compareModal').classList.add('open'); markModalOpened();
   }
 
@@ -2330,11 +2561,8 @@
   document.getElementById('adminImportInput').addEventListener('change', importHandler);
   document.getElementById('resetDemoBtn').addEventListener('click', () => { loadLivePublishedData(true); showToast('Reloaded live stock'); });
   document.getElementById('adminPublishNowBtn')?.addEventListener('click', (e) => {
-    if (e.currentTarget?.tagName !== 'A') {
-      e.preventDefault();
-      if (typeof window.location?.assign === 'function') window.location.assign('/studio/');
-      else if (window.location) window.location.href = '/studio/';
-    }
+    e.preventDefault();
+    openPublishConfirm(null, 'admin');
   });
   document.getElementById('adminOptimizePhotosBtn')?.addEventListener('click', async () => {
     if (!state.ownerAuthed) { openOwnerLogin(); return; }
@@ -2408,6 +2636,7 @@
   });
 
   document.getElementById('adminInventoryList').addEventListener('click', (e) => {
+    const pb = e.target.closest('[data-admin-publish]'); if (pb) { openPublishConfirm(pb.dataset.adminPublish, 'admin'); return; }
     const ed = e.target.closest('[data-admin-edit]'); if (ed) { closeAllModals(false, true); openOwnerDrawer(ed.dataset.adminEdit); return; }
     const st = e.target.closest('[data-admin-status]'); if (st) { const c = state.vehicles.find((v) => v.id === st.dataset.adminStatus); if (c) { c.status = c.status === 'In Stock' ? 'Booked' : c.status === 'Booked' ? 'Sold' : 'In Stock'; saveVehicles({ vehicleId: c.id, editedFields: new Set(['status']), cmsFields: ['status'] }); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); renderAdminPanel(); } return; }
     const ps = e.target.closest('[data-admin-poster]'); if (ps) { generateStoryPoster(ps.dataset.adminPoster); return; }
@@ -2446,41 +2675,34 @@
   });
   document.getElementById('adminResetAllBtn').addEventListener('click', () => { loadLivePublishedData(true); showToast('Synced from Cloudflare'); });
 
-  document.getElementById('doneEditBtn').addEventListener('click', async () => {
-    const doneBtn = document.getElementById('doneEditBtn');
+  document.getElementById('saveDraftBtn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('saveDraftBtn');
     const car = state.vehicles.find((v) => v.id === state.activeEditId);
-    const isNew = Boolean(state.editIsNew);
-    const diff = (!isNew && car && state.editSnapshot)
+    if (!car) { closeAllModals(); return; }
+    const isNew = Boolean(state.editIsNew || car._localUnsaved);
+    const diff = (!isNew && state.editSnapshot)
       ? computeVehicleEditDiff(car, state.editSnapshot, state.editAuctionChanged)
       : { uiFields: new Set(), cmsFields: [] };
-    if (!isNew && car && state.editSnapshot && diff.uiFields.size === 0) {
-      state.editSnapshot = null;
-      state.editIsNew = false;
-      state.editDirty = false;
-      state.editAuctionChanged = false;
-      state.editPrevHeroId = null;
-      updateEditDirtyUI();
-      closeAllModals();
+    if (!isNew && state.editSnapshot && diff.uiFields.size === 0) {
+      state.editSnapshot = null; state.editIsNew = false; state.editDirty = false; state.editAuctionChanged = false; state.editPrevHeroId = null;
+      updateEditDirtyUI(); closeAllModals();
       return;
     }
-    if (doneBtn) doneBtn.disabled = true;
-    let ok = true;
+    if (btn) btn.disabled = true;
+    let res = { ok: true };
     try {
-      if (state.ownerAuthed && car) {
-        ok = await publishToCloudflare(true, {
+      if (state.ownerAuthed) {
+        res = await saveDraftToCloudflare({
           vehicleId: car.id,
           editedFields: isNew ? null : diff.uiFields,
           cmsFields: isNew ? null : diff.cmsFields,
           isNew,
         });
-      } else if (state.ownerAuthed) {
-        ok = await publishToCloudflare(true);
       }
     } finally {
-      if (doneBtn) doneBtn.disabled = false;
+      if (btn) btn.disabled = false;
     }
-    if (!ok) return;
-    if (car && car._localUnsaved) delete car._localUnsaved;
+    if (!res.ok) return;
     state.editSnapshot = null;
     state.editIsNew = false;
     state.editDirty = false;
@@ -2488,6 +2710,12 @@
     state.editPrevHeroId = null;
     updateEditDirtyUI();
     closeAllModals();
+  });
+
+  document.getElementById('doneEditBtn').addEventListener('click', async () => {
+    const car = state.vehicles.find((v) => v.id === state.activeEditId);
+    if (!car) { closeAllModals(); return; }
+    openPublishConfirm(car.id, 'drawer');
   });
   document.getElementById('cancelEditBtn')?.addEventListener('click', () => { closeAllModals(); });
   document.getElementById('ownerDrawer').addEventListener('click', (e) => { if (e.target.id === 'ownerDrawer') closeAllModals(); });
@@ -2534,8 +2762,10 @@
     if (!active) return;
     c.image = active.src;
     c.coverPhotoId = active.id || '';
-    const f = getPhotoFraming(c, active);
-    c.focalX = f.focalX; c.focalY = f.focalY; c.zoom = f.zoom;
+    if (active.focalX != null || active.focalY != null || active.focalZoom != null) {
+      const f = getPhotoFraming(c, active);
+      c.focalX = f.focalX; c.focalY = f.focalY; c.zoom = f.zoom;
+    }
     state.editDirty = true; updateEditDirtyUI();
     syncOwnerPreview(c); renderHero(); renderGrid();
     showToast('Cover photo updated');
@@ -2695,7 +2925,10 @@
 
   function isVehicleLiveInFacebookFeed(car) {
     if (!car || car._localUnsaved) return false;
-    const raw = (state.cmsDocument?.vehicles || []).find((x) => x && x.id === car.id) || car._raw || {};
+    const pubList = Array.isArray(state.publishedDocument?.vehicles) ? state.publishedDocument.vehicles : null;
+    const raw = (pubList ? pubList.find((x) => x && x.id === car.id) : null)
+      || (pubList ? null : ((state.cmsDocument?.vehicles || []).find((x) => x && x.id === car.id) || car._raw || null));
+    if (!raw || raw.facebookHidden) return false;
     const cmsStatus = raw.status || uiStatusToCmsStatus(car.status);
     if (!['available', 'reserved'].includes(cmsStatus)) return false;
     const make = String(raw.make || raw.brand || car.brand || '').trim();
@@ -2720,14 +2953,19 @@
       if (!isWebsiteHidden && !isLegacyArchived) return;
       if (!existingById.has(raw.id)) {
         const mapped = mapCmsVehicle(raw);
-        if (isLegacyArchived && !isWebsiteHidden) {
-          mapped.status = 'In Stock';
+        const knownPrev = ['available', 'reserved', 'sold'].includes(raw.previousStatus) ? raw.previousStatus : null;
+        const needsStatusChoice = Boolean(isLegacyArchived && !isWebsiteHidden && !knownPrev);
+        if (needsStatusChoice) {
+          mapped.status = 'Archived';
+        } else if (knownPrev) {
+          mapped.status = knownPrev === 'sold' ? 'Sold' : knownPrev === 'reserved' ? 'Booked' : 'In Stock';
         }
         existingById.set(raw.id, {
           id: raw.id,
           car: mapped,
           index: 0,
-          prevCmsStatus: isLegacyArchived ? 'available' : (raw.status || uiStatusToCmsStatus(mapped.status)),
+          prevCmsStatus: needsStatusChoice ? null : (knownPrev || raw.status || uiStatusToCmsStatus(mapped.status)),
+          needsStatusChoice,
           restoreMode: isLegacyArchived ? 'archived' : 'websiteHidden',
           localOnly: false,
           deletedAt: Date.now(),
@@ -2764,7 +3002,7 @@
     const bodyEl = document.getElementById('deleteConfirmBody');
     if (bodyEl) {
       bodyEl.textContent = isVehicleLiveInFacebookFeed(car)
-        ? 'You can restore it in Admin. Facebook listing stays live.'
+        ? 'You can restore it in Admin. Facebook listing stays in the feed.'
         : 'You can restore it in Admin.';
     }
     const errBox = document.getElementById('deleteConfirmError');
@@ -2833,10 +3071,19 @@
     return entry;
   }
 
-  async function undoDeleteListing(carId) {
+  async function undoDeleteListing(carId, chosenCmsStatus = null) {
     if (restoringListingId) return false;
     const entry = (state.deletedVehicles || []).find((e) => e.id === carId);
     if (!entry) return false;
+    if (entry.needsStatusChoice && !chosenCmsStatus) {
+      openRestoreStatusModal(entry);
+      return false;
+    }
+    if (chosenCmsStatus) {
+      entry.prevCmsStatus = chosenCmsStatus;
+      entry.needsStatusChoice = false;
+      entry.car.status = chosenCmsStatus === 'sold' ? 'Sold' : chosenCmsStatus === 'reserved' ? 'Booked' : 'In Stock';
+    }
     const carName = formatDeleteVehicleLabel(entry.car);
     const reinsertClientCar = () => {
       if (!state.vehicles.some((v) => v.id === entry.id)) {
@@ -2977,6 +3224,276 @@
     }
   }
 
+  const UI_FIELD_LABELS = {
+    brand: 'Brand', model: 'Model', variant: 'Variant', category: 'Category',
+    year: 'Year', price: 'Price', status: 'Status', mileage: 'Mileage',
+    engine: 'Engine', color: 'Color', showroomId: 'Showroom', highlights: 'Highlights',
+    image: 'Cover', focal: 'Framing', gallery: 'Photos', auctionSheet: 'Auction report',
+  };
+
+  function getPublishedCarBaseline(carId) {
+    const pubRaw = (state.publishedDocument?.vehicles || []).find((x) => x && x.id === carId);
+    return pubRaw ? mapCmsVehicle(pubRaw) : null;
+  }
+
+  function computePublishPreview(car, source = 'admin') {
+    if (!car) return null;
+    const pubBase = getPublishedCarBaseline(car.id);
+    const isNew = Boolean(!pubBase || car._localUnsaved || (source === 'drawer' && state.editIsNew));
+    const baseSnap = isNew ? null : (source === 'drawer' && state.editSnapshot && !pubBase ? state.editSnapshot : pubBase);
+    const diff = isNew
+      ? { uiFields: new Set(['new']), cmsFields: [] }
+      : computeVehicleEditDiff(car, baseSnap, source === 'drawer' ? state.editAuctionChanged : false);
+    const stockId = getVehicleStockId(car) || car.id;
+    const changedLabels = isNew
+      ? ['New listing']
+      : Array.from(diff.uiFields).map((k) => UI_FIELD_LABELS[k] || k);
+    const details = [];
+    if (isNew) {
+      details.push(`New listing (${formatPrice(car.price)} · ${car.status})`);
+    } else {
+      if (diff.uiFields.has('image')) details.push('Cover photo changed');
+      if (diff.uiFields.has('price')) details.push(`Price: ${formatPrice(baseSnap.price)} → ${formatPrice(car.price)}`);
+      if (diff.uiFields.has('status')) details.push(`Status: ${baseSnap.status} → ${car.status}`);
+      if (diff.uiFields.has('gallery')) details.push(`Photos updated (${(car.gallery || []).length})`);
+      for (const k of diff.uiFields) {
+        if (['image', 'price', 'status', 'gallery'].includes(k)) continue;
+        details.push(`${UI_FIELD_LABELS[k] || k} changed`);
+      }
+    }
+    let summary = '';
+    if (isNew) {
+      summary = `New listing. Only stock #${stockId} goes live.`;
+    } else if (diff.uiFields.size === 0) {
+      summary = `No unpublished changes for stock #${stockId}.`;
+    } else {
+      const lead = changedLabels.length === 1
+        ? `${changedLabels[0]} changed.`
+        : `${changedLabels.slice(0, -1).join(', ')} and ${changedLabels[changedLabels.length - 1]} changed.`;
+      const unchangedNote = diff.uiFields.has('image') && !diff.uiFields.has('price')
+        ? ' Price unchanged.'
+        : diff.uiFields.has('price') && !diff.uiFields.has('image')
+          ? ' Cover unchanged.'
+          : '';
+      summary = `${lead}${unchangedNote} Only stock #${stockId} goes live.`;
+    }
+    return { car, stockId, isNew, diff, changedLabels, details, summary, hasChanges: isNew || diff.uiFields.size > 0 };
+  }
+
+  function getPendingPublishVehicles() {
+    return state.vehicles
+      .map((car) => computePublishPreview(car, state.activeEditId === car.id ? 'drawer' : 'admin'))
+      .filter((p) => p && p.hasChanges);
+  }
+
+  let pendingPublishCarId = null;
+  let pendingPublishSource = 'admin';
+  let publishingSingleCar = false;
+
+  function closePublishConfirm() {
+    if (publishingSingleCar) return;
+    pendingPublishCarId = null;
+    document.getElementById('publishConfirmModal')?.classList.remove('open');
+    const errEl = document.getElementById('publishConfirmError');
+    if (errEl) { errEl.innerHTML = ''; errEl.classList.add('hidden'); }
+    syncBodyScrollLock();
+  }
+
+  function renderPublishConfirmModal(carId, source = 'admin') {
+    const allPending = getPendingPublishVehicles();
+    const targetCar = (carId ? state.vehicles.find((v) => v.id === carId) : null) || allPending[0]?.car || null;
+    const preview = targetCar ? computePublishPreview(targetCar, source) : null;
+    pendingPublishCarId = targetCar ? targetCar.id : null;
+    pendingPublishSource = source;
+
+    const infoEl = document.getElementById('publishConfirmCarInfo');
+    const pickerEl = document.getElementById('publishConfirmPicker');
+    const sumEl = document.getElementById('publishConfirmSummary');
+    const fieldsEl = document.getElementById('publishConfirmFields');
+    const unrelatedEl = document.getElementById('publishConfirmUnrelated');
+    const errEl = document.getElementById('publishConfirmError');
+    const confirmBtn = document.getElementById('confirmPublishCarBtn');
+
+    if (errEl) { errEl.innerHTML = ''; errEl.classList.add('hidden'); }
+    if (!preview || !preview.hasChanges) {
+      if (infoEl) infoEl.textContent = targetCar ? `${formatDeleteVehicleLabel(targetCar)} · Stock #${getVehicleStockId(targetCar) || '—'}` : 'All listings up to date';
+      if (pickerEl) { pickerEl.innerHTML = ''; pickerEl.classList.add('hidden'); }
+      if (sumEl) sumEl.textContent = 'Everything on the website is already up to date.';
+      if (fieldsEl) fieldsEl.innerHTML = '';
+      if (unrelatedEl) unrelatedEl.classList.add('hidden');
+      if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Publish to website'; }
+      return;
+    }
+
+    if (infoEl) infoEl.textContent = `${formatDeleteVehicleLabel(preview.car)} · Stock #${preview.stockId}`;
+    if (pickerEl) {
+      if (source === 'admin' && allPending.length > 1) {
+        pickerEl.classList.remove('hidden');
+        pickerEl.innerHTML = allPending.map((p) => {
+          const active = p.car.id === preview.car.id;
+          return `<button type="button" data-publish-pick="${esc(p.car.id)}" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${active ? 'bg-emerald-500 text-zinc-950 border-emerald-500' : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-subtle)]'}">Stock #${esc(p.stockId)}</button>`;
+        }).join('');
+      } else {
+        pickerEl.innerHTML = '';
+        pickerEl.classList.add('hidden');
+      }
+    }
+    if (sumEl) sumEl.textContent = preview.summary;
+    if (fieldsEl) {
+      fieldsEl.innerHTML = preview.details.map((d) => `<li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span><span>${esc(d)}</span></li>`).join('');
+    }
+    const others = allPending.filter((p) => p.car.id !== preview.car.id);
+    if (unrelatedEl) {
+      if (others.length) {
+        unrelatedEl.textContent = `Unrelated drafts stay unpublished: ${others.map((o) => `#${o.stockId}`).join(', ')}.`;
+        unrelatedEl.classList.remove('hidden');
+      } else {
+        unrelatedEl.classList.add('hidden');
+      }
+    }
+    if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Publish to website'; }
+  }
+
+  function openPublishConfirm(carId = null, source = 'admin') {
+    if (!state.ownerAuthed) { openOwnerLogin(); return; }
+    renderPublishConfirmModal(carId, source);
+    document.getElementById('publishConfirmModal')?.classList.add('open');
+    syncBodyScrollLock();
+    scheduleIcons();
+  }
+
+  async function confirmPublishSingleCar() {
+    if (publishingSingleCar || !pendingPublishCarId) return;
+    const car = state.vehicles.find((v) => v.id === pendingPublishCarId);
+    if (!car) { closePublishConfirm(); return; }
+    const preview = computePublishPreview(car, pendingPublishSource);
+    if (!preview || !preview.hasChanges) { closePublishConfirm(); return; }
+    const confirmBtn = document.getElementById('confirmPublishCarBtn');
+    const errEl = document.getElementById('publishConfirmError');
+    publishingSingleCar = true;
+    if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Publishing…'; }
+    if (errEl) { errEl.innerHTML = ''; errEl.classList.add('hidden'); }
+    let ok = false;
+    let conflictMsg = '';
+    try {
+      const updatedCmsCar = toCmsVehicle(car, preview.isNew ? null : preview.diff.uiFields);
+      const isFieldPatch = Boolean(!preview.isNew && preview.diff.cmsFields.length);
+      const scope = isFieldPatch
+        ? { collection: 'vehicles', id: car.id, fields: preview.diff.cmsFields }
+        : { collection: 'vehicles', id: car.id };
+      const patchObj = isFieldPatch
+        ? Object.fromEntries(preview.diff.cmsFields.filter((k) => Object.prototype.hasOwnProperty.call(updatedCmsCar, k)).map((k) => [k, updatedCmsCar[k]]))
+        : null;
+      const payload = isFieldPatch
+        ? { baseRevision: state.draftRevision, scope, patch: patchObj }
+        : { baseRevision: state.draftRevision, scope, item: updatedCmsCar };
+      const res = await fetch('/api/owner/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload),
+      });
+      if (res.status === 409) {
+        const err = await res.json().catch(() => ({}));
+        conflictMsg = err.error || 'A newer edit exists. Reload before publishing to avoid overwriting it.';
+        if (errEl) {
+          errEl.innerHTML = `<div>${esc(conflictMsg)}</div><button type="button" id="publishConflictReloadBtn" class="px-3 py-1.5 rounded-lg bg-rose-500 text-white text-xs font-bold">Reload latest</button>`;
+          errEl.classList.remove('hidden');
+          document.getElementById('publishConflictReloadBtn')?.addEventListener('click', () => {
+            if (typeof window.location?.reload === 'function') window.location.reload();
+          });
+        }
+        showToast(conflictMsg);
+        return;
+      }
+      if (res.status === 401) {
+        state.ownerAuthed = false; state.ownerMode = false; syncAuthChrome();
+        if (errEl) { errEl.textContent = 'Session expired — please sign in again.'; errEl.classList.remove('hidden'); }
+        return;
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const msg = err.error || 'Could not publish listing.';
+        if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+        showToast(msg);
+        return;
+      }
+      const okData = await res.json().catch(() => ({}));
+      if (okData.revision != null) state.draftRevision = Number(okData.revision);
+      const applyToDoc = (docObj) => {
+        if (!docObj) return;
+        const list = Array.isArray(docObj.vehicles) ? docObj.vehicles : [];
+        const idx = list.findIndex((x) => x && x.id === car.id);
+        if (isFieldPatch && patchObj && idx >= 0) list[idx] = { ...list[idx], ...structuredClone(patchObj) };
+        else if (idx >= 0) list[idx] = structuredClone(updatedCmsCar);
+        else list.push(structuredClone(updatedCmsCar));
+        docObj.vehicles = list;
+      };
+      if (!state.cmsDocument) state.cmsDocument = { vehicles: [], stories: [], homepage: {}, profile: { name: 'Danny', phone: WA_PHONE }, finance: {}, articles: [], tintPackages: [] };
+      if (!state.publishedDocument) state.publishedDocument = { vehicles: [], stories: [], homepage: {}, profile: { name: 'Danny', phone: WA_PHONE }, finance: {}, articles: [], tintPackages: [] };
+      applyToDoc(state.cmsDocument);
+      applyToDoc(state.publishedDocument);
+      car._raw = isFieldPatch && patchObj ? { ...(car._raw || {}), ...structuredClone(patchObj) } : structuredClone(updatedCmsCar);
+      delete car._localUnsaved;
+      delete car._newAuctionReport;
+      ok = true;
+    } catch (e) {
+      if (errEl) { errEl.textContent = 'Network error while publishing.'; errEl.classList.remove('hidden'); }
+      showToast('Network error while publishing.');
+    } finally {
+      publishingSingleCar = false;
+      if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Publish to website'; }
+    }
+    if (!ok) return;
+    const wasDrawer = pendingPublishSource === 'drawer';
+    closePublishConfirm();
+    if (wasDrawer) {
+      state.editSnapshot = null; state.editIsNew = false; state.editDirty = false; state.editAuctionChanged = false; state.editPrevHeroId = null;
+      updateEditDirtyUI();
+      document.getElementById('ownerDrawer')?.classList.remove('open');
+      syncBodyScrollLock();
+    }
+    renderHero(); renderGrid(); renderAdminPanel();
+    showToast(`Published Stock #${preview.stockId} to website ✓`);
+  }
+
+  let pendingRestoreEntryId = null;
+  function closeRestoreStatusModal() {
+    pendingRestoreEntryId = null;
+    document.getElementById('restoreStatusModal')?.classList.remove('open');
+    syncBodyScrollLock();
+  }
+  function openRestoreStatusModal(entry) {
+    if (!entry) return;
+    pendingRestoreEntryId = entry.id;
+    const infoEl = document.getElementById('restoreStatusCarInfo');
+    if (infoEl) infoEl.textContent = `${formatDeleteVehicleLabel(entry.car)} · Stock #${getVehicleStockId(entry.car) || '—'}`;
+    document.getElementById('restoreStatusModal')?.classList.add('open');
+    syncBodyScrollLock();
+    scheduleIcons();
+  }
+
+  document.getElementById('publishConfirmPicker')?.addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-publish-pick]');
+    if (pick) renderPublishConfirmModal(pick.dataset.publishPick, pendingPublishSource);
+  });
+  document.getElementById('confirmPublishCarBtn')?.addEventListener('click', confirmPublishSingleCar);
+  document.getElementById('cancelPublishConfirmBtn')?.addEventListener('click', closePublishConfirm);
+  document.getElementById('closePublishConfirmBtn')?.addEventListener('click', closePublishConfirm);
+  document.getElementById('publishConfirmModal')?.addEventListener('click', (e) => { if (e.target.id === 'publishConfirmModal') closePublishConfirm(); });
+
+  document.getElementById('cancelRestoreStatusBtn')?.addEventListener('click', closeRestoreStatusModal);
+  document.getElementById('closeRestoreStatusBtn')?.addEventListener('click', closeRestoreStatusModal);
+  document.getElementById('restoreStatusModal')?.addEventListener('click', async (e) => {
+    if (e.target.id === 'restoreStatusModal') { closeRestoreStatusModal(); return; }
+    const btn = e.target.closest?.('[data-restore-status-choice]');
+    if (!btn) return;
+    const id = pendingRestoreEntryId;
+    const chosen = btn.dataset.restoreStatusChoice;
+    closeRestoreStatusModal();
+    if (id && chosen) await undoDeleteListing(id, chosen);
+  });
+
   document.getElementById('deleteCarBtn')?.addEventListener('click', () => { if (state.activeEditId) openDeleteConfirm(state.activeEditId); });
   document.getElementById('confirmDeleteCarBtn')?.addEventListener('click', confirmDeleteListing);
   document.getElementById('cancelDeleteConfirmBtn')?.addEventListener('click', closeDeleteConfirm);
@@ -2985,6 +3502,48 @@
   document.getElementById('adminDeletedList')?.addEventListener('click', async (e) => { const btn = e.target.closest('[data-admin-restore]'); if (btn) await undoDeleteListing(btn.dataset.adminRestore); });
 
   document.getElementById('openCompareModalBtn').addEventListener('click', openCompareModal);
+  document.getElementById('compareBody')?.addEventListener('click', async (e) => {
+    const modeBtn = e.target.closest?.('[data-compare-mode]');
+    if (modeBtn) {
+      state.compareMode = modeBtn.dataset.compareMode === 'all' ? 'all' : 'diff';
+      renderCompareBody();
+      return;
+    }
+    const shareBtn = e.target.closest?.('#shareCompareShortlistBtn');
+    if (shareBtn) {
+      const url = shareBtn.dataset.shortlistUrl || location.href;
+      try {
+        if (navigator.share) await navigator.share({ title: 'Danny Recon Select — Compare Shortlist', url });
+        else if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
+        showToast('Shortlist link copied');
+      } catch {
+        try { await navigator.clipboard?.writeText(url); showToast('Shortlist link copied'); } catch {}
+      }
+    }
+  });
+  document.getElementById('detailImage')?.addEventListener('error', () => {
+    const ov = document.getElementById('detailImgErrorOverlay');
+    const img = document.getElementById('detailImage');
+    if (ov && img && img.src && !img.src.startsWith('data:image/svg')) {
+      ov.dataset.retrySrc = img.src;
+      ov.classList.remove('hidden');
+    }
+  });
+  document.getElementById('detailImage')?.addEventListener('load', () => {
+    document.getElementById('detailImgErrorOverlay')?.classList.add('hidden');
+  });
+  document.getElementById('detailImgRetryBtn')?.addEventListener('click', () => {
+    const ov = document.getElementById('detailImgErrorOverlay');
+    const img = document.getElementById('detailImage');
+    if (!img) return;
+    if (ov) ov.classList.add('hidden');
+    const baseSrc = (ov?.dataset?.retrySrc || img.src || '').replace(/[?&]_retry=\d+/g, '');
+    if (baseSrc) {
+      preloadedImgs.delete(baseSrc);
+      const sep = baseSrc.includes('?') ? '&' : '?';
+      img.src = `${baseSrc}${sep}_retry=${Date.now()}`;
+    }
+  });
   document.getElementById('compareModal').addEventListener('click', (e) => { if (e.target.id === 'compareModal') closeAllModals(); });
   document.getElementById('clearCompareBtn').addEventListener('click', () => { state.compareIds = []; renderCompareDock(); renderGrid(); });
   document.getElementById('navQuickSearchBtn').addEventListener('click', openCmdPalette);
@@ -2993,7 +3552,7 @@
 
   window.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
-    else if (e.key === 'Escape') { if (activeAppleSelect) { closeAppleSelectMenu(); } else if (document.getElementById('deleteConfirmModal')?.classList.contains('open')) { closeDeleteConfirm(); } else if (lightboxFromDetail && document.getElementById('lightboxModal')?.classList.contains('open')) { closeLightboxOnly(); } else { closeAllModals(); } }
+    else if (e.key === 'Escape') { if (activeAppleSelect) { closeAppleSelectMenu(); } else if (document.getElementById('restoreStatusModal')?.classList.contains('open')) { closeRestoreStatusModal(); } else if (document.getElementById('publishConfirmModal')?.classList.contains('open')) { closePublishConfirm(); } else if (document.getElementById('deleteConfirmModal')?.classList.contains('open')) { closeDeleteConfirm(); } else if (lightboxFromDetail && document.getElementById('lightboxModal')?.classList.contains('open')) { closeLightboxOnly(); } else { closeAllModals(); } }
     else if (e.shiftKey && e.key.toLowerCase() === 'e' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) openAdminPanel();
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
       const dir = e.key === 'ArrowRight' ? 1 : -1;
@@ -3221,6 +3780,19 @@
         state.pendingEditCarId = editId;
       }
       return;
+    }
+    const qCompare = new URLSearchParams(location.search).get('compare');
+    if (qCompare) {
+      const tokens = qCompare.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 3);
+      const matched = tokens.map((tok) => state.vehicles.find((v) => String(v.id || '').toLowerCase() === tok || String(getVehicleStockId(v) || '').toLowerCase() === tok)).filter(Boolean);
+      const uniq = Array.from(new Set(matched.map((v) => v.id))).slice(0, 3);
+      if (uniq.length >= 2) {
+        state.compareIds = uniq;
+        renderCompareDock();
+        renderGrid();
+        openCompareModal();
+        return;
+      }
     }
     const qVehicle = new URLSearchParams(location.search).get('vehicle');
     const hashMatch = String(location.hash || '').match(/^#car\/([a-zA-Z0-9_-]+)$/);
