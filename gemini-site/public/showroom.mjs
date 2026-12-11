@@ -28,7 +28,7 @@ const words={Stock:['现车','Stok'],About:['关于','Tentang'],Service:['隔热
 let lang='en';try{lang=localStorage.getItem('danny-language')||localStorage.getItem('danny-site-language')||'en';}catch{}if(!['en','zh','ms'].includes(lang))lang='en';
 let viewMode='cards';try{viewMode=localStorage.getItem('danny-view-mode')||'cards';}catch{}if(!['cards','compact'].includes(viewMode))viewMode='cards';
 const t=input=>{const s=input==='Inventory'?'Stock':input;return lang==='en'?s:words[s]?.[lang==='zh'?0:1]||s;},tr=(en,zh,ms)=>lang==='zh'?zh:lang==='ms'?ms:en;
-const money=n=>n==null?t('Enquire'):'RM '+Number(n).toLocaleString('en-MY'),statusName=s=>t(s==='reserved'?'Booked':label(s));
+const money=n=>(n==null||Number(n)<=0)?t('Enquire'):'RM '+Number(n).toLocaleString('en-MY'),statusName=s=>t(s==='reserved'?'Booked':label(s));
 Object.assign(words,{Drive:['驱动方式','Pacuan'],Transmission:['变速箱','Transmisi']});
 let deliveryCarousel;
 let d=normalizeDocument(window.CMS_DATA||{vehicles:[]}),compare=[],filters={search:'',make:'',status:'',sort:'price-up',featured:false},toastTimer;
@@ -42,7 +42,7 @@ document.addEventListener('click',event=>{
 const localPreview=new URLSearchParams(location.search).get('local-preview')==='1';
 const waPhone=()=>String(d.profile?.phone||'60125686528').replace(/\D/g,'')||'60125686528';
 const url=(route='')=>base+route.replace(/^\//,''),canonicalDetailsUrl=v=>localPreview?url('audi/?vehicle='+encodeURIComponent(v.id)+'&local-preview=1'):url('vehicle/'+encodeURIComponent(v.id)+'/'),details=v=>typeof document!=='undefined'&&document.body?.classList?.contains('exhibition-home')?url('?vehicle='+encodeURIComponent(v.id)+(localPreview?'&local-preview=1':'')):canonicalDetailsUrl(v),wa=message=>'https://wa.me/'+waPhone()+'?text='+encodeURIComponent(appendAttributionToMessage(message));
-const enquiry=v=>{const carTitle=[v.year,v.make,v.model,v.variant].filter(Boolean).join(' '),pricePart=v.priceRm!=null?`, ${money(v.priceRm)}`:'';return wa(`Hi Danny, ${v.status==='reserved'||v.status==='sold'?'please share similar available stock to':'I am interested in'} ${carTitle}, Stock #${v.stockId}${pricePart}. Please share the details.\n${location.origin}${canonicalDetailsUrl(v)}`);};
+const enquiry=v=>{const carTitle=[v.year,v.make,v.model,v.variant].filter(Boolean).join(' '),hasPrice=Number(v.priceRm)>0,listingUrl=`${location.origin}${canonicalDetailsUrl(v)}`;if(v.status==='sold')return wa(`Hi Danny, I saw the ${carTitle} (Stock #${v.stockId}) is sold. Do you have similar stock?\n${listingUrl}`);if(v.status==='reserved')return wa(`Hi Danny, please share similar available stock to ${carTitle}, Stock #${v.stockId}. Please share the details.\n${listingUrl}`);if(!hasPrice)return wa(`Hi Danny, I am interested in ${carTitle} (Stock #${v.stockId}). Please share the price.\n${listingUrl}`);return wa(`Hi Danny, I am interested in ${carTitle}, Stock #${v.stockId}, ${money(v.priceRm)}. Please share the details.\n${listingUrl}`);};
 let lazyObserver,revealObserver;
 function staticImgSrc(u){return displayPhoto(u,'card',base);}
 function markImgReady(img){
@@ -688,11 +688,12 @@ async function renderDetail(targetNode=$('#vehicleContent'),vehicleOverride=null
  if(!v){activeDetailVehicleId=null;targetNode.innerHTML=`<div class="empty-state"><h1>${t('Vehicle not found')}</h1><p>${t('The car may no longer be listed. Browse current stock or contact Danny.')}</p><a class="button" href="${url('#inventory')}">${t('Back to stock')}</a></div>`;translate();return;}
  activeDetailVehicleId=v.id;
  const title=[v.year,v.make,v.model,v.variant].filter(Boolean).join(' '),photos=v.gallery.filter(m=>m.visible!==false&&!m.video),anchor=location.pathname+location.search,showroomAddress=d.profile?.location||v.location||'Shah Alam';
- const monthly=estimate(v,d.finance);
+ const hasPrice=Number(v.priceRm)>0;
+ const monthly=hasPrice?estimate(v,d.finance):null;
  const videoId=v.presenter?.url?.match(/tiktok\.com\/@[\w.-]+\/video\/(\d+)/)?.[1];
- const ask=topic=>wa(`Hi Danny, I have a question about ${title}.\nStock #${v.stockId} · ${money(v.priceRm)}\nQuestion: ${topic}\n${location.origin+canonicalDetailsUrl(v)}`);
+ const ask=topic=>wa(`Hi Danny, I have a question about ${title}.\nStock #${v.stockId}${hasPrice?' · '+money(v.priceRm):''}\nQuestion: ${topic}\n${location.origin+canonicalDetailsUrl(v)}`);
  document.title=title+' · Danny Recond Select';
- const sections=[['vehicleGallery',tr('Photos','照片','Foto')],['vehicleSpecifications',tr('Equipment & specs','设备与配置','Peralatan & spesifikasi')],['vehicleCalculator',tr('Loan calculator','月供计算器','Kalkulator pinjaman')],['vehicleContact',tr('Enquire & visit','询问与看车','Pertanyaan & lawatan')],...(videoId?[['presenterSlot',tr('Danny’s walkthrough','Danny 讲解','Penerangan Danny')]]:[])];
+ const sections=[['vehicleGallery',tr('Photos','照片','Foto')],['vehicleSpecifications',tr('Equipment & specs','设备与配置','Peralatan & spesifikasi')],...(hasPrice?[['vehicleCalculator',tr('Loan calculator','月供计算器','Kalkulator pinjaman')]]:[]),['vehicleContact',tr('Enquire & visit','询问与看车','Pertanyaan & lawatan')],...(videoId?[['presenterSlot',tr('Danny’s walkthrough','Danny 讲解','Penerangan Danny')]]:[])];
  const otherCars=d.vehicles.filter(x=>x.id!==v.id&&x.status==='available').sort((a,b)=>{
   if(v.priceRm!=null&&a.priceRm!=null&&b.priceRm!=null)return Math.abs(a.priceRm-v.priceRm)-Math.abs(b.priceRm-v.priceRm);
   return 0;
@@ -706,7 +707,7 @@ async function renderDetail(targetNode=$('#vehicleContent'),vehicleOverride=null
  const quickChips=[
   [unavailable?tr('Similar stock?','还有同款吗？','Stok serupa?'):tr('Still available?','这辆还在吗？','Masih ada?'),unavailable?`Please share similar available stock to ${title} (Stock #${v.stockId}).`:`Is ${title} (Stock #${v.stockId}) still available for viewing?`],
   [tr('Original auction sheet','原厂拍卖报告','Laporan lelong asal'),`Please send the original Japanese auction sheet for ${title} (Stock #${v.stockId}).`],
-  [tr('9-yr loan quote','9 年贷款报价','Sebut harga 9 thn'),`Please calculate a 9-year bank loan quote for ${title} (Stock #${v.stockId}${v.priceRm!=null?', '+money(v.priceRm):''}).`],
+  ...(hasPrice&&v.status!=='sold'?[[tr('9-yr loan quote','9 年贷款报价','Sebut harga 9 thn'),`Please calculate a 9-year bank loan quote for ${title} (Stock #${v.stockId}, ${money(v.priceRm)}).`]]:(!hasPrice&&!unavailable?[[tr('Ask for price','询问价格','Tanya harga'),`Please share the price for ${title} (Stock #${v.stockId}).`]]:[])),
   [tr('Warranty & condition','保修与车况','Waranti & keadaan'),`Please explain the vehicle condition, inspection report, and warranty options for ${title} (Stock #${v.stockId}).`]
  ];
  const glanceCandidates=[
@@ -749,7 +750,7 @@ async function renderDetail(targetNode=$('#vehicleContent'),vehicleOverride=null
  <a class="finance-documents-link" id="financeDocumentsLink" href="${esc(anchor)}#financingDocuments">${tr('Planning to finance? View documents to prepare','准备申请贷款？查看所需文件','Merancang pembiayaan? Lihat dokumen yang perlu disediakan')} ↓</a>
  <div class="vehicle-showroom"><span>${icon('pin')}<span><small>${tr('Showroom','看车地点','Showroom')}</small><strong>${esc(showroomAddress)}</strong></span></span><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(showroomAddress)}" target="_blank" rel="noopener">${tr('Directions','导航','Arah')} ↗</a></div>
  ${v.status==='available'?`<details class="viewing-disclosure"><summary>${icon('calendar')}${t('Book a showroom viewing')}<span aria-hidden="true">+</span></summary><form id="viewingForm" class="viewing-fields"><label class="field">${t('Your name')}<input name="name" required maxlength="100" autocomplete="name"></label><label class="field">${t('Phone / WhatsApp')}<input name="phone" type="tel" required pattern="[+0-9 ()-]{8,30}" autocomplete="tel"></label><label class="field">${t('Preferred date')}<input name="date" type="date" required min="${new Date().toLocaleDateString('en-CA')}"></label><label class="field">${t('Your question (optional)')}<textarea name="note" maxlength="2000"></textarea></label><button class="button">${t('Continue in WhatsApp')} ${icon('arrow')}</button></form></details>`:''}</section>
- ${calculatorMarkup(v,d.finance,lang)}
+ ${hasPrice?calculatorMarkup(v,d.finance,lang):''}
 </aside>
  </div>
  <div id="presenterSlot"></div>
@@ -820,7 +821,7 @@ async function renderDetail(targetNode=$('#vehicleContent'),vehicleOverride=null
  };
  if($('#viewingForm'))$('#viewingForm').onsubmit=event=>{event.preventDefault();const f=Object.fromEntries(new FormData(event.target));void recordConversionEvent('whatsapp_lead',{vehicleId:v.id});trackMetaPixelEvent('Lead',{content_ids:[v.stockId||v.id],content_name:title,value:Number(v.priceRm)||0,currency:'MYR'});location.href=wa(`Hi Danny, I would like a showroom viewing.\nCar: ${title} · Stock #${v.stockId}\nName: ${f.name}\nPhone: ${f.phone}\nPreferred date: ${f.date}\n${f.note||''}\n${location.origin+canonicalDetailsUrl(v)}`);};
  if(videoId){
-  const previewImg=v.coverImageUrl||photos[0]?.url||'/assets/audi-s5/main-car-16x9.jpg',pSrc=staticImgSrc(previewImg);
+  const previewImg=v.coverImageUrl||photos[0]?.url||'',pSrc=staticImgSrc(previewImg);
   $('#presenterSlot').innerHTML=`<section class="detail-info presenter-panel"><div><p class="eyebrow">${t('CAR EXPLAINED BY DANNY')}</p><h2>${t('See the car. Hear the story.')}</h2><p>${esc(v.presenter.title||title)}</p><div class="actions"><a class="button" href="${esc(v.presenter.url)}" target="_blank" rel="noopener">${t('Watch on TikTok')}</a>${v.presenter.facebook?`<a class="button quiet" href="${esc(v.presenter.facebook)}" target="_blank" rel="noopener">${t('Facebook version')}</a>`:''}</div></div><div class="presenter-stage" id="presenterStage"><button type="button" class="presenter-card-preview" id="loadPresenterVideo" aria-label="${t('Play walkthrough')}"><img ${pSrc?`src="${esc(pSrc)}" `:''}data-source="${esc(previewImg)}" alt="${esc(title)}" loading="lazy" decoding="async"><span class="presenter-play-badge">${icon('play')}<span>${t('Play walkthrough')}</span></span></button></div></section>`;
   $('#loadPresenterVideo').onclick=()=>{
    $('#presenterStage').innerHTML=`<iframe title="${esc(title)} with Danny" src="https://www.tiktok.com/player/v1/${videoId}?autoplay=1&description=1" allow="encrypted-media; fullscreen; picture-in-picture" loading="lazy" allowfullscreen></iframe>`;
