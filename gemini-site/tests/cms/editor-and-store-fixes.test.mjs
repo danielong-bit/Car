@@ -1,3 +1,6 @@
+import { publicContent } from '../../content-contracts.mjs';
+import { publicDocument } from '../../lib/cms/contracts.mjs';
+import { buildVehicleOpenGraphMeta, injectVehicleOpenGraphHtml } from '../../public/facebook-catalog.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -473,4 +476,307 @@ test('Homepage editor preserves hidden photos, framing, photo IDs, PDF metadata,
   assert.equal(conflictCar.gallery[1].visible, false);
   assert.equal(conflictCar.gallery[1].framing, 'crop');
   assert.deepEqual(conflictCar.auctionReport, dummyVehicle.auctionReport);
+});
+
+test('publicContent and publicDocument keep saved visible cover first without changing owner gallery order', () => {
+  const ownerDoc = {
+    vehicles: [
+      {
+        id: 'bmw-525li-01507',
+        stockId: '01507',
+        make: 'BMW',
+        model: '525Li',
+        year: 2025,
+        priceRm: 343800,
+        status: 'available',
+        coverImageUrl: '/assets/uploads/photo-2.jpg',
+        gallery: [
+          { id: 'g1', url: '/assets/uploads/photo-1.jpg', category: 'Exterior', visible: true },
+          { id: 'g2', url: '/assets/uploads/photo-2.jpg', category: 'Exterior', visible: true },
+          { id: 'g3', url: '/assets/uploads/photo-3.jpg', category: 'Interior', visible: true },
+          { id: 'g4', url: '/assets/uploads/hidden-4.jpg', category: 'Details', visible: false },
+        ],
+      },
+    ],
+    homepage: {},
+    finance: {},
+    profile: { phone: '60125686528' },
+    stories: [],
+    tintPackages: [],
+  };
+
+  const pub = publicContent(ownerDoc, 'https://danny.stocklist.workers.dev');
+  const pubCar = pub.vehicles[0];
+  assert.equal(pubCar.coverImageUrl, 'https://danny.stocklist.workers.dev/assets/uploads/photo-2.jpg');
+  assert.deepEqual(pubCar.galleryUrls, [
+    'https://danny.stocklist.workers.dev/assets/uploads/photo-2.jpg',
+    'https://danny.stocklist.workers.dev/assets/uploads/photo-1.jpg',
+    'https://danny.stocklist.workers.dev/assets/uploads/photo-3.jpg',
+  ]);
+  assert.deepEqual(pubCar.gallery.map((g) => g.id), ['g2', 'g1', 'g3']);
+  // Owner gallery order must remain untouched
+  assert.deepEqual(ownerDoc.vehicles[0].gallery.map((g) => g.id), ['g1', 'g2', 'g3', 'g4']);
+
+  // Absolute coverImageUrl matching relative gallery URL
+  const absCoverDoc = structuredClone(ownerDoc);
+  absCoverDoc.vehicles[0].coverImageUrl = 'https://danny.stocklist.workers.dev/assets/uploads/photo-2.jpg';
+  const pubAbs = publicContent(absCoverDoc, 'https://danny.stocklist.workers.dev');
+  assert.equal(pubAbs.vehicles[0].coverImageUrl, 'https://danny.stocklist.workers.dev/assets/uploads/photo-2.jpg');
+  assert.deepEqual(pubAbs.vehicles[0].gallery.map((g) => g.id), ['g2', 'g1', 'g3']);
+
+  // publicDocument behaves consistently
+  const pubDoc = publicDocument(ownerDoc);
+  assert.equal(pubDoc.vehicles[0].coverImageUrl, '/assets/uploads/photo-2.jpg');
+  assert.deepEqual(pubDoc.vehicles[0].gallery.map((g) => g.id), ['g2', 'g1', 'g3']);
+
+  // Hidden cover photo must fall back to first visible photo and never leak
+  const hiddenCoverDoc = structuredClone(ownerDoc);
+  hiddenCoverDoc.vehicles[0].coverImageUrl = '/assets/uploads/hidden-4.jpg';
+  const pubHidden = publicContent(hiddenCoverDoc, 'https://danny.stocklist.workers.dev');
+  assert.equal(pubHidden.vehicles[0].coverImageUrl, 'https://danny.stocklist.workers.dev/assets/uploads/photo-1.jpg');
+  assert.deepEqual(pubHidden.vehicles[0].gallery.map((g) => g.id), ['g1', 'g2', 'g3']);
+});
+
+test('end-to-end: selecting photo #2 as cover, publishing, and refreshing updates hero, stock card, detail gallery, share preview, and Facebook feed', async () => {
+  const origin = 'https://danny.stocklist.workers.dev';
+  const state = { storage: makeMemoryStorage() };
+  const initialDoc = {
+    vehicles: [
+      {
+        id: 'bmw-525li-01507',
+        stockId: '01507',
+        make: 'BMW',
+        brand: 'BMW',
+        model: '525Li',
+        variant: 'M Sport',
+        year: 2025,
+        manufactureYear: 2025,
+        price: 343800,
+        priceRm: 343800,
+        mileage: '7,200 km',
+        mileageKm: 7200,
+        status: 'available',
+        location: 'Mai Auto',
+        coverImageUrl: '/assets/uploads/photo-1.jpg',
+        gallery: [
+          { id: 'p1', url: '/assets/uploads/photo-1.jpg', category: 'Exterior', label: 'Front', visible: true, framing: 'full' },
+          { id: 'p2', url: '/assets/uploads/photo-2.jpg', category: 'Exterior', label: 'Side Angle', visible: true, framing: 'full' },
+          { id: 'p3', url: '/assets/uploads/photo-3.jpg', category: 'Interior', label: 'Cabin', visible: true, framing: 'full' },
+        ],
+      },
+    ],
+    homepage: {},
+    finance: { rate: 2.5, tenure: 9, downPayment: 10 },
+    profile: { name: 'Danny', phone: '60125686528' },
+    stories: [],
+    tintPackages: [],
+  };
+
+  for (const file of ['/assets/uploads/photo-1.jpg', '/assets/uploads/photo-2.jpg', '/assets/uploads/photo-3.jpg']) {
+    await state.storage.put('media:' + file, new ArrayBuffer(8));
+  }
+  const store = new ShowroomContent(state, { ASSETS: { fetch: async () => new Response('not found', { status: 404 }) } });
+  const seedRes = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: structuredClone(initialDoc), baseRevision: 0 }),
+  }));
+  assert.equal(seedRes.status, 200, 'Initial seed publish must succeed');
+
+  function makeDomHost(cmsData, authed) {
+    const elements = new Map();
+    const getEl = (id) => {
+      if (!elements.has(id)) {
+        const classes = new Set();
+        const listeners = {};
+        const el = {
+          id,
+          value: '',
+          textContent: '',
+          innerHTML: '',
+          src: '',
+          href: '',
+          dataset: {},
+          style: {},
+          files: [],
+          checked: false,
+          offsetWidth: 100,
+          children: [],
+          className: '',
+          classList: {
+            add: (...c) => c.forEach((x) => classes.add(x)),
+            remove: (...c) => c.forEach((x) => classes.delete(x)),
+            toggle: (c, force) => (force === undefined ? (classes.has(c) ? classes.delete(c) : classes.add(c)) : (force ? classes.add(c) : classes.delete(c))),
+            contains: (c) => classes.has(c),
+          },
+          setAttribute(k, v) { this[k] = v; },
+          getAttribute(k) { return this[k] ?? null; },
+          addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+          async dispatchEvent(ev) {
+            const event = { target: el, currentTarget: el, preventDefault() {}, stopPropagation() {}, ...ev };
+            for (const fn of listeners[event.type] || []) await fn(event);
+          },
+          async click(extra = {}) { await this.dispatchEvent({ type: 'click', ...extra }); },
+          querySelector: () => null,
+          querySelectorAll: () => [],
+          closest: () => null,
+          getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }),
+          scrollIntoView() {},
+          focus() {},
+          reset() {},
+        };
+        elements.set(id, el);
+      }
+      return elements.get(id);
+    };
+
+    const docObj = {
+      documentElement: { classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: {}, setAttribute() {} },
+      body: { classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: {}, appendChild() {} },
+      getElementById: getEl,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      createElement: () => getEl('dyn-' + Math.random().toString(36).slice(2)),
+      addEventListener() {},
+      title: 'Danny Recon Select',
+    };
+
+    const sandbox = {
+      console,
+      URL,
+      URLSearchParams,
+      Date,
+      Math,
+      JSON,
+      Number,
+      String,
+      Array,
+      Object,
+      Set,
+      Map,
+      Promise,
+      RegExp,
+      Error,
+      isFinite,
+      isNaN,
+      parseInt,
+      parseFloat,
+      encodeURIComponent,
+      decodeURIComponent,
+      structuredClone,
+      crypto: { randomUUID: () => 'uuid-test-2' },
+      setTimeout: () => 1,
+      clearTimeout() {},
+      requestAnimationFrame: (fn) => fn(),
+      localStorage: { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+      sessionStorage: { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+      location: { origin, pathname: '/', search: '', hash: '', href: `${origin}/` },
+      history: { pushState() {}, replaceState() {} },
+      navigator: { sendBeacon: () => true, clipboard: { writeText: async () => {} } },
+      document: docObj,
+      fetch: async (url, init = {}) => {
+        if (url === '/api/owner/session') {
+          return new Response(JSON.stringify({ authenticated: authed, user: authed ? { email: 'danny@example.com' } : null }), { status: 200 });
+        }
+        if (url === '/api/owner/content' || url === '/api/owner/publish' || url === '/api/content/published') {
+          return store.fetch(new Request(`${origin}${url}`, {
+            method: init.method || 'GET',
+            headers: init.headers || { 'Content-Type': 'application/json' },
+            body: init.body,
+          }));
+        }
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      },
+      Image: class { set src(v) { this._src = v; queueMicrotask(() => { if (this.onload) this.onload(); }); } },
+      IntersectionObserver: class { observe() {} disconnect() {} },
+      ResizeObserver: class { observe() {} disconnect() {} },
+      Intl,
+      scrollTo() {},
+      open() {},
+      alert() {},
+      confirm: () => true,
+      visualViewport: { addEventListener() {} },
+    };
+    sandbox.window = sandbox;
+    sandbox.window.CMS_DATA = structuredClone(cmsData);
+    sandbox.window.CMS_CONTENT_CURRENT = true;
+    sandbox.window.matchMedia = () => ({ matches: false });
+    sandbox.window.addEventListener = () => {};
+    return { sandbox, getEl };
+  }
+
+  const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+
+  // Step 1: Owner loads page, opens edit drawer, selects photo #2, clicks Set Cover, and publishes
+  const initialPub = await (await store.fetch(new Request(`${origin}/api/content/published`))).json();
+  const ownerHost = makeDomHost(initialPub.document, true);
+  vm.runInNewContext(scriptSrc, ownerHost.sandbox);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+
+  await ownerHost.getEl('heroQuickEditBtn').click();
+  // Click photo #2 thumbnail in the owner gallery strip
+  await ownerHost.getEl('ownerGalleryStrip').dispatchEvent({
+    type: 'click',
+    target: { closest: (sel) => (sel === '[data-select-gal-idx]' ? { dataset: { selectGalIdx: '1' } } : null) },
+  });
+  await ownerHost.getEl('ownerSetCoverBtn').click();
+  await ownerHost.getEl('doneEditBtn').click();
+
+  // Verify stored owner draft & published records kept owner gallery order [p1, p2, p3] with coverImageUrl = photo-2
+  const storedDraft = await store.read('draft');
+  const storedPublished = await store.read('published');
+  assert.deepEqual(storedDraft.document.vehicles[0].gallery.map((g) => g.id), ['p1', 'p2', 'p3'], 'Owner draft gallery order must stay unchanged');
+  assert.deepEqual(storedPublished.document.vehicles[0].gallery.map((g) => g.id), ['p1', 'p2', 'p3'], 'Stored published gallery order must stay unchanged');
+  assert.ok(storedPublished.document.vehicles[0].coverImageUrl.endsWith('/assets/uploads/photo-2.jpg'), 'Stored coverImageUrl must be photo #2');
+
+  // Step 2: Public API (/api/content/published) puts photo #2 first
+  const refreshedPubRes = await store.fetch(new Request(`${origin}/api/content/published`));
+  assert.equal(refreshedPubRes.status, 200);
+  const refreshedPub = await refreshedPubRes.json();
+  const pubVehicle = refreshedPub.document.vehicles[0];
+  const expectedPhoto2 = `${origin}/assets/uploads/photo-2.jpg`;
+  const expectedPhoto1 = `${origin}/assets/uploads/photo-1.jpg`;
+  const expectedPhoto3 = `${origin}/assets/uploads/photo-3.jpg`;
+  assert.equal(pubVehicle.coverImageUrl, expectedPhoto2);
+  assert.deepEqual(pubVehicle.galleryUrls, [expectedPhoto2, expectedPhoto1, expectedPhoto3]);
+  assert.deepEqual(pubVehicle.gallery.map((g) => g.id), ['p2', 'p1', 'p3']);
+
+  // Step 3: Refresh public showroom page -> hero, stock card, and detail gallery all use photo #2
+  const visitorHost = makeDomHost(refreshedPub.document, false);
+  vm.runInNewContext(scriptSrc, visitorHost.sandbox);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+
+  assert.equal(visitorHost.getEl('heroImage').src, expectedPhoto2, 'Hero image must use photo #2 after refresh');
+  assert.ok(visitorHost.getEl('vehicleGrid').innerHTML.includes(`src="${expectedPhoto2}"`), 'Stock card must use photo #2 after refresh');
+
+  await visitorHost.getEl('heroInspectBtn').click();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(visitorHost.getEl('detailImage').src, expectedPhoto2, 'Detail gallery main image must open on photo #2 after refresh');
+  assert.ok(visitorHost.getEl('detailGalleryThumbs').innerHTML.indexOf(expectedPhoto2) < visitorHost.getEl('detailGalleryThumbs').innerHTML.indexOf(expectedPhoto1), 'Detail gallery thumbnail #1 must be photo #2');
+
+  // Step 4: Share preview (OpenGraph / Twitter card) uses photo #2
+  const ogMeta = buildVehicleOpenGraphMeta(pubVehicle, refreshedPub.document, origin, `${origin}/?vehicle=bmw-525li-01507`);
+  assert.equal(ogMeta.imageUrl, expectedPhoto2, 'Share preview og:image must use photo #2');
+  const injectedHtml = injectVehicleOpenGraphHtml(
+    '<html><head><title>x</title><meta property="og:image" content=""><meta name="twitter:image" content=""></head><body></body></html>',
+    pubVehicle,
+    refreshedPub.document,
+    origin,
+  );
+  assert.ok(injectedHtml.includes(`<meta property="og:image" content="${expectedPhoto2}">`), 'Injected og:image must use photo #2');
+  assert.ok(injectedHtml.includes(`<meta name="twitter:image" content="${expectedPhoto2}">`), 'Injected twitter:image must use photo #2');
+
+  // Step 5: Facebook catalog feed (JSON + CSV) uses photo #2 as image_link
+  const fbJsonRes = await store.fetch(new Request(`${origin}/api/facebook/catalog.json`));
+  assert.equal(fbJsonRes.status, 200);
+  const fbJson = await fbJsonRes.json();
+  assert.equal(fbJson.items[0].image_link, expectedPhoto2, 'Facebook JSON catalog image_link must use photo #2');
+  assert.equal(fbJson.items[0].additional_image_link, `${expectedPhoto1},${expectedPhoto3}`, 'Facebook JSON additional_image_link must list remaining photos');
+
+  const fbCsvRes = await store.fetch(new Request(`${origin}/api/facebook/catalog.csv`));
+  assert.equal(fbCsvRes.status, 200);
+  const fbCsv = await fbCsvRes.text();
+  assert.ok(fbCsv.includes(`,${expectedPhoto2},"${expectedPhoto1},${expectedPhoto3}",`), 'Facebook CSV catalog must use photo #2 as image_link');
 });

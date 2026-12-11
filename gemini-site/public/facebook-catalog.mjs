@@ -33,17 +33,35 @@ function parseMileageNumber(vehicle) {
   return match ? Number(match[1]) : null;
 }
 
+function sameMediaUrl(a, b) {
+  const sa = clean(a), sb = clean(b);
+  if (!sa || !sb) return false;
+  if (sa === sb) return true;
+  const pa = sa.startsWith('/') ? sa : (sa.match(/^https?:\/\/[^/]+(\/.*)$/i)?.[1] || '');
+  const pb = sb.startsWith('/') ? sb : (sb.match(/^https?:\/\/[^/]+(\/.*)$/i)?.[1] || '');
+  return Boolean(pa && pb && pa === pb && (sa.startsWith('/') !== sb.startsWith('/')));
+}
+
+function prioritizeCover(urls, savedCover) {
+  if (!savedCover || urls.length < 2) return urls;
+  const coverIdx = urls.findIndex(url => sameMediaUrl(url, savedCover));
+  return coverIdx > 0
+    ? [urls[coverIdx], ...urls.slice(0, coverIdx), ...urls.slice(coverIdx + 1)]
+    : urls;
+}
+
 function visiblePhotos(vehicle) {
+  const savedCover = clean(vehicle?.coverImageUrl || vehicle?.image);
   const fromGallery = Array.isArray(vehicle?.gallery)
     ? vehicle.gallery
         .filter(item => item && item.visible !== false && !item.video && clean(item.url))
         .map(item => clean(item.url))
     : [];
-  if (Array.isArray(vehicle?.gallery)) return fromGallery;
+  if (Array.isArray(vehicle?.gallery)) return prioritizeCover(fromGallery, savedCover);
   if (Array.isArray(vehicle?.galleryUrls) && vehicle.galleryUrls.length) {
-    return vehicle.galleryUrls.map(clean).filter(Boolean);
+    return prioritizeCover(vehicle.galleryUrls.map(clean).filter(Boolean), savedCover);
   }
-  if (clean(vehicle?.coverImageUrl)) return [clean(vehicle.coverImageUrl)];
+  if (savedCover) return [savedCover];
   return [];
 }
 

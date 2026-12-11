@@ -3,10 +3,23 @@ export const authorize = (user, email) => Boolean(user?.email && email && user.e
 export function safeMediaUrl(value) {
   return typeof value === 'string' && ((/^\/(assets|api\/cms\/media)\/[a-zA-Z0-9_./%-]+$/.test(value) && !value.includes('..')) || /^https:\/\/[a-zA-Z0-9.-]+\/[a-zA-Z0-9_./%?=&+-]+$/.test(value));
 }
+function sameMediaUrl(a, b) {
+  const sa = String(a || '').trim(), sb = String(b || '').trim();
+  if (!sa || !sb) return false;
+  if (sa === sb) return true;
+  const pa = sa.startsWith('/') ? sa : (sa.match(/^https?:\/\/[^/]+(\/.*)$/i)?.[1] || '');
+  const pb = sb.startsWith('/') ? sb : (sb.match(/^https?:\/\/[^/]+(\/.*)$/i)?.[1] || '');
+  return Boolean(pa && pb && pa === pb && (sa.startsWith('/') !== sb.startsWith('/')));
+}
 const vehicleKeys = ['id','stockId','brand','model','body','year','price','mileage','engine','power','torque','color','sub','status','sample','gallery','specs','features','tour','featured','presenter','make','variant','chassisNumber','chassisCode','manufactureYear','registrationYear','conditionType','priceRm','monthlyEstimateRm','mileageKm','engineCc','transmission','fuelType','exteriorColor','interiorColor','auctionGrade','interiorGrade','auctionHouse','auctionReport','conditionExample','gradeVerified','conditionNotes','isFeatured','badgeLabel','location','warrantyInfo','description','coverImageUrl','galleryUrls'];
 export function publicDocument(d) {
   const vehicles=(d.vehicles||[]).map(normalizeVehicle).filter(v=>['available','reserved','sold'].includes(v.status)&&(v.status!=='sold'||d.homepage?.showSoldVehicles!==false)).map(v=>{
-    const gallery=v.gallery.filter(m=>m.visible!==false),visible={...v,gallery,galleryUrls:gallery.filter(m=>!m.video).map(m=>m.url),coverImageUrl:gallery.find(m=>!m.video)?.url||'',tour:{page:v.tour?.page,hotspots:[]}};
+    const visibleGallery=v.gallery.filter(m=>m&&m.visible!==false);
+    const savedCover=String(v.coverImageUrl||v.image||'').trim();
+    const coverIdx=savedCover?visibleGallery.findIndex(m=>m.url&&!m.video&&sameMediaUrl(m.url,savedCover)):-1;
+    const gallery=coverIdx>0?[visibleGallery[coverIdx],...visibleGallery.slice(0,coverIdx),...visibleGallery.slice(coverIdx+1)]:visibleGallery;
+    const galleryUrls=gallery.filter(m=>m.url&&!m.video).map(m=>m.url);
+    const visible={...v,gallery,galleryUrls,coverImageUrl:galleryUrls[0]||'',tour:{page:v.tour?.page,hotspots:[]}};
     return Object.fromEntries(vehicleKeys.filter(k=>k in visible).map(k=>[k,visible[k]]));
   });
   return {vehicles,stories:(d.stories||[]).filter(s=>s.published&&s.consent==='approved').map(({id,title,caption,image,videoUrl,mediaType,vehicleId,date,hiddenFaces})=>({id,title,caption,image,videoUrl,mediaType,vehicleId,date,hiddenFaces})),tintPackages:Array.isArray(d.tintPackages)?d.tintPackages:undefined,homepage:d.homepage||{},profile:d.profile||{},finance:d.finance||{},articles:(d.articles||[]).filter(a=>a.published).map(({id,title,body})=>({id,title,body}))};
