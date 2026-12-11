@@ -150,7 +150,9 @@ html:not(.dark) .bento-tile {
 .tactile-btn { box-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35); transition: transform 0.2s var(--spring-ease), box-shadow 0.2s ease, opacity 0.2s ease; }
 .tactile-btn:active { transform: scale(0.95) translate3d(0, 1px, 0) !important; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 2px 4px rgba(0, 0, 0, 0.2); }
 
-.sheet-backdrop { opacity: 0; pointer-events: none; transition: opacity 0.28s var(--apple-ease); }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 50; opacity: 0; pointer-events: none; transition: opacity 0.28s var(--apple-ease); }
+#deleteConfirmModal { z-index: 60; }
+#toast { position: fixed; top: 5rem; right: 1rem; z-index: 70; }
 .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
 .sheet-panel { transform: translate3d(0, 24px, 0) scale(0.975); opacity: 0; transition: transform 0.38s var(--spring-ease), opacity 0.28s var(--apple-ease); }
 .sheet-backdrop.open .sheet-panel { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
@@ -269,7 +271,9 @@ input::placeholder, textarea::placeholder { color: var(--text-secondary); }
 
 header.safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
 #compareDock { bottom: max(20px, calc(12px + env(safe-area-inset-bottom))); }
-.modal-scroll-area { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.modal-scroll-area { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; overflow-y: auto; flex: 1 1 0%; min-height: 0; }
+#adminPanelModal .sheet-panel, #detailModal .sheet-panel, #compareModal .sheet-panel { max-height: 90vh; display: flex; flex-direction: column; }
+#ownerDrawer .drawer-panel { height: 100%; max-height: 100vh; display: flex; flex-direction: column; }
 @media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } }
 
 ::-webkit-scrollbar { width: 7px; height: 7px; }
