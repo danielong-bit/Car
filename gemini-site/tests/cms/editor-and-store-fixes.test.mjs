@@ -412,12 +412,15 @@ test('Homepage editor preserves hidden photos, framing, photo IDs, PDF metadata,
 
   // 2. Open edit drawer via heroQuickEditBtn, edit ONLY price, and click Save
   await getEl('heroQuickEditBtn').click();
+  assert.equal(getEl('ownerDrawer').classList.contains('open'), true, `Drawer must open (loginOpen=${getEl('ownerLoginModal').classList.contains('open')}, hero=${getEl('heroTitle').textContent}, toast=${getEl('toastText').textContent})`);
   assert.equal(getEl('ownerDrawer').classList.contains('open'), true);
   getEl('editPrice').value = '339800';
   await getEl('editPrice').dispatchEvent({ type: 'input' });
 
   const publishCountBefore = fetchCalls.filter((c) => c.url === '/api/owner/publish').length;
   await getEl('doneEditBtn').click();
+  assert.equal(getEl('publishConfirmModal').classList.contains('open'), true, 'Publish confirmation modal must open before publishing');
+  await getEl('confirmPublishCarBtn').click();
 
   const publishCalls = fetchCalls.filter((c) => c.url === '/api/owner/publish');
   assert.equal(publishCalls.length, publishCountBefore + 1);
@@ -431,6 +434,7 @@ test('Homepage editor preserves hidden photos, framing, photo IDs, PDF metadata,
   // 3. Simulate two-tab 409 conflict: open drawer, edit focalX (triggers gallery serialization too), click Save
   publishMode = 'conflict';
   await getEl('heroQuickEditBtn').click();
+  assert.equal(getEl('ownerDrawer').classList.contains('open'), true, `Drawer must open (loginOpen=${getEl('ownerLoginModal').classList.contains('open')}, hero=${getEl('heroTitle').textContent}, toast=${getEl('toastText').textContent})`);
   assert.equal(getEl('ownerDrawer').classList.contains('open'), true);
   getEl('editFocalX').value = '62';
   await getEl('editFocalX').dispatchEvent({ type: 'input' });
@@ -439,6 +443,8 @@ test('Homepage editor preserves hidden photos, framing, photo IDs, PDF metadata,
   const publishCallsBefore409 = fetchCalls.filter((c) => c.url === '/api/owner/publish').length;
 
   await getEl('doneEditBtn').click();
+  assert.equal(getEl('publishConfirmModal').classList.contains('open'), true, 'Publish confirmation modal must open for focal edit');
+  await getEl('confirmPublishCarBtn').click();
 
   const contentCallsAfter409 = fetchCalls.filter((c) => c.url === '/api/owner/content').length;
   const publishCallsAfter409 = fetchCalls.filter((c) => c.url === '/api/owner/publish').length;
@@ -706,6 +712,8 @@ test('end-to-end: selecting photo #2 as cover, publishing, and refreshing update
   });
   await ownerHost.getEl('ownerSetCoverBtn').click();
   await ownerHost.getEl('doneEditBtn').click();
+  assert.equal(ownerHost.getEl('publishConfirmModal').classList.contains('open'), true, 'Publish confirmation modal must open');
+  await ownerHost.getEl('confirmPublishCarBtn').click();
 
   // Verify stored owner draft & published records kept owner gallery order [p1, p2, p3] with coverImageUrl = photo-2
   const storedDraft = await store.read('draft');
@@ -1081,9 +1089,9 @@ test('Webpage calcMonthly and Facebook Catalog Feed estimate agree on 525Li RM 3
 });
 
 test('Homepage bulk Publish Live is rerouted to Owner Studio and unpublished photo, note, and draft-only car survive homepage publish', async () => {
-  // 1. Verify templates/index.html reroutes #adminPublishNowBtn to /studio/
+  // 1. Verify templates/index.html has real Publish to website button in Admin (not Publish in Studio link)
   const indexHtml = await fs.readFile(path.join(siteRoot, 'templates/index.html'), 'utf8');
-  assert.match(indexHtml, /<a\s+id="adminPublishNowBtn"[^>]*href="\/studio\/"/, 'Homepage bulk publish button must route to Owner Studio (/studio/)');
+  assert.match(indexHtml, /<button\s+id="adminPublishNowBtn"[^>]*>[\s\S]*?Publish to website[\s\S]*?<\/button>/, 'Admin publish button must be a real Publish to website button');
 
   // 2. Seed ShowroomContent with a published car, then save Studio draft with unpublished photo + note + draft-only car
   const storage = makeMemoryStorage();
@@ -1306,10 +1314,10 @@ test('Homepage bulk Publish Live is rerouted to Owner Studio and unpublished pho
   vm.runInNewContext(scriptSrc, sandbox);
   await new Promise((r) => setTimeout(r, 40));
 
-  // 4. Clicking #adminPublishNowBtn reroutes to /studio/ and MUST NOT call /api/owner/publish
+  // 4. Clicking #adminPublishNowBtn opens Publish to website preview modal without bulk-publishing
   getEl('adminPublishNowBtn').click();
-  assert.equal(navigatedTo, '/studio/', 'Clicking #adminPublishNowBtn must redirect to Owner Studio');
-  assert.equal(publishRequests, 0, 'Clicking #adminPublishNowBtn must not send a bulk publish request');
+  assert.equal(navigatedTo, null, 'Clicking #adminPublishNowBtn must NOT redirect to Owner Studio');
+  assert.equal(publishRequests, 0, 'Opening Publish to website modal must not send a bulk publish request');
 
   // 5. Homepage scoped price-only publish preserves unpublished photo, note, and draft-only car
   res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
@@ -1612,13 +1620,14 @@ test('Website Admin restores recoverable Delete listing (no Delete in Studio red
 
   // 3. Open edit drawer and click Delete -> confirmation shows car name + stock ID + public-website-only notice
   await getEl('heroQuickEditBtn').click();
+  assert.equal(getEl('ownerDrawer').classList.contains('open'), true, `Drawer must open (loginOpen=${getEl('ownerLoginModal').classList.contains('open')}, hero=${getEl('heroTitle').textContent}, toast=${getEl('toastText').textContent})`);
   await getEl('deleteCarBtn').click();
   assert.equal(navigatedTo, null, 'Delete button must not redirect to Owner Studio');
   assert.equal(getEl('deleteConfirmModal').classList.contains('open'), true, 'Delete confirmation modal must open');
   assert.ok(getEl('deleteConfirmCarInfo').textContent.includes('2025 BMW 525Li'), 'Confirmation must show car name');
   assert.ok(getEl('deleteConfirmCarInfo').textContent.includes('Stock #01507'), 'Confirmation must show Stock ID');
   assert.equal(getEl('deleteConfirmTitle').textContent, 'Remove from website?', 'Confirmation title must match exact copy');
-  assert.equal(getEl('deleteConfirmBody').textContent, 'You can restore it in Admin. Facebook listing stays live.', 'Confirmation body must include Facebook stays live notice for FB-eligible car');
+  assert.equal(getEl('deleteConfirmBody').textContent, 'You can restore it in Admin. Facebook listing stays in the feed.', 'Confirmation body must include Facebook stays in the feed notice for FB-eligible car');
   assert.equal(getEl('confirmDeleteCarBtn').textContent, 'Remove', 'Confirm button must read Remove');
 
   // 4. First confirm attempt fails (500): must show error, must NOT claim deleted, must keep car intact
@@ -1925,7 +1934,12 @@ test('Compare modal shows stock ID and highlights differences in price, mileage,
   assert.ok(html.includes('data-compare-row="mileage" data-compare-diff="true"'), 'Mileage row must be highlighted as different');
   assert.ok(html.includes('data-compare-row="grade" data-compare-diff="true"'), 'Grade row must be highlighted as different');
   assert.ok(html.includes('data-compare-row="showroom" data-compare-diff="true"'), 'Showroom row must be highlighted as different');
-  assert.ok(html.includes('data-compare-row="year" data-compare-diff="false"'), 'Identical Year row must not be marked as different');
+  assert.ok(!html.includes('data-compare-row="year"'), 'Identical Year row must be hidden in default Differences only mode');
+  await getEl('compareBody').click({
+    target: { closest: (sel) => (sel === '[data-compare-mode]' ? { dataset: { compareMode: 'all' } } : null) },
+  });
+  const allHtml = getEl('compareBody').innerHTML;
+  assert.ok(allHtml.includes('data-compare-row="year" data-compare-diff="false"'), 'Identical Year row must not be marked as different in Show all mode');
   assert.ok(html.includes('4.5 / A') && html.includes('5 / A'), 'Compare modal must render vehicle grades');
   assert.ok(html.includes('Mai Auto (Bukit Jelutong)') && html.includes('Zaman Motors (Glenmarie)'), 'Compare modal must render showrooms');
   assert.ok(html.includes('Price') && html.includes('Mileage') && html.includes('Grade') && html.includes('Showroom'), 'Key differences summary must mention Price, Mileage, Grade, and Showroom');
@@ -2514,4 +2528,551 @@ test('Website-only removal preserves Sold/Booked status across reload, omits FB 
   const restoredSold = pubRestored.document.vehicles.find((v) => v.id === 'dummy-sold-porsche');
   assert.equal(restoredBooked?.status, 'reserved', 'Restoring Booked car after reload must keep status reserved (Booked), not In Stock');
   assert.equal(restoredSold?.status, 'sold', 'Restoring Sold car after reload must keep status sold (Sold), not In Stock');
+});
+
+test('Batch 1: Save draft never publishes, Publish to website previews exact stock ID + field diff, stops on 409, and legacy archived restore asks for status', async () => {
+  const storage = makeMemoryStorage();
+  const env = { ASSETS: { async fetch() { return new Response('ok', { status: 200 }); } } };
+  const store = new ShowroomContent({ storage }, env);
+  const origin = 'https://danny.stocklist.workers.dev';
+
+  const carA = {
+    id: 'car-m2-26815',
+    stockId: '26815',
+    make: 'BMW',
+    model: 'M2 Coupe',
+    year: 2024,
+    price: 388000,
+    priceRm: 388000,
+    status: 'available',
+    coverPhotoId: 'p1',
+    coverImageUrl: '/assets/uploads/m2-1.jpg',
+    gallery: [
+      { id: 'p1', url: '/assets/uploads/m2-1.jpg', visible: true, framing: 'full' },
+      { id: 'p2', url: '/assets/uploads/m2-2.jpg', visible: true, framing: 'full' },
+    ],
+  };
+  const carB = {
+    id: 'car-draft-unrelated',
+    stockId: '99100',
+    make: 'Porsche',
+    model: '911 Carrera',
+    year: 2025,
+    price: 788000,
+    priceRm: 788000,
+    status: 'draft',
+    coverPhotoId: 'dp1',
+    coverImageUrl: '/assets/uploads/p911.jpg',
+    gallery: [{ id: 'dp1', url: '/assets/uploads/p911.jpg', visible: true, framing: 'full' }],
+  };
+  const legacyArchived = {
+    id: 'car-legacy-archived',
+    stockId: '77777',
+    make: 'Mercedes-Benz',
+    model: 'A45S',
+    year: 2023,
+    price: 318000,
+    priceRm: 318000,
+    status: 'archived',
+    coverPhotoId: 'lp1',
+    coverImageUrl: '/assets/uploads/a45s.jpg',
+    gallery: [{ id: 'lp1', url: '/assets/uploads/a45s.jpg', visible: true, framing: 'full' }],
+  };
+
+  // Seed published with carA + legacyArchived, then add carB only in draft
+  let res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: makeDoc([carA, legacyArchived]), baseRevision: 0 }),
+  }));
+  assert.equal(res.status, 200);
+  const r1 = await res.json();
+
+  res = await store.fetch(new Request(`${origin}/api/owner/content`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: makeDoc([carA, carB, legacyArchived]), baseRevision: r1.revision }),
+  }));
+  assert.equal(res.status, 200);
+
+  const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+  const elements = new Map();
+  const makeClassList = () => {
+    const set = new Set();
+    return {
+      add: (...cls) => cls.forEach((c) => set.add(c)),
+      remove: (...cls) => cls.forEach((c) => set.delete(c)),
+      toggle: (c, force) => (force === undefined ? (set.has(c) ? set.delete(c) : set.add(c)) : (force ? set.add(c) : set.delete(c))),
+      contains: (c) => set.has(c),
+    };
+  };
+  const getEl = (id) => {
+    if (!elements.has(id)) {
+      const listeners = {};
+      const el = {
+        id,
+        value: '',
+        checked: false,
+        disabled: false,
+        textContent: '',
+        innerHTML: '',
+        href: '',
+        src: '',
+        style: { setProperty() {}, removeProperty() {} },
+        dataset: {},
+        classList: makeClassList(),
+        setAttribute(k, v) { this[k] = v; },
+        getAttribute(k) { return this[k] ?? null; },
+        addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+        async dispatchEvent(ev) {
+          const event = { target: el, currentTarget: el, preventDefault() {}, stopPropagation() {}, ...ev };
+          for (const fn of listeners[event.type] || []) await fn(event);
+        },
+        async click(extra = {}) { await this.dispatchEvent({ type: 'click', ...extra }); },
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        closest: () => null,
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }),
+        scrollIntoView() {},
+        focus() {},
+        reset() {},
+        appendChild() {},
+        removeChild() {},
+        remove() {},
+      };
+      elements.set(id, el);
+    }
+    return elements.get(id);
+  };
+
+  let forceConflict = false;
+  const fetchLog = [];
+  const fetchImpl = async (url, opts = {}) => {
+    const u = String(url);
+    const method = (opts.method || 'GET').toUpperCase();
+    fetchLog.push({ url: u, method });
+    if (u.startsWith('/api/owner/session')) {
+      return { ok: true, status: 200, async json() { return { authenticated: true, owner: { username: 'danny' } }; } };
+    }
+    if (forceConflict && u.startsWith('/api/owner/publish') && method === 'POST') {
+      return { ok: false, status: 409, async json() { return { error: 'A newer draft exists (revision 99). Reload before saving.', code: 'VERSION_CONFLICT' }; } };
+    }
+    const req = new Request(`${origin}${u.startsWith('/') ? u : '/' + u}`, {
+      method,
+      headers: opts.headers || {},
+      body: opts.body,
+    });
+    const r = await store.fetch(req);
+    const text = await r.text();
+    return {
+      ok: r.ok,
+      status: r.status,
+      async json() { return JSON.parse(text); },
+      async text() { return text; },
+    };
+  };
+
+  const initialPub = await (await store.fetch(new Request(`${origin}/api/content/published`))).json();
+  const sandbox = {
+    console, URL, URLSearchParams, Date, Math, JSON, Number, String, Boolean, Array, Object, Set, Map, WeakMap, Promise, RegExp, Error,
+    isFinite, isNaN, parseInt, parseFloat, encodeURIComponent, decodeURIComponent, structuredClone,
+    setTimeout: () => 1,
+    clearTimeout() {},
+    performance: { now: () => 1000 },
+    requestAnimationFrame: (fn) => fn(999999),
+    localStorage: { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+    sessionStorage: { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+    navigator: { clipboard: { writeText: async () => {} }, sendBeacon: () => true },
+    location: { origin, pathname: '/', search: '', hash: '', href: origin + '/', assign() {}, replace() {}, reload() {} },
+    history: { replaceState() {}, pushState() {} },
+    document: {
+      documentElement: getEl('html'),
+      body: getEl('body'),
+      title: 'Danny Recon Select',
+      getElementById: getEl,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      createElement: () => getEl('dyn-' + Math.random().toString(36).slice(2)),
+      addEventListener() {},
+      removeEventListener() {},
+    },
+    addEventListener() {},
+    removeEventListener() {},
+    scrollTo() {},
+    innerWidth: 1280,
+    innerHeight: 800,
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    IntersectionObserver: class { observe() {} disconnect() {} },
+    fetch: fetchImpl,
+    CMS_CONTENT_CURRENT: true,
+    CMS_DATA: { document: initialPub.document },
+    lucide: { createIcons() {} },
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  vm.runInNewContext(scriptSrc, sandbox);
+  await new Promise((r) => setTimeout(r, 40));
+
+  // 1. Edit cover photo on carA and click Save draft -> MUST NOT publish!
+  await getEl('heroQuickEditBtn').click();
+  assert.equal(getEl('ownerDrawer').classList.contains('open'), true, `Drawer must open (loginOpen=${getEl('ownerLoginModal').classList.contains('open')}, hero=${getEl('heroTitle').textContent}, toast=${getEl('toastText').textContent})`);
+  await getEl('ownerGalleryStrip').dispatchEvent({
+    type: 'click',
+    target: { closest: (sel) => (sel === '[data-select-gal-idx]' ? { dataset: { selectGalIdx: '1' } } : null) },
+  });
+  await getEl('ownerSetCoverBtn').click();
+  const pubBeforeDraft = fetchLog.filter((c) => c.url.includes('/api/owner/publish')).length;
+  await getEl('saveDraftBtn').click();
+  const pubAfterDraft = fetchLog.filter((c) => c.url.includes('/api/owner/publish')).length;
+  assert.equal(pubAfterDraft, pubBeforeDraft, 'Save draft must NEVER call /api/owner/publish');
+
+  const pubAfterDraftRead = await store.read('published');
+  assert.ok(pubAfterDraftRead.document.vehicles[0].coverImageUrl.endsWith('/m2-1.jpg'), 'Published cover must remain unchanged after Save draft');
+  const draftAfterSave = await store.read('draft');
+  assert.ok(draftAfterSave.document.vehicles[0].coverImageUrl.endsWith('/m2-2.jpg'), `Draft cover must be updated after Save draft (got ${draftAfterSave.document.vehicles[0].coverImageUrl}, log=${JSON.stringify(fetchLog)})`);
+  assert.ok(draftAfterSave.document.vehicles.some((v) => v.id === 'car-draft-unrelated'), 'Unrelated draft car must survive Save draft');
+
+  // 2. Click Publish to website -> diff preview shows exact stock ID and Cover changed / Price unchanged
+  await getEl('doneEditBtn').click();
+  assert.equal(getEl('publishConfirmModal').classList.contains('open'), true);
+  assert.ok(getEl('publishConfirmCarInfo').textContent.includes('Stock #26815'), 'Publish modal must show exact stock ID');
+  assert.ok(getEl('publishConfirmSummary').textContent.includes('Cover changed.'), `Publish summary must say Cover changed (got: ${getEl('publishConfirmSummary').textContent})`);
+  assert.ok(getEl('publishConfirmSummary').textContent.includes('Price unchanged.'), 'Publish summary must say Price unchanged');
+  assert.ok(getEl('publishConfirmSummary').textContent.includes('Only stock #26815 goes live.'), 'Publish summary must specify only stock #26815 goes live');
+
+  // 3. Simulate 409 conflict on confirm -> shows conflict error and keeps published untouched
+  forceConflict = true;
+  await getEl('confirmPublishCarBtn').click();
+  assert.equal(getEl('publishConfirmModal').classList.contains('open'), true, 'Publish modal must remain open on 409 conflict');
+  assert.equal(getEl('publishConfirmError').classList.contains('hidden'), false, 'Conflict error must be shown');
+  assert.ok(getEl('publishConfirmError').innerHTML.toLowerCase().includes('newer draft'), 'Conflict message must explain newer edit');
+  assert.ok(getEl('publishConfirmError').innerHTML.includes('publishConflictReloadBtn'), 'Reload button must appear inside conflict notice on 409');
+
+  // 4. Confirm publish cleanly -> only carA goes live; unrelated carB stays unpublished
+  forceConflict = false;
+  await getEl('confirmPublishCarBtn').click();
+  assert.equal(getEl('publishConfirmModal').classList.contains('open'), false, 'Publish modal closes after success');
+  const pubFinal = await store.read('published');
+  assert.ok(pubFinal.document.vehicles.find((v) => v.id === 'car-m2-26815').coverImageUrl.endsWith('/m2-2.jpg'), 'Published cover must now be photo #2');
+  assert.equal(pubFinal.document.vehicles.some((v) => v.id === 'car-draft-unrelated'), false, 'Unrelated draft car must NOT be published');
+
+  // 5. Legacy archived record restore -> opens #restoreStatusModal instead of silently making it In Stock
+  await getEl('adminDeletedList').click({
+    target: { closest: (sel) => (sel === '[data-admin-restore]' ? { dataset: { adminRestore: 'car-legacy-archived' } } : null) },
+  });
+  assert.equal(getEl('restoreStatusModal').classList.contains('open'), true, 'Legacy archived record with unknown previous status must open status chooser modal');
+  assert.ok(getEl('restoreStatusCarInfo').textContent.includes('Stock #77777'));
+  // Choose 'reserved' (Booked)
+  await getEl('restoreStatusModal').click({
+    target: { closest: (sel) => (sel === '[data-restore-status-choice]' ? { dataset: { restoreStatusChoice: 'reserved' } } : null) },
+  });
+  assert.equal(getEl('restoreStatusModal').classList.contains('open'), false, 'Restore status modal closes after choosing status');
+  const pubAfterLegacyRestore = await store.read('published');
+  const restoredLegacy = pubAfterLegacyRestore.document.vehicles.find((v) => v.id === 'car-legacy-archived');
+  assert.equal(restoredLegacy.status, 'reserved', 'Legacy archived car must restore with the chosen Booked (reserved) status, never silently In Stock');
+});
+
+test('Batch 2: Facebook Studio truthful feed + independent Website/Facebook channel removal (both directions + 404 when removed from both)', async () => {
+  const { classifyVehicleForStudio } = await import('../../public/studio-facebook.mjs');
+  const storage = makeMemoryStorage();
+  const env = { ASSETS: { async fetch() { return new Response('ok', { status: 200 }); } } };
+  const store = new ShowroomContent({ storage }, env);
+  const origin = 'https://danny.stocklist.workers.dev';
+
+  const dummyCarA = {
+    id: 'dummy-fb-a',
+    stockId: 'FBA01',
+    make: 'BMW',
+    model: 'M3 Touring',
+    year: 2024,
+    price: 548000,
+    priceRm: 548000,
+    status: 'available',
+    coverPhotoId: 'pa1',
+    coverImageUrl: '/assets/uploads/m3t.jpg',
+    gallery: [{ id: 'pa1', url: '/assets/uploads/m3t.jpg', visible: true, framing: 'full' }],
+  };
+  const dummyCarB = {
+    id: 'dummy-fb-b',
+    stockId: 'FBB02',
+    make: 'Porsche',
+    model: 'Cayman GTS',
+    year: 2023,
+    price: 498000,
+    priceRm: 498000,
+    status: 'available',
+    coverPhotoId: 'pb1',
+    coverImageUrl: '/assets/uploads/cayman.jpg',
+    gallery: [{ id: 'pb1', url: '/assets/uploads/cayman.jpg', visible: true, framing: 'full' }],
+  };
+
+  // Publish both cars live on both channels
+  let res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: makeDoc([dummyCarA, dummyCarB]), baseRevision: 0 }),
+  }));
+  assert.equal(res.status, 200);
+  let rev = (await res.json()).revision;
+
+  // Direction 1: Remove dummyCarA from Website ONLY (websiteHidden: true)
+  res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      baseRevision: rev,
+      scope: { collection: 'vehicles', id: 'dummy-fb-a', fields: ['websiteHidden'] },
+      patch: { websiteHidden: true },
+    }),
+  }));
+  assert.equal(res.status, 200);
+  rev = (await res.json()).revision;
+
+  const pubAfterWebRemove = await (await store.fetch(new Request(`${origin}/api/content/published?resolveHiddenVehicle=dummy-fb-a`))).json();
+  assert.equal(pubAfterWebRemove.document.vehicles.some((v) => v.id === 'dummy-fb-a'), false, 'Direction 1 Website: hidden car must be removed from public website list');
+  assert.equal(pubAfterWebRemove.document.hiddenLandingVehicle?.id, 'dummy-fb-a', 'Direction 1 Ad-link: tracked link must still resolve exact car while in FB feed');
+  const feedAfterWebRemove = await (await store.fetch(new Request(`${origin}/api/facebook/catalog.json`))).json();
+  assert.equal(feedAfterWebRemove.items.some((i) => i.id === 'FBA01'), true, 'Direction 1 Feed: website removal must NOT remove Facebook feed row');
+
+  // Direction 2: Remove dummyCarB from Facebook ONLY (facebookHidden: true)
+  res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      baseRevision: rev,
+      scope: { collection: 'vehicles', id: 'dummy-fb-b', fields: ['facebookHidden'] },
+      patch: { facebookHidden: true },
+    }),
+  }));
+  assert.equal(res.status, 200);
+  rev = (await res.json()).revision;
+
+  const pubAfterFbRemove = await (await store.fetch(new Request(`${origin}/api/content/published`))).json();
+  assert.equal(pubAfterFbRemove.document.vehicles.some((v) => v.id === 'dummy-fb-b'), true, 'Direction 2 Website: Facebook removal must NOT change website visibility');
+  const feedAfterFbRemove = await (await store.fetch(new Request(`${origin}/api/facebook/catalog.json`))).json();
+  assert.equal(feedAfterFbRemove.items.some((i) => i.id === 'FBB02'), false, 'Direction 2 Feed: Facebook removal must exclude car from catalog JSON');
+  const csvAfterFbRemove = await (await store.fetch(new Request(`${origin}/api/facebook/catalog.csv`))).text();
+  assert.equal(csvAfterFbRemove.includes('FBB02'), false, 'Direction 2 Feed CSV: Facebook removal must exclude car from catalog CSV');
+
+  // Direction 3: Remove dummyCarA from Facebook too (now removed from BOTH channels) -> direct link no longer resolves (404)
+  res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      baseRevision: rev,
+      scope: { collection: 'vehicles', id: 'dummy-fb-a', fields: ['facebookHidden'] },
+      patch: { facebookHidden: true },
+    }),
+  }));
+  assert.equal(res.status, 200);
+  rev = (await res.json()).revision;
+
+  const pubBothRemoved = await (await store.fetch(new Request(`${origin}/api/content/published?resolveHiddenVehicle=dummy-fb-a`))).json();
+  assert.equal(pubBothRemoved.document.vehicles.some((v) => v.id === 'dummy-fb-a'), false, 'Both removed Website: car absent from website');
+  assert.equal(pubBothRemoved.document.hiddenLandingVehicle, undefined, 'Both removed Ad-link: hiddenLandingVehicle must NOT resolve so direct page returns 404');
+  const feedBothRemoved = await (await store.fetch(new Request(`${origin}/api/facebook/catalog.json`))).json();
+  assert.equal(feedBothRemoved.items.length, 0, 'Both removed Feed: 0 vehicles in published feed');
+
+  // Re-add dummyCarB to Facebook -> back in feed, website still live
+  res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      baseRevision: rev,
+      scope: { collection: 'vehicles', id: 'dummy-fb-b', fields: ['facebookHidden'] },
+      patch: { facebookHidden: false },
+    }),
+  }));
+  assert.equal(res.status, 200);
+  const feedReAdded = await (await store.fetch(new Request(`${origin}/api/facebook/catalog.json`))).json();
+  assert.equal(feedReAdded.items.some((i) => i.id === 'FBB02'), true, 'Re-adding to Facebook restores feed row');
+
+  // Truthful Studio classifier checks
+  const fbHiddenInfo = classifyVehicleForStudio({ ...dummyCarA, facebookHidden: true }, { publishedVehicle: { ...dummyCarA, facebookHidden: true }, inCatalogFeed: false });
+  assert.equal(fbHiddenInfo.bucket, 'notinfeed');
+  assert.equal(fbHiddenInfo.inCatalogFeed, false);
+  assert.equal(fbHiddenInfo.facebookHidden, true);
+
+  const draftModifiedInfo = classifyVehicleForStudio({ ...dummyCarB, price: 488000, priceRm: 488000 }, { publishedVehicle: dummyCarB, inCatalogFeed: true });
+  assert.equal(draftModifiedInfo.inCatalogFeed, true);
+  assert.equal(draftModifiedInfo.isDraftPreview, true, 'Draft price difference must be labeled Draft preview');
+});
+
+test('Batch 3: Phone buyer flow — 3-car Compare (Differences only/Show all, RM gaps, Not listed, shareable ?compare=), SSR WhatsApp with stock ID + listing link, PDF as doc, Back scroll restore, and image Retry', async () => {
+  const { initialVehicleMarkup } = await import('../../public/vehicle-initial.mjs');
+  const origin = 'https://danny.stocklist.workers.dev';
+
+  // 1. SSR /vehicle/:id before JS loads: includes exact stock ID + listing link, Ask about this car, PDF as document link (not <img>), and no RM 0 for unknown price
+  const ssrCar = {
+    id: 'bmw-m2-26815',
+    stockId: '26815',
+    make: 'BMW',
+    model: 'M2 Coupe',
+    year: 2024,
+    price: 388000,
+    priceRm: 388000,
+    status: 'available',
+    mileage: '8,400 km',
+    auctionGrade: '4.5',
+    interiorGrade: 'A',
+    location: 'Glenmarie',
+    coverImageUrl: '/assets/uploads/m2-cover.jpg',
+    gallery: [
+      { id: 'p1', url: '/assets/uploads/m2-cover.jpg', visible: true },
+      { id: 'pdf1', url: '/assets/uploads/m2-auction.pdf', visible: true, caption: 'Auction Sheet PDF' },
+    ],
+    auctionReport: { url: '/assets/uploads/m2-auction.pdf', name: 'Original Auction Report (PDF)' },
+  };
+  const ssrHtml = initialVehicleMarkup(ssrCar, { profile: { phone: '60125686528' }, finance: {} }, {
+    pathname: '/vehicle/bmw-m2-26815',
+    origin,
+    listingUrl: `${origin}/vehicle/bmw-m2-26815?utm_source=facebook`,
+  });
+  assert.ok(ssrHtml.includes('Ask about this car'), 'SSR main action must be Ask about this car');
+  const waMatch = ssrHtml.match(/class="button vehicle-primary-enquiry"[^>]*href="([^"]+)"/);
+  assert.ok(waMatch, 'SSR must render primary WhatsApp link');
+  const decodedWa = decodeURIComponent(waMatch[1].replaceAll('&amp;', '&'));
+  assert.ok(decodedWa.includes('Stock #26815'), 'SSR WhatsApp link must include exact stock ID before JS loads');
+  assert.ok(decodedWa.includes(`${origin}/vehicle/bmw-m2-26815?utm_source=facebook`), 'SSR WhatsApp link must include exact listing link before JS loads');
+  assert.ok(ssrHtml.includes('data-pdf-document="true"'), 'SSR must render PDF as clickable document link');
+  assert.ok(!ssrHtml.includes('<img') || !ssrHtml.match(/<img[^>]*m2-auction\.pdf/), 'SSR must NEVER render PDF inside <img>');
+  assert.ok(ssrHtml.includes('galleryImgRetryBtn'), 'SSR gallery must include in-place Retry button');
+
+  // Unpriced SSR car: Enquire, no RM 0, no loan calculator
+  const unpricedSsr = initialVehicleMarkup({ ...ssrCar, price: 0, priceRm: 0, auctionGrade: '', location: '' }, { profile: { phone: '60125686528' }, finance: {} }, { pathname: '/vehicle/bmw-m2-26815', origin });
+  assert.ok(unpricedSsr.includes('Enquire'), 'Unpriced SSR car must show Enquire');
+  assert.ok(unpricedSsr.includes('Not listed'), 'Missing grade/showroom must render Not listed');
+  assert.ok(!unpricedSsr.includes('RM 0'), 'Unpriced SSR car must never show RM 0');
+  assert.ok(!unpricedSsr.includes('vehicleCalculator'), 'Unpriced SSR car must hide loan calculator');
+
+  // 2. Homepage 3-car Compare (?compare= deep link, Differences only default + Show all, RM price gaps, Not listed, PDF doc, Back scroll restore)
+  const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+  const car1 = {
+    id: 'cmp-1', stockId: '05064', make: 'BMW', model: 'M2 Coupe', year: 2024,
+    price: 376200, priceRm: 376200, status: 'available', mileage: '12,000 km',
+    auctionGrade: '4.5', location: 'Glenmarie', highlights: ['Carbon Roof', 'Harman Kardon'],
+    coverImageUrl: '/assets/uploads/c1.jpg',
+    gallery: [
+      { id: 'c1p1', url: '/assets/uploads/c1.jpg', visible: true },
+      { id: 'c1pdf', url: '/assets/uploads/c1-report.pdf', visible: true },
+    ],
+    auctionReport: '/assets/uploads/c1-report.pdf',
+  };
+  const car2 = {
+    id: 'cmp-2', stockId: '26815', make: 'BMW', model: 'M2 Coupe', year: 2024,
+    price: 388000, priceRm: 388000, status: 'available', mileage: '8,400 km',
+    auctionGrade: '5', location: 'Bukit Jelutong', highlights: ['Carbon Roof', 'Bucket Seats'],
+    coverImageUrl: '/assets/uploads/c2.jpg',
+    gallery: [{ id: 'c2p1', url: '/assets/uploads/c2.jpg', visible: true }],
+  };
+  const car3 = {
+    id: 'cmp-3', stockId: '33019', make: 'Porsche', model: '911 Carrera', year: 2023,
+    price: 0, priceRm: 0, status: 'available', mileage: '',
+    auctionGrade: '', location: '', highlights: [],
+    coverImageUrl: '/assets/uploads/c3.jpg',
+    gallery: [{ id: 'c3p1', url: '/assets/uploads/c3.jpg', visible: true }],
+  };
+  const doc = makeDoc([car1, car2, car3]);
+
+  const elements = new Map();
+  const makeClassList = () => {
+    const set = new Set();
+    return {
+      add: (...cls) => cls.forEach((c) => set.add(c)),
+      remove: (...cls) => cls.forEach((c) => set.delete(c)),
+      toggle: (c, force) => (force === undefined ? (set.has(c) ? set.delete(c) : set.add(c)) : (force ? set.add(c) : set.delete(c))),
+      contains: (c) => set.has(c),
+    };
+  };
+  const getEl = (id) => {
+    if (!elements.has(id)) {
+      const listeners = {};
+      const el = {
+        id, value: '', checked: false, disabled: false, textContent: '', innerHTML: '', href: '', src: '',
+        style: { setProperty() {}, removeProperty() {} }, dataset: {}, classList: makeClassList(),
+        setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k] ?? null; },
+        addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+        async dispatchEvent(ev) {
+          const event = { target: el, currentTarget: el, preventDefault() {}, stopPropagation() {}, ...ev };
+          for (const fn of listeners[event.type] || []) await fn(event);
+        },
+        async click(extra = {}) { await this.dispatchEvent({ type: 'click', ...extra }); },
+        querySelector: () => null, querySelectorAll: () => [], closest: () => null,
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }),
+        scrollIntoView() {}, focus() {}, reset() {}, appendChild() {}, removeChild() {}, remove() {},
+      };
+      elements.set(id, el);
+    }
+    return elements.get(id);
+  };
+
+  let lastScrollToY = null;
+  let winListeners = {};
+  const sandbox = {
+    console, URL, URLSearchParams, Date, Math, JSON, Number, String, Boolean, Array, Object, Set, Map, WeakMap, Promise, RegExp, Error,
+    isFinite, isNaN, parseInt, parseFloat, encodeURIComponent, decodeURIComponent, structuredClone,
+    setTimeout: () => 1, clearTimeout() {}, performance: { now: () => 1000 }, requestAnimationFrame: (fn) => fn(999999),
+    localStorage: { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+    sessionStorage: { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+    navigator: { clipboard: { writeText: async () => {} }, sendBeacon: () => true },
+    location: { origin, pathname: '/', search: '?compare=05064,26815,33019&utm_source=facebook', hash: '', href: `${origin}/?compare=05064,26815,33019&utm_source=facebook`, assign() {}, replace() {}, reload() {} },
+    history: { replaceState() {}, pushState() {} },
+    document: {
+      documentElement: getEl('html'), body: getEl('body'), title: 'Danny Recon Select',
+      getElementById: getEl, querySelector: () => null, querySelectorAll: () => [],
+      createElement: () => getEl('dyn-' + Math.random().toString(36).slice(2)),
+      addEventListener() {}, removeEventListener() {},
+    },
+    addEventListener(type, fn) { (winListeners[type] ||= []).push(fn); },
+    removeEventListener() {},
+    scrollY: 640,
+    scrollTo(_x, y) { lastScrollToY = y; },
+    innerWidth: 390, innerHeight: 844,
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    IntersectionObserver: class { observe() {} disconnect() {} },
+    Image: class { set src(v) { this._s = v; } },
+    fetch: async (url) => {
+      if (String(url).includes('/api/content/published')) return { ok: true, status: 200, async json() { return { document: doc }; } };
+      return { ok: false, status: 401, async json() { return { error: 'Unauthorized' }; } };
+    },
+    CMS_CONTENT_CURRENT: true,
+    CMS_DATA: { document: doc },
+    lucide: { createIcons() {} },
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  vm.runInNewContext(scriptSrc, sandbox);
+  await new Promise((r) => setTimeout(r, 40));
+
+  // ?compare=05064,26815,33019 automatically opens Compare modal with all 3 cars!
+  assert.equal(getEl('compareModal').classList.contains('open'), true, '?compare= shortlist URL must open Compare modal without an account');
+  const cmpHtml = getEl('compareBody').innerHTML;
+  assert.ok(cmpHtml.includes('Stock #05064') && cmpHtml.includes('Stock #26815') && cmpHtml.includes('Stock #33019'), 'Compare must show all 3 stock IDs');
+  assert.ok(cmpHtml.includes('Lowest') && cmpHtml.includes('+RM 11,800'), 'Compare must show actual RM price gaps');
+  assert.ok(cmpHtml.includes('Not listed'), 'Compare must show Not listed for missing specs');
+  assert.ok(cmpHtml.includes('Verified Options'), 'Compare must show Verified Options row');
+  assert.ok(cmpHtml.includes('Differences only') && cmpHtml.includes('Show all'), 'Compare must have Differences only and Show all toggle');
+  assert.ok(cmpHtml.includes('Share shortlist'), 'Compare must have Share shortlist button');
+  assert.ok(!cmpHtml.includes('data-compare-row="status"'), 'Default Differences only mode must hide identical Status row');
+
+  // Click Show all -> identical Status row appears
+  await getEl('compareBody').click({
+    target: { closest: (sel) => (sel === '[data-compare-mode]' ? { dataset: { compareMode: 'all' } } : null) },
+  });
+  assert.ok(getEl('compareBody').innerHTML.includes('data-compare-row="status"'), 'Show all must reveal matching rows like Status');
+
+  // Close compare, open car1 detail modal at scrollY=640, verify PDF rendered as document link (not <img>), and Back restores scrollY=640
+  getEl('compareModal').classList.remove('open');
+  await getEl('heroInspectBtn').click();
+  assert.equal(getEl('detailModal').classList.contains('open'), true);
+  assert.ok(getEl('detailDocumentsWrap').innerHTML.includes('c1-report.pdf'), 'PDF auction report must render in documents wrap');
+  assert.ok(getEl('detailDocumentsWrap').innerHTML.includes('data-pdf-document="true"'), 'PDF link must be marked as document');
+  assert.ok(!getEl('detailGalleryThumbs').innerHTML.includes('c1-report.pdf'), 'PDF must NOT appear as photo thumbnail');
+
+  // Trigger popstate (Back button) -> restores scrollY = 640
+  for (const fn of winListeners.popstate || []) await fn({});
+  assert.equal(getEl('detailModal').classList.contains('open'), false, 'Back must close detail modal');
+  assert.equal(lastScrollToY, 640, 'Back must restore buyer scroll position');
 });
