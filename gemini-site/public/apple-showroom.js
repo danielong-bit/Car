@@ -164,9 +164,13 @@
     }
     const body = String(v.body || v.category || '');
     const category = /mpv/i.test(body) ? 'Luxury MPV' : /suv|crossover/i.test(body) ? 'SUV / Crossover' : /coupe|sport/i.test(body) ? 'Sports' : 'Performance';
+    const extGrade = String(v.auctionGrade || v.grade || '').trim();
+    const intGrade = String(v.interiorGrade || '').trim();
+    const grade = extGrade && intGrade ? `${extGrade} / ${intGrade}` : (extGrade || intGrade || '—');
     return {
       id: v.id || ('drs-' + Math.random().toString(36).slice(2, 8)),
       stockId: String(v.stockId || '').trim(),
+      grade,
       showroomId: v.showroomId || showroomId,
       cc: Number(v.engineCc || v.cc) || 0,
       auctionSheet: resolveMediaUrl(v.auctionReport) ? fixMediaAsset(v.auctionReport) : (resolveMediaUrl(v.auctionSheet) ? fixMediaAsset(v.auctionSheet) : null),
@@ -740,8 +744,17 @@
     const stockId = getVehicleStockId(car);
     const stockPart = stockId ? ` (Stock #${stockId})` : '';
     const listingUrl = buildVehicleListingUrl(car);
-    let text = `Hi Danny, interested in the ${car.year} ${car.brand} ${car.model}${stockPart} — ${formatRM(car.price)}.`;
-    if (loanSummary) text += ` ${loanSummary}`;
+    const isSold = String(car?.status || '').toLowerCase() === 'sold';
+    const hasPrice = Number(car?.price) > 0;
+    let text;
+    if (isSold) {
+      text = `Hi Danny, I saw the ${car.year} ${car.brand} ${car.model}${stockPart} is sold. Do you have similar stock?`;
+    } else if (!hasPrice) {
+      text = `Hi Danny, interested in the ${car.year} ${car.brand} ${car.model}${stockPart}. Please share the price.`;
+    } else {
+      text = `Hi Danny, interested in the ${car.year} ${car.brand} ${car.model}${stockPart} — ${formatRM(car.price)}.`;
+      if (loanSummary) text += ` ${loanSummary}`;
+    }
     if (listingUrl) text += `\nListing: ${listingUrl}`;
     return text;
   }
@@ -1447,7 +1460,8 @@
     animateRMValue(document.getElementById('calcMonthlyOut'), car.price > 0 ? monthly : 0, { suffixHtml: '<span class="text-xs font-normal text-[var(--text-secondary)]">/mo</span>', fallback: '—', animate: animateNums, duration: 420 });
     const rt = calcRoadTax(car);
     animateRMValue(document.getElementById('calcRoadTaxOut'), rt != null ? rt : 0, { fallback: '—', animate: animateNums, duration: 380 });
-    document.getElementById('detailWhatsappLink').href = waUrl(buildVehicleWhatsappText(car, `Loan: ${down}% down, ${yrs} yrs (~${formatRM(monthly)}/mo).`));
+    const loanSummary = (car.status !== 'Sold' && Number(car.price) > 0) ? `Loan: ${down}% down, ${yrs} yrs (~${formatRM(monthly)}/mo).` : '';
+    document.getElementById('detailWhatsappLink').href = waUrl(buildVehicleWhatsappText(car, loanSummary));
   }
 
   function generateStoryPoster(carId) {
@@ -1842,11 +1856,55 @@
     state.vehicles.unshift(u); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); openOwnerDrawer(u.id, true);
   }
 
+  function getVehicleShowroomLabel(car) {
+    const rawLoc = String(car?._raw?.location || '').trim();
+    if (rawLoc && !/mai|zaman|venture/i.test(rawLoc)) return rawLoc;
+    const sr = SHOWROOMS.find((x) => x.id === car?.showroomId);
+    return sr ? sr.label : (rawLoc || '—');
+  }
+
+  function getVehicleGradeLabel(car) {
+    if (car?.grade && car.grade !== '—') return String(car.grade).trim();
+    const ext = String(car?._raw?.auctionGrade || car?._raw?.grade || '').trim();
+    const intG = String(car?._raw?.interiorGrade || '').trim();
+    if (ext && intG) return `${ext} / ${intG}`;
+    return ext || intG || '—';
+  }
+
   function openCompareModal() {
     const cars = state.compareIds.map((id) => state.vehicles.find((v) => v.id === id)).filter(Boolean);
     if (cars.length < 2) return;
-    const rows = [['Price', (c) => `<span class="font-bold">${formatPrice(c.price)}</span>`], ['Est. / mo', (c) => c.price > 0 ? formatRM(calcMonthly(c.price)) : '—'], ['Road Tax', (c) => { const rt = calcRoadTax(c); return rt != null ? formatRM(rt) : '—'; }], ['Status', (c) => `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusPillClass(c.status)}">${esc(c.status)}</span>`], ['Year', (c) => esc(c.year)], ['Mileage', (c) => esc(c.mileage)], ['Engine', (c) => esc(c.engine)]];
-    document.getElementById('compareBody').innerHTML = `<table class="w-full text-left border-collapse min-w-[520px]"><thead><tr><th class="pb-4 pr-4 w-28"></th>${cars.map((c) => `<th class="pb-4 px-3 align-top"><img src="${c.image}" alt="${esc(c.model)}" class="w-full aspect-[4/3] object-cover rounded-xl mb-2 ${c.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(c.brand)}</div><div class="text-sm font-bold">${esc(c.model)}</div></th>`).join('')}</tr></thead><tbody class="divide-y divide-[var(--border-subtle)] text-sm">${rows.map(([l, fn]) => `<tr><td class="py-3 pr-4 text-xs font-semibold text-[var(--text-secondary)]">${l}</td>${cars.map((c) => `<td class="py-3 px-3">${fn(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    const norm = (val) => String(val ?? '—').trim().toLowerCase().replace(/\s+/g, ' ');
+    const rows = [
+      { key: 'price', label: 'Price', raw: (c) => (Number(c.price) > 0 ? String(Math.round(Number(c.price))) : 'enquire'), render: (c) => `<span class="font-bold">${formatPrice(c.price)}</span>` },
+      { key: 'mileage', label: 'Mileage', raw: (c) => norm(c.mileage || '—'), render: (c) => esc(c.mileage || '—') },
+      { key: 'grade', label: 'Grade', raw: (c) => norm(getVehicleGradeLabel(c)), render: (c) => esc(getVehicleGradeLabel(c)) },
+      { key: 'showroom', label: 'Showroom', raw: (c) => norm(getVehicleShowroomLabel(c)), render: (c) => esc(getVehicleShowroomLabel(c)) },
+      { key: 'monthly', label: 'Est. / mo', raw: (c) => (Number(c.price) > 0 ? String(calcMonthly(c.price)) : '—'), render: (c) => (c.price > 0 ? formatRM(calcMonthly(c.price)) : '—') },
+      { key: 'roadtax', label: 'Road Tax', raw: (c) => { const rt = calcRoadTax(c); return rt != null ? String(rt) : '—'; }, render: (c) => { const rt = calcRoadTax(c); return rt != null ? formatRM(rt) : '—'; } },
+      { key: 'status', label: 'Status', raw: (c) => norm(c.status), render: (c) => `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusPillClass(c.status)}">${esc(c.status)}</span>` },
+      { key: 'year', label: 'Year', raw: (c) => String(c.year || ''), render: (c) => esc(c.year) },
+      { key: 'color', label: 'Color', raw: (c) => norm(c.color || '—'), render: (c) => esc(c.color || '—') },
+      { key: 'engine', label: 'Engine', raw: (c) => norm(c.engine || '—'), render: (c) => esc(c.engine || '—') },
+    ];
+    const analyzed = rows.map((row) => {
+      const distinct = new Set(cars.map((c) => row.raw(c)));
+      return { ...row, isDiff: distinct.size > 1 };
+    });
+    const diffLabels = analyzed.filter((r) => r.isDiff).map((r) => r.label);
+    const diffBanner = diffLabels.length
+      ? `<div data-compare-diff-summary="true" class="mb-4 px-3.5 py-2.5 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/25 flex flex-wrap items-center gap-2 text-xs"><span class="font-bold uppercase tracking-wider text-[10px] text-[var(--accent)]">Key differences</span><span class="text-[var(--text-primary)] font-medium">${diffLabels.map((l) => esc(l)).join(' · ')}</span></div>`
+      : `<div data-compare-diff-summary="true" class="mb-4 px-3.5 py-2.5 rounded-2xl bg-[var(--bg-subtle)] text-xs text-[var(--text-secondary)]">All compared specs match.</div>`;
+    const headersHtml = cars.map((c) => {
+      const sid = getVehicleStockId(c) || c.id;
+      return `<th class="pb-4 px-3 align-top"><img src="${c.image}" alt="${esc(c.model)}" class="w-full aspect-[4/3] object-cover rounded-xl mb-2 ${c.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="flex items-center justify-between gap-2"><span class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(c.brand)}</span><span data-compare-stock-id="${esc(sid)}" class="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[10px] font-mono font-bold text-[var(--text-primary)]">Stock #${esc(sid)}</span></div><div class="text-sm font-bold mt-0.5">${esc(c.model)}</div></th>`;
+    }).join('');
+    const rowsHtml = analyzed.map((row) => {
+      const rowCls = row.isDiff ? 'bg-[var(--accent)]/8' : '';
+      const diffBadge = row.isDiff ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-[var(--accent)]/20 text-[var(--accent)] text-[9px] font-bold uppercase tracking-wider">Diff</span>` : '';
+      return `<tr data-compare-row="${esc(row.key)}" data-compare-diff="${row.isDiff ? 'true' : 'false'}" class="${rowCls}"><td class="py-3 pr-4 pl-2 text-xs font-semibold text-[var(--text-secondary)] whitespace-nowrap">${esc(row.label)}${diffBadge}</td>${cars.map((c) => `<td class="py-3 px-3 ${row.isDiff ? 'font-semibold text-[var(--text-primary)]' : ''}">${row.render(c)}</td>`).join('')}</tr>`;
+    }).join('');
+    document.getElementById('compareBody').innerHTML = `${diffBanner}<table class="w-full text-left border-collapse min-w-[520px]"><thead><tr><th class="pb-4 pr-4 w-32"></th>${headersHtml}</tr></thead><tbody class="divide-y divide-[var(--border-subtle)] text-sm">${rowsHtml}</tbody></table>`;
     document.getElementById('compareModal').classList.add('open'); markModalOpened();
   }
 
