@@ -98,40 +98,62 @@
   function saveSiteConfig() { try { localStorage.setItem(SITE_CFG_KEY, JSON.stringify(state.siteConfig)); } catch (e) {} }
 
   // Normalize Cloudflare CMS vehicle object into Showroom UI vehicle
+  const resolveMediaUrl = (val) => (typeof val === 'string' ? val : (val && typeof val === 'object' ? (val.url || val.src || '') : ''));
+  const fixMediaAsset = (u) => {
+    const s = resolveMediaUrl(u);
+    if (!s) return `${ASSETS}/audi-s5/main-car-16x9.jpg`;
+    if (/^(https?:|data:)/.test(s)) return s;
+    return s.startsWith('/') ? BASE + s : `${BASE}/${s}`;
+  };
+  const derivePhotoCat = (rawCatOrLabel) => (
+    /interior|cockpit|seat|climate|boot/i.test(rawCatOrLabel || '') ? 'Interior'
+      : /engine/i.test(rawCatOrLabel || '') ? 'Engine'
+      : /doc|auction/i.test(rawCatOrLabel || '') ? 'Docs'
+      : 'Exterior'
+  );
+
   function mapCmsVehicle(v) {
+    const rawCopy = structuredClone(v);
     const rawStatus = String(v.status || 'available').toLowerCase();
     const status = rawStatus === 'sold' ? 'Sold' : (rawStatus === 'reserved' || rawStatus === 'booked') ? 'Booked' : 'In Stock';
     const locStr = String(v.location || '').toLowerCase();
     const showroomId = locStr.includes('zaman') ? 'zaman-motors' : locStr.includes('venture') ? 'v-ventures' : 'mai-auto';
-    const rawCover = v.coverImageUrl || v.image || (Array.isArray(v.gallery) && v.gallery[0]?.url) || `${ASSETS}/audi-s5/main-car-16x9.jpg`;
-    const resolveUrl = (val) => (typeof val === 'string' ? val : (val && typeof val === 'object' ? (val.url || val.src || '') : ''));
-    const fixAsset = (u) => {
-      const s = resolveUrl(u);
-      if (!s) return `${ASSETS}/audi-s5/main-car-16x9.jpg`;
-      if (/^(https?:|data:)/.test(s)) return s;
-      return s.startsWith('/') ? BASE + s : `${BASE}/${s}`;
-    };
-    const gal = Array.isArray(v.gallery) && v.gallery.length
-      ? v.gallery.filter((g) => g && (g.url || g.src) && g.visible !== false).map((g, i) => {
-          const item = {
-            label: g.label || g.category || `Photo ${i + 1}`,
-            cat: /interior|cockpit|seat|climate|boot/i.test(g.category || g.label || '') ? 'Interior' : /engine/i.test(g.category || g.label || '') ? 'Engine' : /doc|auction/i.test(g.category || g.label || '') ? 'Docs' : 'Exterior',
-            src: fixAsset(g.url || g.src),
-          };
-          if (g.focalX != null && Number.isFinite(Number(g.focalX))) item.focalX = Number(g.focalX);
-          if (g.focalY != null && Number.isFinite(Number(g.focalY))) item.focalY = Number(g.focalY);
-          const fz = g.focalZoom ?? (g.zoom != null && Number(g.zoom) > 3 ? g.zoom : null);
-          if (fz != null && Number.isFinite(Number(fz))) item.focalZoom = Number(fz);
-          return item;
-        })
-      : [{ label: 'Exterior', cat: 'Exterior', src: fixAsset(rawCover) }];
+    const visibleRawGal = Array.isArray(v.gallery) ? v.gallery.filter((g) => g && (g.url || g.src) && g.visible !== false) : [];
+    const rawCover = v.coverImageUrl || v.image || (visibleRawGal[0]?.url || visibleRawGal[0]?.src) || (Array.isArray(v.gallery) && v.gallery[0]?.url) || `${ASSETS}/audi-s5/main-car-16x9.jpg`;
+    const hiddenGallery = [];
+    const gal = [];
+    if (Array.isArray(v.gallery) && v.gallery.length) {
+      v.gallery.forEach((g, origIdx) => {
+        if (!g) return;
+        if (g.visible === false || !(g.url || g.src)) {
+          hiddenGallery.push({ index: origIdx, item: structuredClone(g) });
+          return;
+        }
+        const item = {
+          id: g.id || null,
+          label: g.label || g.category || `Photo ${gal.length + 1}`,
+          cat: derivePhotoCat(g.category || g.label || ''),
+          src: fixMediaAsset(g.url || g.src),
+          _rawItem: structuredClone(g),
+        };
+        if (g.framing != null) item.framing = g.framing;
+        if (g.focalX != null && Number.isFinite(Number(g.focalX))) item.focalX = Number(g.focalX);
+        if (g.focalY != null && Number.isFinite(Number(g.focalY))) item.focalY = Number(g.focalY);
+        const fz = g.focalZoom ?? (g.zoom != null && Number(g.zoom) > 3 ? g.zoom : null);
+        if (fz != null && Number.isFinite(Number(fz))) item.focalZoom = Number(fz);
+        gal.push(item);
+      });
+    }
+    if (!gal.length) {
+      gal.push({ id: null, label: 'Exterior', cat: 'Exterior', src: fixMediaAsset(rawCover), _rawItem: null });
+    }
     const body = String(v.body || v.category || '');
     const category = /mpv/i.test(body) ? 'Luxury MPV' : /suv|crossover/i.test(body) ? 'SUV / Crossover' : /coupe|sport/i.test(body) ? 'Sports' : 'Performance';
     return {
       id: v.id || ('drs-' + Math.random().toString(36).slice(2, 8)),
       showroomId: v.showroomId || showroomId,
       cc: Number(v.engineCc || v.cc) || 0,
-      auctionSheet: resolveUrl(v.auctionReport) ? fixAsset(v.auctionReport) : (resolveUrl(v.auctionSheet) ? fixAsset(v.auctionSheet) : null),
+      auctionSheet: resolveMediaUrl(v.auctionReport) ? fixMediaAsset(v.auctionReport) : (resolveMediaUrl(v.auctionSheet) ? fixMediaAsset(v.auctionSheet) : null),
       brand: v.brand || v.make || 'Recon',
       model: v.model || 'Vehicle',
       variant: v.variant || v.sub || `${v.exteriorColor || v.color || ''} · ${v.engine || ''}`.trim(),
@@ -143,19 +165,123 @@
       mileage: v.mileage || (v.mileageKm ? Number(v.mileageKm).toLocaleString('en-MY') + ' km' : '—'),
       engine: v.engine || '—',
       color: v.exteriorColor || v.color || '—',
-      image: fixAsset(rawCover),
+      image: fixMediaAsset(rawCover),
       gallery: gal,
       focalX: Number(v.focalX ?? 50),
       focalY: Number(v.focalY ?? 54),
       zoom: Number(v.zoom ?? 100),
       highlights: Array.isArray(v.highlights) && v.highlights.length ? v.highlights : (Array.isArray(v.specialBadges) ? v.specialBadges : []),
-      _raw: v,
+      _hiddenGallery: hiddenGallery,
+      _raw: rawCopy,
     };
   }
 
-  function toCmsVehicle(car) {
-    const raw = car._raw ? { ...car._raw } : {};
+  function serializeCmsGallery(car) {
+    const visibleItems = (car.gallery || []).map((g, i) => {
+      const base = g._rawItem ? structuredClone(g._rawItem) : {};
+      const existingId = base.id || g.id;
+      const out = {
+        ...base,
+        id: existingId || `${car.id}-g${Date.now().toString(36)}-${i}`,
+        url: g.src,
+        category: (base.category && derivePhotoCat(base.category) === g.cat) ? base.category : (g.cat || base.category || 'Exterior'),
+        label: g.label || base.label || `Photo ${i + 1}`,
+        visible: base.visible !== undefined ? base.visible : true,
+      };
+      if (g.framing != null) out.framing = g.framing;
+      if (g.focalX != null && Number.isFinite(Number(g.focalX))) out.focalX = Number(g.focalX);
+      if (g.focalY != null && Number.isFinite(Number(g.focalY))) out.focalY = Number(g.focalY);
+      if (g.focalZoom != null && Number.isFinite(Number(g.focalZoom))) out.focalZoom = Number(g.focalZoom);
+      return out;
+    });
+    const hidden = Array.isArray(car._hiddenGallery) ? car._hiddenGallery : [];
+    if (!hidden.length) return visibleItems;
+    const merged = visibleItems.slice();
+    const sortedHidden = hidden.slice().sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+    for (const h of sortedHidden) {
+      if (!h || !h.item) continue;
+      const pos = Math.max(0, Math.min(merged.length, Number(h.index) || 0));
+      merged.splice(pos, 0, structuredClone(h.item));
+    }
+    return merged;
+  }
+
+  function serializeCmsAuctionReport(car, raw) {
+    if (car._newAuctionReport) return structuredClone(car._newAuctionReport);
+    if (raw && raw.auctionReport != null) {
+      const rawUrl = resolveMediaUrl(raw.auctionReport);
+      if (!car.auctionSheet || (rawUrl && fixMediaAsset(rawUrl) === car.auctionSheet)) {
+        return structuredClone(raw.auctionReport);
+      }
+    }
+    return car.auctionSheet || null;
+  }
+
+  function computeVehicleEditDiff(car, snap, auctionChanged = false) {
+    const uiFields = new Set();
+    const cmsFields = new Set();
+    if (!snap) return { uiFields, cmsFields: [] };
+    const mark = (uiKey, keys) => {
+      uiFields.add(uiKey);
+      keys.forEach((k) => cmsFields.add(k));
+    };
+    if (car.brand !== snap.brand) mark('brand', ['brand', 'make']);
+    if (car.model !== snap.model) mark('model', ['model']);
+    if (car.variant !== snap.variant) mark('variant', ['variant', 'sub']);
+    if (car.category !== snap.category) mark('category', ['body']);
+    if (Number(car.year) !== Number(snap.year)) mark('year', ['year', 'manufactureYear']);
+    if (Number(car.price) !== Number(snap.price)) mark('price', ['price', 'priceRm']);
+    if (car.status !== snap.status) mark('status', ['status']);
+    if (car.mileage !== snap.mileage) mark('mileage', ['mileage']);
+    if (car.engine !== snap.engine || Number(car.cc || 0) !== Number(snap.cc || 0)) mark('engine', ['engine', 'engineCc']);
+    if (car.color !== snap.color) mark('color', ['color', 'exteriorColor']);
+    if (car.showroomId !== snap.showroomId) mark('showroomId', ['location', 'showroomId']);
+    if (JSON.stringify(car.highlights || []) !== JSON.stringify(snap.highlights || [])) mark('highlights', ['highlights']);
+    if (car.image !== snap.image) mark('image', ['image', 'coverImageUrl']);
+    if (Number(car.focalX ?? 50) !== Number(snap.focalX ?? 50) || Number(car.focalY ?? 54) !== Number(snap.focalY ?? 54) || Number(car.zoom ?? 100) !== Number(snap.zoom ?? 100)) {
+      mark('focal', ['focalX', 'focalY', 'zoom']);
+    }
+    const normGal = (list) => (list || []).map((g) => ({
+      id: g.id || null,
+      src: g.src || '',
+      label: g.label || '',
+      cat: g.cat || '',
+      focalX: g.focalX ?? null,
+      focalY: g.focalY ?? null,
+      focalZoom: g.focalZoom ?? null,
+    }));
+    if (JSON.stringify(normGal(car.gallery)) !== JSON.stringify(normGal(snap.gallery))) {
+      mark('gallery', ['gallery']);
+    }
+    if (auctionChanged || car.auctionSheet !== snap.auctionSheet) {
+      mark('auctionSheet', ['auctionReport']);
+    }
+    return { uiFields, cmsFields: Array.from(cmsFields) };
+  }
+
+  function toCmsVehicle(car, editedFields = null) {
+    const raw = car._raw ? structuredClone(car._raw) : {};
     const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
+    if (car._raw && editedFields instanceof Set) {
+      const out = raw;
+      if (editedFields.has('brand')) { out.brand = car.brand; out.make = car.brand; }
+      if (editedFields.has('model')) { out.model = car.model; }
+      if (editedFields.has('variant')) { out.variant = car.variant; out.sub = car.variant; }
+      if (editedFields.has('category')) { out.body = car.category; }
+      if (editedFields.has('year')) { out.year = car.year; out.manufactureYear = car.year; }
+      if (editedFields.has('price')) { out.price = car.price; out.priceRm = car.price; }
+      if (editedFields.has('status')) { out.status = car.status === 'Sold' ? 'sold' : car.status === 'Booked' ? 'reserved' : 'available'; }
+      if (editedFields.has('mileage')) { out.mileage = car.mileage; }
+      if (editedFields.has('engine')) { out.engine = car.engine; out.engineCc = car.cc || out.engineCc || null; }
+      if (editedFields.has('color')) { out.color = car.color; out.exteriorColor = car.color; }
+      if (editedFields.has('showroomId')) { out.location = sr.label; out.showroomId = car.showroomId; }
+      if (editedFields.has('highlights')) { out.highlights = car.highlights; }
+      if (editedFields.has('image')) { out.image = car.image; out.coverImageUrl = car.image; }
+      if (editedFields.has('focal')) { out.focalX = car.focalX; out.focalY = car.focalY; out.zoom = car.zoom; }
+      if (editedFields.has('auctionSheet')) { out.auctionReport = serializeCmsAuctionReport(car, out); }
+      if (editedFields.has('gallery')) { out.gallery = serializeCmsGallery(car); }
+      return out;
+    }
     return {
       ...raw,
       id: car.id,
@@ -184,17 +310,8 @@
       focalY: car.focalY,
       zoom: car.zoom,
       highlights: car.highlights,
-      auctionReport: car.auctionSheet || raw.auctionReport || null,
-      gallery: (car.gallery || []).map((g, i) => ({
-        id: `${car.id}-g${i}`,
-        url: g.src,
-        category: g.cat || 'Exterior',
-        label: g.label || `Photo ${i + 1}`,
-        visible: true,
-        ...(g.focalX != null ? { focalX: g.focalX } : {}),
-        ...(g.focalY != null ? { focalY: g.focalY } : {}),
-        ...(g.focalZoom != null ? { focalZoom: g.focalZoom } : {}),
-      })),
+      auctionReport: serializeCmsAuctionReport(car, raw),
+      gallery: serializeCmsGallery(car),
     };
   }
 
@@ -226,6 +343,7 @@
     editSnapshot: null,
     editIsNew: false,
     editDirty: false,
+    editAuctionChanged: false,
     editPrevHeroId: null,
     tintSize: 'Standard',
     tintId: 'xpel-titan',
@@ -335,28 +453,52 @@
   }
 
   let savePublishTimer = null;
-  async function publishToCloudflare(immediate = false) {
+  async function publishToCloudflare(immediate = false, opts = {}) {
     if (!state.ownerAuthed) return false;
     const run = async () => {
       state.publishing = true;
       const baseDoc = state.cmsDocument ? structuredClone(state.cmsDocument) : { vehicles: [], stories: [], homepage: {}, profile: { name: 'Danny', phone: WA_PHONE }, finance: {}, articles: [], tintPackages: [] };
-      baseDoc.vehicles = state.vehicles.map(toCmsVehicle);
-      baseDoc.profile = { ...(baseDoc.profile || {}), phone: state.siteConfig.whatsapp || WA_PHONE };
-      const postPublish = () => fetch('/api/owner/publish', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ document: baseDoc, baseRevision: state.draftRevision }),
-      });
-      try {
-        let res = await postPublish();
-        if (res.status === 409) {
-          const syncRes = await fetch('/api/owner/content', { credentials: 'same-origin' });
-          if (syncRes.ok) {
-            const syncData = await syncRes.json().catch(() => ({}));
-            state.draftRevision = Number(syncData?.draft?.revision ?? syncData?.published?.revision ?? state.draftRevision);
-            res = await postPublish();
+      const { vehicleId = null, editedFields = null, cmsFields = null, isNew = false } = opts || {};
+      let updatedCar = null;
+      let updatedCmsCar = null;
+      let scope = null;
+      if (vehicleId) {
+        updatedCar = state.vehicles.find((v) => v.id === vehicleId) || null;
+        if (updatedCar) {
+          updatedCmsCar = toCmsVehicle(updatedCar, isNew ? null : editedFields);
+          const list = Array.isArray(baseDoc.vehicles) ? baseDoc.vehicles : [];
+          const existingIdx = list.findIndex((x) => x && x.id === vehicleId);
+          if (existingIdx >= 0) {
+            list[existingIdx] = updatedCmsCar;
+          } else {
+            const uiIdx = state.vehicles.findIndex((v) => v.id === vehicleId);
+            const insertAt = Math.max(0, Math.min(list.length, uiIdx >= 0 ? uiIdx : 0));
+            list.splice(insertAt, 0, updatedCmsCar);
           }
+          baseDoc.vehicles = list;
+          if (!isNew && Array.isArray(cmsFields) && cmsFields.length) {
+            scope = { collection: 'vehicles', id: vehicleId, fields: cmsFields };
+          } else {
+            scope = { collection: 'vehicles', id: vehicleId };
+          }
+        }
+      } else {
+        baseDoc.vehicles = state.vehicles.map((c) => toCmsVehicle(c));
+        baseDoc.profile = { ...(baseDoc.profile || {}), phone: state.siteConfig.whatsapp || WA_PHONE };
+      }
+      const payload = { document: baseDoc, baseRevision: state.draftRevision };
+      if (scope) payload.scope = scope;
+      try {
+        const res = await fetch('/api/owner/publish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload),
+        });
+        if (res.status === 409) {
+          const err = await res.json().catch(() => ({}));
+          showToast(err.error || 'A newer version was saved in another tab. Reload before saving to avoid overwriting it.');
+          return false;
         }
         if (res.status === 401) {
           state.ownerAuthed = false; state.ownerMode = false; syncAuthChrome();
@@ -367,6 +509,18 @@
           const okData = await res.json().catch(() => ({}));
           if (okData.revision != null) state.draftRevision = Number(okData.revision);
           state.cmsDocument = baseDoc;
+          if (updatedCar && updatedCmsCar) {
+            updatedCar._raw = structuredClone(updatedCmsCar);
+            delete updatedCar._newAuctionReport;
+          } else {
+            const byId = new Map((baseDoc.vehicles || []).map((x) => [x.id, x]));
+            state.vehicles.forEach((v) => {
+              if (byId.has(v.id)) {
+                v._raw = structuredClone(byId.get(v.id));
+                delete v._newAuctionReport;
+              }
+            });
+          }
           showToast('Published live to Cloudflare ✓');
           return true;
         } else {
@@ -387,8 +541,8 @@
     return true;
   }
 
-  function saveVehicles() {
-    if (state.ownerAuthed) publishToCloudflare(false);
+  function saveVehicles(opts = {}) {
+    if (state.ownerAuthed) publishToCloudflare(false, opts);
   }
 
   const formatRM = (n) => 'RM ' + Math.max(0, Math.round(Number(n) || 0)).toLocaleString('en-MY');
@@ -470,7 +624,72 @@
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const statusPillClass = (st) => st === 'In Stock' ? 'status-pill-stock' : st === 'Booked' ? 'status-pill-booked' : 'status-pill-sold';
   const statusDotColor = (st) => st === 'In Stock' ? 'bg-emerald-400' : st === 'Booked' ? 'bg-amber-400' : 'bg-rose-400';
-  const waUrl = (txt) => `https://wa.me/${state.siteConfig.whatsapp || WA_PHONE}?text=${encodeURIComponent(txt)}`;
+  const cleanAttrVal = (v) => String(v ?? '').replace(/[\r\n]+/g, ' ').trim();
+  function getAttributionContext() {
+    try {
+      const params = new URLSearchParams(location.search || '');
+      const utmSource = cleanAttrVal(params.get('utm_source') || (params.has('fbclid') ? 'facebook' : '')).slice(0, 24);
+      const utmMedium = cleanAttrVal(params.get('utm_medium') || '').slice(0, 24);
+      const utmCampaign = cleanAttrVal(params.get('utm_campaign') || '').slice(0, 32);
+      const utmContent = cleanAttrVal(params.get('utm_content') || '').slice(0, 32);
+      const vehicleId = cleanAttrVal(params.get('vehicle') || params.get('car') || (String(location.pathname || '').match(/\/(?:vehicle|stock)\/([^/?#]+)/i)?.[1] || '')).slice(0, 64);
+      if (typeof sessionStorage !== 'undefined' && (utmSource || utmCampaign || utmContent)) {
+        sessionStorage.setItem('danny-ad-attribution', JSON.stringify({ s: utmSource, m: utmMedium, c: utmCampaign, k: utmContent }));
+      }
+      const saved = (typeof sessionStorage !== 'undefined' ? JSON.parse(sessionStorage.getItem('danny-ad-attribution') || 'null') : null) || {};
+      return {
+        utmSource: utmSource || saved.s || '',
+        utmMedium: utmMedium || saved.m || '',
+        utmCampaign: utmCampaign || saved.c || '',
+        utmContent: utmContent || saved.k || '',
+        vehicleId,
+      };
+    } catch (e) {
+      return { utmSource: '', utmMedium: '', utmCampaign: '', utmContent: '', vehicleId: '' };
+    }
+  }
+  async function recordHomepageVisit() {
+    try {
+      if (new URLSearchParams(location.search).has('local-preview')) return;
+      const key = 'danny-visit-session', now = Date.now();
+      let session = null;
+      try { session = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+      if (!session || now - session.started > 1800000) session = { id: ((typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') ? crypto.randomUUID() : '00000000-0000-4000-8000-' + String(Date.now()).slice(-12)), started: now };
+      const { utmSource, utmCampaign, vehicleId } = getAttributionContext();
+      const visitSignature = `${utmSource}|${utmCampaign}|${vehicleId}`;
+      try { localStorage.setItem(key, JSON.stringify(session)); } catch (e) {}
+      if (session.sent && (!visitSignature || session.lastSig === visitSignature)) return;
+      const payload = { id: session.id };
+      if (utmSource) payload.s = utmSource.slice(0, 24);
+      if (utmCampaign) payload.c = utmCampaign.slice(0, 32);
+      if (vehicleId) payload.v = vehicleId.slice(0, 48);
+      const res = await fetch('/api/analytics/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(payload), keepalive: true });
+      if (res.ok) { session.sent = true; session.lastSig = visitSignature; try { localStorage.setItem(key, JSON.stringify(session)); } catch (e) {} }
+    } catch (e) {}
+  }
+  function recordWhatsappLead(vehicleId = '') {
+    try {
+      if (new URLSearchParams(location.search).has('local-preview')) return;
+      const ctx = getAttributionContext();
+      let sessionId = '';
+      try { sessionId = JSON.parse(localStorage.getItem('danny-visit-session') || 'null')?.id || ''; } catch (e) {}
+      const payload = { event: 'whatsapp_lead', id: sessionId || ((typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') ? crypto.randomUUID() : '00000000-0000-4000-8000-' + String(Date.now()).slice(-12)) };
+      if (ctx.utmSource) payload.s = ctx.utmSource.slice(0, 24);
+      if (ctx.utmCampaign) payload.c = ctx.utmCampaign.slice(0, 32);
+      const v = vehicleId || ctx.vehicleId || state.activeDetailId || '';
+      if (v) payload.v = String(v).slice(0, 64);
+      fetch('/api/analytics/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(payload), keepalive: true }).catch(() => {});
+    } catch (e) {}
+  }
+  const waUrl = (txt) => {
+    let msg = String(txt ?? '');
+    if (!msg.includes('\n[Ref: ')) {
+      const ctx = getAttributionContext();
+      const tag = [ctx.utmSource, ctx.utmCampaign].filter(Boolean).join(' · ');
+      if (tag) msg = `${msg}\n[Ref: ${tag}]`;
+    }
+    return `https://wa.me/${state.siteConfig.whatsapp || WA_PHONE}?text=${encodeURIComponent(msg)}`;
+  };
 
   let toastTimer = null;
   function showToast(msg, undoFn = null) {
@@ -843,10 +1062,12 @@
   let suppressHashCheck = false;
   function markModalOpened(targetHash = null) {
     document.body.style.overflow = 'hidden';
+    const hash = targetHash ? (targetHash.startsWith('#') ? targetHash : '#' + targetHash) : (location.hash || '');
+    const nextUrl = location.pathname + location.search + hash;
     if (!modalHistoryPushed) {
-      try { history.pushState({ drsModal: true }, '', targetHash || (location.pathname + location.search + location.hash)); modalHistoryPushed = true; } catch (e) {}
+      try { history.pushState({ drsModal: true }, '', nextUrl); modalHistoryPushed = true; } catch (e) {}
     } else if (targetHash) {
-      try { history.replaceState({ drsModal: true }, '', targetHash); } catch (e) {}
+      try { history.replaceState({ drsModal: true }, '', nextUrl); } catch (e) {}
     }
   }
   let lightboxFromDetail = false;
@@ -1283,6 +1504,7 @@
     state.editSnapshot = null;
     state.editIsNew = false;
     state.editDirty = false;
+    state.editAuctionChanged = false;
     state.editPrevHeroId = null;
     state.activeEditId = null;
     updateEditDirtyUI();
@@ -1332,6 +1554,7 @@
     state.editSnapshot = structuredClone(car);
     state.editIsNew = Boolean(isNew);
     state.editDirty = false;
+    state.editAuctionChanged = false;
     state.editPrevHeroId = state.heroId;
     updateEditDirtyUI();
     document.getElementById('ownerDrawerTitle').textContent = `${car.brand} ${car.model}`;
@@ -1512,32 +1735,38 @@
     }).join('');
     refreshOwnerImageSizes(car);
   }
-  function commitEdit() {
+  function commitEdit(ev = null) {
     const car = state.vehicles.find((v) => v.id === state.activeEditId); if (!car) return;
-    car.brand = document.getElementById('editBrand').value.trim() || 'Brand';
-    car.model = document.getElementById('editModel').value.trim() || 'Model';
-    car.price = Math.max(0, Number(document.getElementById('editPrice').value) || 0);
-    car.year = Math.max(1990, Math.min(2030, Number(document.getElementById('editYear').value) || 2025));
-    car.mileage = document.getElementById('editMileage').value.trim();
-    car.color = document.getElementById('editColor').value.trim();
-    car.engine = document.getElementById('editEngine').value.trim();
-    car.category = document.getElementById('editCategory').value;
-    car.showroomId = document.getElementById('editShowroom').value;
-    car.variant = document.getElementById('editVariant').value.trim();
-    car.highlights = document.getElementById('editHighlights').value.split(',').map((x) => x.trim()).filter(Boolean);
-    const fx = Number(document.getElementById('editFocalX').value);
-    const fy = Number(document.getElementById('editFocalY').value);
-    const fz = Number(document.getElementById('editZoom').value);
-    const activePhoto = getActiveEditPhoto(car);
-    if (activePhoto) {
-      activePhoto.focalX = fx;
-      activePhoto.focalY = fy;
-      activePhoto.focalZoom = fz;
+    const srcId = ev && ev.target && ev.target.id ? ev.target.id : '';
+    const isFocalInput = !srcId || srcId === 'editFocalX' || srcId === 'editFocalY' || srcId === 'editZoom';
+    if (!srcId || !['editFocalX', 'editFocalY', 'editZoom'].includes(srcId)) {
+      car.brand = document.getElementById('editBrand').value.trim() || 'Brand';
+      car.model = document.getElementById('editModel').value.trim() || 'Model';
+      car.price = Math.max(0, Number(document.getElementById('editPrice').value) || 0);
+      car.year = Math.max(1990, Math.min(2030, Number(document.getElementById('editYear').value) || 2025));
+      car.mileage = document.getElementById('editMileage').value.trim();
+      car.color = document.getElementById('editColor').value.trim();
+      car.engine = document.getElementById('editEngine').value.trim();
+      car.category = document.getElementById('editCategory').value;
+      car.showroomId = document.getElementById('editShowroom').value;
+      car.variant = document.getElementById('editVariant').value.trim();
+      car.highlights = document.getElementById('editHighlights').value.split(',').map((x) => x.trim()).filter(Boolean);
     }
-    if (!activePhoto || activePhoto.src === car.image) {
-      car.focalX = fx;
-      car.focalY = fy;
-      car.zoom = fz;
+    if (isFocalInput) {
+      const fx = Number(document.getElementById('editFocalX').value);
+      const fy = Number(document.getElementById('editFocalY').value);
+      const fz = Number(document.getElementById('editZoom').value);
+      const activePhoto = getActiveEditPhoto(car);
+      if (activePhoto) {
+        activePhoto.focalX = fx;
+        activePhoto.focalY = fy;
+        activePhoto.focalZoom = fz;
+      }
+      if (!activePhoto || activePhoto.src === car.image) {
+        car.focalX = fx;
+        car.focalY = fy;
+        car.zoom = fz;
+      }
     }
     state.editDirty = true;
     updateEditDirtyUI();
@@ -1613,7 +1842,7 @@
     if (comp) { const id = comp.dataset.toggleCompare; if (state.compareIds.includes(id)) state.compareIds = state.compareIds.filter((x) => x !== id); else if (state.compareIds.length < 3) state.compareIds.push(id); else { showToast('Max 3 cars'); return; } renderCompareDock(); renderGrid(); return; }
     const edit = e.target.closest('[data-owner-edit]'); if (edit) { openOwnerDrawer(edit.dataset.ownerEdit); return; }
     const cyc = e.target.closest('[data-owner-cycle]');
-    if (cyc) { const car = state.vehicles.find((v) => v.id === cyc.dataset.ownerCycle); if (!car) return; const prev = car.status; car.status = prev === 'In Stock' ? 'Booked' : prev === 'Booked' ? 'Sold' : 'In Stock'; saveVehicles(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); showToast(`${car.model} → ${car.status}`, () => { car.status = prev; saveVehicles(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); }); return; }
+    if (cyc) { const car = state.vehicles.find((v) => v.id === cyc.dataset.ownerCycle); if (!car) return; const prev = car.status; car.status = prev === 'In Stock' ? 'Booked' : prev === 'Booked' ? 'Sold' : 'In Stock'; saveVehicles({ vehicleId: car.id, editedFields: new Set(['status']), cmsFields: ['status'] }); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); showToast(`${car.model} → ${car.status}`, () => { car.status = prev; saveVehicles({ vehicleId: car.id, editedFields: new Set(['status']), cmsFields: ['status'] }); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); }); return; }
     const pin = e.target.closest('[data-owner-pin]'); if (pin) { state.heroId = pin.dataset.ownerPin; renderHero(); renderGrid(); showToast('Hero updated'); return; }
     const mv = e.target.closest('[data-owner-move]');
     if (mv) { const i = state.vehicles.findIndex((v) => v.id === mv.dataset.ownerMove), to = i + Number(mv.dataset.dir); if (i >= 0 && to >= 0 && to < state.vehicles.length) { const [it] = state.vehicles.splice(i, 1); state.vehicles.splice(to, 0, it); saveVehicles(); renderHero(); renderGrid(); } return; }
@@ -1955,7 +2184,7 @@
 
   document.getElementById('adminInventoryList').addEventListener('click', (e) => {
     const ed = e.target.closest('[data-admin-edit]'); if (ed) { closeAllModals(false, true); openOwnerDrawer(ed.dataset.adminEdit); return; }
-    const st = e.target.closest('[data-admin-status]'); if (st) { const c = state.vehicles.find((v) => v.id === st.dataset.adminStatus); if (c) { c.status = c.status === 'In Stock' ? 'Booked' : c.status === 'Booked' ? 'Sold' : 'In Stock'; saveVehicles(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); renderAdminPanel(); } return; }
+    const st = e.target.closest('[data-admin-status]'); if (st) { const c = state.vehicles.find((v) => v.id === st.dataset.adminStatus); if (c) { c.status = c.status === 'In Stock' ? 'Booked' : c.status === 'Booked' ? 'Sold' : 'In Stock'; saveVehicles({ vehicleId: c.id, editedFields: new Set(['status']), cmsFields: ['status'] }); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); renderAdminPanel(); } return; }
     const ps = e.target.closest('[data-admin-poster]'); if (ps) generateStoryPoster(ps.dataset.adminPoster);
   });
   document.querySelectorAll('.admin-tab-btn').forEach((btn) => btn.addEventListener('click', () => {
@@ -1991,13 +2220,46 @@
   });
   document.getElementById('adminResetAllBtn').addEventListener('click', () => { loadLivePublishedData(true); showToast('Synced from Cloudflare'); });
 
-  document.getElementById('doneEditBtn').addEventListener('click', () => {
+  document.getElementById('doneEditBtn').addEventListener('click', async () => {
+    const doneBtn = document.getElementById('doneEditBtn');
+    const car = state.vehicles.find((v) => v.id === state.activeEditId);
+    const isNew = Boolean(state.editIsNew);
+    const diff = (!isNew && car && state.editSnapshot)
+      ? computeVehicleEditDiff(car, state.editSnapshot, state.editAuctionChanged)
+      : { uiFields: new Set(), cmsFields: [] };
+    if (!isNew && car && state.editSnapshot && diff.uiFields.size === 0) {
+      state.editSnapshot = null;
+      state.editIsNew = false;
+      state.editDirty = false;
+      state.editAuctionChanged = false;
+      state.editPrevHeroId = null;
+      updateEditDirtyUI();
+      closeAllModals();
+      return;
+    }
+    if (doneBtn) doneBtn.disabled = true;
+    let ok = true;
+    try {
+      if (state.ownerAuthed && car) {
+        ok = await publishToCloudflare(true, {
+          vehicleId: car.id,
+          editedFields: isNew ? null : diff.uiFields,
+          cmsFields: isNew ? null : diff.cmsFields,
+          isNew,
+        });
+      } else if (state.ownerAuthed) {
+        ok = await publishToCloudflare(true);
+      }
+    } finally {
+      if (doneBtn) doneBtn.disabled = false;
+    }
+    if (!ok) return;
     state.editSnapshot = null;
     state.editIsNew = false;
     state.editDirty = false;
+    state.editAuctionChanged = false;
     state.editPrevHeroId = null;
     updateEditDirtyUI();
-    publishToCloudflare(true);
     closeAllModals();
   });
   document.getElementById('cancelEditBtn')?.addEventListener('click', () => { closeAllModals(); });
@@ -2068,7 +2330,10 @@
     const f = e.target.files?.[0]; if (!f) return;
     const c = state.vehicles.find((v) => v.id === state.activeEditId); if (!c) return;
     showToast('Uploading auction sheet…');
-    c.auctionSheet = await uploadMediaToCloudflare(f, 2200, 0.88);
+    const url = await uploadMediaToCloudflare(f, 2200, 0.88);
+    c.auctionSheet = url;
+    c._newAuctionReport = { url, name: f.name || 'auction-sheet', ...(f.type ? { type: f.type } : {}) };
+    state.editAuctionChanged = true;
     state.editDirty = true; updateEditDirtyUI();
     showToast('Auction sheet ready — tap Save'); e.target.value = '';
   });
@@ -2437,6 +2702,13 @@
       openDetailModal(match.id);
     }
   }
+  ['detailWhatsappLink', 'heroWhatsappLink', 'navPublicWhatsapp', 'tintWhatsappBtn'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('click', () => {
+      const vid = id === 'detailWhatsappLink' ? state.activeDetailId : id === 'heroWhatsappLink' ? state.heroId : '';
+      recordWhatsappLead(vid || '');
+    });
+  });
+  recordHomepageVisit();
   window.addEventListener('hashchange', checkDeepLink);
   checkDeepLink();
 })();
