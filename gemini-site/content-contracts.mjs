@@ -1,4 +1,4 @@
-const vehicleKeys=['id','stockId','brand','make','model','variant','body','year','manufactureYear','registrationYear','price','priceRm','monthlyEstimateRm','mileage','mileageKm','engine','engineCc','power','torque','color','exteriorColor','interiorColor','sub','status','sample','gallery','galleryUrls','coverImageUrl','specs','features','tour','featured','presenter','chassisNumber','chassisCode','conditionType','transmission','fuelType','seats','auctionGrade','interiorGrade','conditionExample','auctionReport','conditionNotes','description','warrantyInfo','location','isFeatured','auctionHouse','gradeVerified','specialBadges','badgeLabel','lowKm','focalX','focalY','zoom','highlights','showroomId','origin'];
+const vehicleKeys=['id','stockId','brand','make','model','variant','body','year','manufactureYear','registrationYear','price','priceRm','monthlyEstimateRm','mileage','mileageKm','engine','engineCc','power','torque','color','exteriorColor','interiorColor','sub','status','sample','gallery','galleryUrls','coverImageUrl','coverPhotoId','specs','features','tour','featured','presenter','chassisNumber','chassisCode','conditionType','transmission','fuelType','seats','auctionGrade','interiorGrade','conditionExample','auctionReport','conditionNotes','description','warrantyInfo','location','isFeatured','auctionHouse','gradeVerified','specialBadges','badgeLabel','lowKm','focalX','focalY','zoom','highlights','showroomId','origin'];
 function sameMediaUrl(a,b){
  const sa=String(a||'').trim(),sb=String(b||'').trim();
  if(!sa||!sb)return false;
@@ -6,6 +6,19 @@ function sameMediaUrl(a,b){
  const pa=sa.startsWith('/')?sa:(sa.match(/^https?:\/\/[^/]+(\/.*)$/i)?.[1]||'');
  const pb=sb.startsWith('/')?sb:(sb.match(/^https?:\/\/[^/]+(\/.*)$/i)?.[1]||'');
  return Boolean(pa&&pb&&pa===pb&&(sa.startsWith('/')!==sb.startsWith('/')));
+}
+function findCoverIndex(visibleGallery,savedCoverId,savedCoverUrl){
+ const id=String(savedCoverId||'').trim();
+ if(id){
+  const byId=visibleGallery.findIndex(m=>m.url&&!m.video&&m.id&&String(m.id).trim()===id);
+  if(byId>=0)return byId;
+ }
+ const url=String(savedCoverUrl||'').trim();
+ if(url){
+  const byUrl=visibleGallery.findIndex(m=>m.url&&!m.video&&sameMediaUrl(m.url,url));
+  if(byUrl>=0)return byUrl;
+ }
+ return -1;
 }
 export function validateContent(d,publishing=false){
  if(!d||typeof d!=='object'||!Array.isArray(d.vehicles)||d.vehicles.length>500)throw Error('Provide up to 500 vehicle records.');
@@ -20,11 +33,13 @@ export function publicContent(d,origin=''){
   const clean=Object.fromEntries(vehicleKeys.filter(k=>k in v).map(k=>[k,v[k]]));
   const visibleGallery=(v.gallery||[]).filter(m=>m&&m.visible!==false);
   const savedCover=String(v.coverImageUrl||v.image||'').trim();
-  const coverIdx=savedCover?visibleGallery.findIndex(m=>m.url&&!m.video&&sameMediaUrl(m.url,savedCover)):-1;
+  const coverIdx=findCoverIndex(visibleGallery,v.coverPhotoId,savedCover);
   clean.gallery=coverIdx>0?[visibleGallery[coverIdx],...visibleGallery.slice(0,coverIdx),...visibleGallery.slice(coverIdx+1)]:visibleGallery;
   if(Array.isArray(v.gallery)){
-   clean.galleryUrls=clean.gallery.filter(m=>m.url&&!m.video).map(m=>m.url);
+   const visiblePhotos=clean.gallery.filter(m=>m.url&&!m.video);
+   clean.galleryUrls=visiblePhotos.map(m=>m.url);
    clean.coverImageUrl=clean.galleryUrls[0]||'';
+   if(visiblePhotos[0]?.id)clean.coverPhotoId=String(visiblePhotos[0].id);
   }
   return clean;
  }),homepage:d.homepage||{},finance:d.finance||{},profile:Object.fromEntries(['name','phone','email','location','locations','intro','tiktok','facebook','rednote','photo','facebookPixelId','facebookPageId'].filter(k=>k in(d.profile||{})).map(k=>[k,d.profile[k]])),stories:(d.stories||[]).filter(s=>s.published!==false&&s.consent==='approved').map(s=>Object.fromEntries(['id','title','caption','image','videoUrl','mediaType','date','vehicleId','published','consent'].filter(k=>k in s).map(k=>[k,s[k]]))),tintPackages:(d.tintPackages||[]).filter(p=>p.published!==false)};

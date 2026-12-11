@@ -84,45 +84,69 @@ export class ShowroomContent{
     const store=Object.create(this);store.storage=txn;
     const old=await store.read('draft'),published=await store.read('published'),prevBefore=await store.read('previous');
     if(body.baseRevision!==(old?.revision||0))return json({error:'A newer draft exists. Reload before saving to avoid overwriting it.'},409);
+    const applyFieldPatch=(target,source,allowedFields)=>{
+     const merged=structuredClone(target);
+     for(const key of allowedFields){
+      if(Object.prototype.hasOwnProperty.call(source,key))merged[key]=structuredClone(source[key]);
+      else delete merged[key];
+     }
+     return merged;
+    };
     let input=path.endsWith('/rollback')?prevBefore?.document:body.document;
-    const draftInput=input;
+    let draftInput=input;
     let draftOnlyQuickEdit=false;
     if(body.scope&&path==='/api/owner/publish'){
      try{
-      validateContent(input);
       let baseline=published?.document;
       if(!baseline){const response=await this.env.ASSETS.fetch(new URL('/published-baseline.json',request.url));if(!response.ok)throw Error('The live baseline is unavailable. Review the full website before publishing.');baseline=(await response.json()).document;baseline.stories=(baseline.stories||[]).map(s=>({...s,consent:'approved',published:true}));validateContent(baseline,true);}
       input=structuredClone(baseline);
       const {collection,id,section,fields}=body.scope;
-      if(['vehicles','stories','tintPackages'].includes(collection)&&typeof id==='string'){
-       const item=(draftInput[collection]||[]).find(x=>x.id===id);if(!item)throw Error('Save the item before publishing.');
-       const list=input[collection]||[];const index=list.findIndex(x=>x.id===id);
-       if(index<0){
-        if(Array.isArray(fields)&&fields.length){
-         draftOnlyQuickEdit=true;
-        }else{
-         list.push(structuredClone(item));
-        }
-       }else if(Array.isArray(fields)&&fields.length){
-        const allowedFields=fields.filter(f=>typeof f==='string'&&f&&!['id','__proto__','constructor','prototype'].includes(f));
-        if(!allowedFields.length)throw Error('Choose a valid field to publish.');
-        const merged=structuredClone(list[index]);
-        for(const key of allowedFields){
-         if(Object.prototype.hasOwnProperty.call(item,key))merged[key]=structuredClone(item[key]);
-         else delete merged[key];
-        }
-        list[index]=merged;
+      const isFieldPatch=['vehicles','stories','tintPackages'].includes(collection)&&typeof id==='string'&&Array.isArray(fields)&&fields.length>0;
+      if(isFieldPatch){
+       const allowedFields=fields.filter(f=>typeof f==='string'&&f&&!['id','__proto__','constructor','prototype'].includes(f));
+       if(!allowedFields.length)throw Error('Choose a valid field to publish.');
+       const patchSource=(body.patch&&typeof body.patch==='object'&&!Array.isArray(body.patch))
+        ?body.patch
+        :(draftInput?.[collection]||[]).find(x=>x&&x.id===id);
+       if(!patchSource)throw Error('Save the item before publishing.');
+       const latestDraftBase=old?.document?structuredClone(old.document):(published?.document?structuredClone(published.document):(draftInput?structuredClone(draftInput):structuredClone(baseline)));
+       const draftList=latestDraftBase[collection]||[];
+       const draftIdx=draftList.findIndex(x=>x&&x.id===id);
+       if(draftIdx>=0){
+        draftList[draftIdx]=applyFieldPatch(draftList[draftIdx],patchSource,allowedFields);
        }else{
-        list[index]=structuredClone(item);
+        const fullFromBody=(draftInput?.[collection]||[]).find(x=>x&&x.id===id);
+        if(!fullFromBody)throw Error('Save the item before publishing.');
+        draftList.push(structuredClone(fullFromBody));
        }
-       input[collection]=list;
-      }else if(section==='settings'){
-       input.profile=structuredClone(draftInput.profile);input.finance=structuredClone(draftInput.finance);
-       for(const key of ['brandFilterMode','brandFilters','showSoldVehicles','hideAvailableBadge','autoLowKmBadge'])input.homepage[key]=draftInput.homepage[key];
-      }else if(['homepage','profile','finance'].includes(section)){
-       input[section]=structuredClone(draftInput[section]||{});
-       if(section==='homepage')for(const v of input.vehicles){const draft=draftInput.vehicles.find(x=>x.id===v.id);if(draft){v.featured=draft.featured;v.isFeatured=draft.isFeatured;}}
-      }else throw Error('Choose a valid item to publish.');
+       latestDraftBase[collection]=draftList;
+       validateContent(latestDraftBase,false);
+       draftInput=latestDraftBase;
+       const pubList=input[collection]||[];
+       const pubIdx=pubList.findIndex(x=>x&&x.id===id);
+       if(pubIdx<0){
+        draftOnlyQuickEdit=true;
+       }else{
+        pubList[pubIdx]=applyFieldPatch(pubList[pubIdx],patchSource,allowedFields);
+        input[collection]=pubList;
+       }
+      }else{
+       validateContent(input);
+       validateContent(draftInput);
+       if(['vehicles','stories','tintPackages'].includes(collection)&&typeof id==='string'){
+        const item=(draftInput[collection]||[]).find(x=>x.id===id);if(!item)throw Error('Save the item before publishing.');
+        const list=input[collection]||[];const index=list.findIndex(x=>x.id===id);
+        if(index<0)list.push(structuredClone(item));
+        else list[index]=structuredClone(item);
+        input[collection]=list;
+       }else if(section==='settings'){
+        input.profile=structuredClone(draftInput.profile);input.finance=structuredClone(draftInput.finance);
+        for(const key of ['brandFilterMode','brandFilters','showSoldVehicles','hideAvailableBadge','autoLowKmBadge'])input.homepage[key]=draftInput.homepage[key];
+       }else if(['homepage','profile','finance'].includes(section)){
+        input[section]=structuredClone(draftInput[section]||{});
+        if(section==='homepage')for(const v of input.vehicles){const draft=draftInput.vehicles.find(x=>x.id===v.id);if(draft){v.featured=draft.featured;v.isFeatured=draft.isFeatured;}}
+       }else throw Error('Choose a valid item to publish.');
+      }
      }catch(e){return json({error:e.message},400);}
     }
     const effectivePublish=path!=='/api/owner/content'&&!draftOnlyQuickEdit;

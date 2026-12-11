@@ -37,14 +37,23 @@ export function sameMediaUrl(a,b){
  const pb=sb.startsWith('/')?sb:(sb.match(/^https?:\/\/[^/]+(\/.*)$/i)?.[1]||'');
  return Boolean(pa&&pb&&pa===pb&&(sa.startsWith('/')!==sb.startsWith('/')));
 }
-export function resolveCoverPhotoUrl(gallery=[],savedCover=''){
+export function resolveCoverPhoto(gallery=[],savedCoverId='',savedCoverUrl=''){
  const visiblePhotos=(Array.isArray(gallery)?gallery:[]).filter(m=>m&&m.url&&!m.video&&m.visible!==false);
- const candidate=String(savedCover||'').trim();
- if(candidate){
-  const match=visiblePhotos.find(m=>sameMediaUrl(m.url,candidate));
-  if(match)return match.url;
+ const id=String(savedCoverId||'').trim();
+ if(id){
+  const byId=visiblePhotos.find(m=>m.id&&String(m.id).trim()===id);
+  if(byId)return {id:String(byId.id),url:byId.url};
  }
- return visiblePhotos[0]?.url||'';
+ const candidate=String(savedCoverUrl||'').trim();
+ if(candidate){
+  const byUrl=visiblePhotos.find(m=>sameMediaUrl(m.url,candidate));
+  if(byUrl)return {id:String(byUrl.id||''),url:byUrl.url};
+ }
+ const first=visiblePhotos[0];
+ return {id:String(first?.id||''),url:first?.url||''};
+}
+export function resolveCoverPhotoUrl(gallery=[],savedCover='',savedCoverId=''){
+ return resolveCoverPhoto(gallery,savedCoverId,savedCover).url;
 }
 export function normalizeVehicle(input={}){
  const v=structuredClone(input),grade=splitGrade(v.auctionGrade),source=v.gallery||v.galleryUrls?.map(url=>({url}))||[];
@@ -56,8 +65,8 @@ export function normalizeVehicle(input={}){
  const status=String(v.status||'draft').toLowerCase()==='published'?'available':String(v.status||'draft').toLowerCase();
  const rawCond=String(v.conditionType||'Recond').trim();
  const conditionType=(rawCond===''||rawCond.toLowerCase()==='recon')?'Recond':rawCond;
- const resolvedCover=resolveCoverPhotoUrl(gallery,v.coverImageUrl||v.image||'');
- const normalized={...v,id:v.id||'',stockId:String(v.stockId||'').trim(),make,brand:make,model:String(v.model||'').trim(),variant:v.variant||'',chassisCode:v.chassisCode||'',chassisNumber:String(v.chassisNumber||v.frameNumber||v.vin||'').trim(),manufactureYear:year,year,registrationYear:number(v.registrationYear),conditionType,priceRm:price,price,mileageKm:mileage,mileage:mileage==null?'':mileage.toLocaleString('en-MY')+' km',engineCc:number(v.engineCc),transmission:v.transmission??'Auto',fuelType:v.fuelType||'',exteriorColor:color,color,interiorColor:v.interiorColor||'',auctionGrade:grade.auctionGrade,interiorGrade:v.interiorGrade||grade.interiorGrade,conditionExample:v.conditionExample===true,auctionReport:v.auctionReport?{url:String(v.auctionReport.url||''),name:String(v.auctionReport.name||'Auction report')}:null,auctionHouse:v.auctionHouse||'',gradeVerified:Boolean(v.gradeVerified),conditionNotes:v.conditionNotes||'',status,isFeatured:Boolean(v.isFeatured??v.featured),featured:Boolean(v.isFeatured??v.featured),badgeLabel:v.badgeLabel||'',specialBadges:Array.isArray(v.specialBadges)?v.specialBadges:[],lowKm:v.lowKm,location:v.location||'',warrantyInfo:v.warrantyInfo||'',features:Array.isArray(v.features)?v.features:[],legacyFeatures:!Array.isArray(v.features)?v.features:v.legacyFeatures,description:v.description||'',gallery,galleryUrls:gallery.filter(m=>!m.video&&m.visible!==false).map(m=>m.url),coverImageUrl:resolvedCover,tour:{...(v.tour||{}),hotspots:[]}};
+ const resolvedCover=resolveCoverPhoto(gallery,v.coverPhotoId,v.coverImageUrl||v.image||'');
+ const normalized={...v,id:v.id||'',stockId:String(v.stockId||'').trim(),make,brand:make,model:String(v.model||'').trim(),variant:v.variant||'',chassisCode:v.chassisCode||'',chassisNumber:String(v.chassisNumber||v.frameNumber||v.vin||'').trim(),manufactureYear:year,year,registrationYear:number(v.registrationYear),conditionType,priceRm:price,price,mileageKm:mileage,mileage:mileage==null?'':mileage.toLocaleString('en-MY')+' km',engineCc:number(v.engineCc),transmission:v.transmission??'Auto',fuelType:v.fuelType||'',exteriorColor:color,color,interiorColor:v.interiorColor||'',auctionGrade:grade.auctionGrade,interiorGrade:v.interiorGrade||grade.interiorGrade,conditionExample:v.conditionExample===true,auctionReport:v.auctionReport?{url:String(v.auctionReport.url||''),name:String(v.auctionReport.name||'Auction report')}:null,auctionHouse:v.auctionHouse||'',gradeVerified:Boolean(v.gradeVerified),conditionNotes:v.conditionNotes||'',status,isFeatured:Boolean(v.isFeatured??v.featured),featured:Boolean(v.isFeatured??v.featured),badgeLabel:v.badgeLabel||'',specialBadges:Array.isArray(v.specialBadges)?v.specialBadges:[],lowKm:v.lowKm,location:v.location||'',warrantyInfo:v.warrantyInfo||'',features:Array.isArray(v.features)?v.features:[],legacyFeatures:!Array.isArray(v.features)?v.features:v.legacyFeatures,description:v.description||'',gallery,galleryUrls:gallery.filter(m=>!m.video&&m.visible!==false).map(m=>m.url),coverImageUrl:resolvedCover.url,coverPhotoId:resolvedCover.id,tour:{...(v.tour||{}),hotspots:[]}};
  normalized.specialBadges=deriveSpecialBadges(normalized);
  return normalized;
 }
