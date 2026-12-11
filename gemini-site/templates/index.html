@@ -30,7 +30,7 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'system-ui', 'sans-serif'] } } } };
   </script>
-  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261211i" />
+  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261211j" />
 </head>
 <body class="selection:bg-[#38bdf8]/30 selection:text-white">
   <div id="scrollProgress" aria-hidden="true"></div>
@@ -606,6 +606,13 @@
             <a id="adminPublishNowBtn" href="/studio/" class="tap-target px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold flex items-center gap-1.5"><i data-lucide="external-link" class="w-4 h-4"></i><span>Publish in Studio</span></a>
           </div>
           <div id="adminInventoryList" class="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden"></div>
+          <div id="adminDeletedSection" class="hidden space-y-2.5 pt-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">Deleted Listings (<span id="adminDeletedCount">0</span>)</div>
+              <span class="text-[11px] text-[var(--text-secondary)]">Click Undo to restore to public website</span>
+            </div>
+            <div id="adminDeletedList" class="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden"></div>
+          </div>
         </div>
         <div id="adminTabWebsite" class="hidden space-y-5">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -649,7 +656,7 @@
         </div>
         <button id="closeDeleteConfirmBtn" type="button" class="tap-target w-9 h-9 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center shrink-0" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <p id="deleteConfirmBody" class="text-xs leading-relaxed text-[var(--text-secondary)]">Only this listing will be removed from the public website (homepage, search, comparison, and direct listing page). Unrelated drafts and photos stay untouched, and you can restore it later in Owner Studio.</p>
+      <p id="deleteConfirmBody" class="text-xs leading-relaxed text-[var(--text-secondary)]">Only this listing will be removed from the public website (homepage, search, comparison, and direct listing page). Unrelated drafts and photos stay untouched, and you can Undo right away or restore it anytime here in Admin or Owner Studio.</p>
       <div id="deleteConfirmError" role="alert" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/30 px-3.5 py-2.5 text-xs font-medium text-rose-500"></div>
       <div class="flex items-center justify-end gap-2 pt-1">
         <button id="cancelDeleteConfirmBtn" type="button" class="tap-target px-4 rounded-xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)]">Cancel</button>
@@ -658,13 +665,13 @@
     </div>
   </div>
 
-  <div id="toast" class="fixed top-20 right-4 sm:right-6 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
-    <div class="glass-obsidian text-white pl-4 pr-3 py-2.5 rounded-full flex items-center gap-3 text-xs font-medium">
+  <div id="toast" class="fixed top-20 right-4 sm:right-6 z-[70] pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+    <div class="glass-obsidian pointer-events-auto text-white pl-4 pr-3 py-2.5 rounded-full flex items-center gap-3 text-xs font-medium shadow-xl">
       <span id="toastText">Saved</span>
-      <button id="toastUndoBtn" type="button" class="hidden px-2.5 py-1 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] font-bold text-[11px]">Undo</button>
+      <button id="toastUndoBtn" type="button" class="hidden cursor-pointer px-2.5 py-1 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] font-bold text-[11px] hover:opacity-90">Undo</button>
     </div>
   </div>
 
-  <script defer src="/apple-showroom.js?v=apple-20261211i"></script>
+  <script defer src="/apple-showroom.js?v=apple-20261211j"></script>
 </body>
 </html>

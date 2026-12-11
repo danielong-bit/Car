@@ -112,18 +112,23 @@ export class ShowroomContent{
        const latestDraftBase=old?.document?structuredClone(old.document):(published?.document?structuredClone(published.document):(draftInput?structuredClone(draftInput):structuredClone(baseline)));
        const draftList=latestDraftBase[collection]||[];
        const draftIdx=draftList.findIndex(x=>x&&x.id===id);
+       const pubList=input[collection]||[];
+       const pubIdx=pubList.findIndex(x=>x&&x.id===id);
        if(draftIdx>=0){
         draftList[draftIdx]=applyFieldPatch(draftList[draftIdx],patchSource,allowedFields);
        }else{
         const fullFromBody=(draftInput?.[collection]||[]).find(x=>x&&x.id===id);
-        if(!fullFromBody)throw Error('Save the item before publishing.');
-        draftList.push(structuredClone(fullFromBody));
+        if(fullFromBody){
+         draftList.push(structuredClone(fullFromBody));
+        }else if(pubIdx>=0){
+         draftList.push(applyFieldPatch(pubList[pubIdx],patchSource,allowedFields));
+        }else{
+         throw Error('Save the item before publishing.');
+        }
        }
        latestDraftBase[collection]=draftList;
        validateContent(latestDraftBase,false);
        draftInput=latestDraftBase;
-       const pubList=input[collection]||[];
-       const pubIdx=pubList.findIndex(x=>x&&x.id===id);
        if(pubIdx<0){
         draftOnlyQuickEdit=true;
        }else{
