@@ -36,7 +36,7 @@ export function calculatorMarkup(v,finance,lang) {
 }
 export function estimateVehiclePayment(vehicle,finance,down,years){
  const f=financeSettings(finance);
- if(vehicle.priceRm==null)throw Error('Price is not provided.');
+ if(vehicle.priceRm==null||Number(vehicle.priceRm)<=0)throw Error('Price is not provided.');
  if(down%5!==0||![5,7,9].includes(years))throw Error('Choose a 5% deposit step and 5, 7 or 9 years.');
  return paymentEstimate(vehicle.priceRm,down,years,f.rate,f.method);
 }
@@ -45,7 +45,7 @@ export function bindVehicleCalculator(v,finance,lang,wa,pageUrl) {
  const tr=translator(lang),f=financeSettings(finance),get=id=>document.getElementById(id),enquiry=get('paymentEnquiry');
  function update(){
   const down=Number(get('paymentDown').value),years=Number(get('paymentYears').value);
-  get('paymentDownValue').textContent=`${down}%${v.priceRm==null?'':' · '+money(v.priceRm*down/100)}`;
+  get('paymentDownValue').textContent=`${down}%${Number(v.priceRm)>0?' · '+money(v.priceRm*down/100):''}`;
   form.querySelectorAll('[data-down-preset]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.downPreset)===down)));
   try{
    const r=estimateVehiclePayment(v,f,down,years);get('paymentMonthly').textContent=money(r.monthly);get('paymentTerm').textContent=years+' '+tr('years','年','tahun');get('paymentError').textContent='';

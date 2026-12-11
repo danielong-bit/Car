@@ -150,7 +150,7 @@ export function vehicleIssues(v){
 export function estimate(v,finance={}){
  finance=financeSettings(finance);
  if(v.monthlyEstimateRm!=null)return v.monthlyEstimateRm;
- if(v.priceRm==null)return null;
+ if(v.priceRm==null||Number(v.priceRm)<=0)return null;
  const years=Number(finance.tenure)||7,months=years*12,principal=v.priceRm*(1-(finance.downPayment??10)/100),annualRate=finance.rate??6,rate=Math.pow(1+annualRate/100,1/12)-1;
  return Math.round(finance.method==='flat'?(principal+principal*annualRate/100*years)/months:rate?principal*rate/(1-Math.pow(1+rate,-months)):principal/months);
 }
