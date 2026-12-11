@@ -105,6 +105,14 @@
     if (/^(https?:|data:)/.test(s)) return s;
     return s.startsWith('/') ? BASE + s : `${BASE}/${s}`;
   };
+  const sameMediaUrl = (a, b) => {
+    const sa = String(a || '').trim(), sb = String(b || '').trim();
+    if (!sa || !sb) return false;
+    if (sa === sb) return true;
+    const pa = sa.startsWith('/') ? sa : (sa.match(/^https?:\/\/[^/]+(\/.*)$/i)?.[1] || '');
+    const pb = sb.startsWith('/') ? sb : (sb.match(/^https?:\/\/[^/]+(\/.*)$/i)?.[1] || '');
+    return Boolean(pa && pb && pa === pb && (sa.startsWith('/') !== sb.startsWith('/')));
+  };
   const derivePhotoCat = (rawCatOrLabel) => (
     /interior|cockpit|seat|climate|boot/i.test(rawCatOrLabel || '') ? 'Interior'
       : /engine/i.test(rawCatOrLabel || '') ? 'Engine'
@@ -119,7 +127,10 @@
     const locStr = String(v.location || '').toLowerCase();
     const showroomId = locStr.includes('zaman') ? 'zaman-motors' : locStr.includes('venture') ? 'v-ventures' : 'mai-auto';
     const visibleRawGal = Array.isArray(v.gallery) ? v.gallery.filter((g) => g && (g.url || g.src) && g.visible !== false) : [];
-    const rawCover = v.coverImageUrl || v.image || (visibleRawGal[0]?.url || visibleRawGal[0]?.src) || (Array.isArray(v.gallery) && v.gallery[0]?.url) || `${ASSETS}/audi-s5/main-car-16x9.jpg`;
+    const savedCoverCandidate = v.coverImageUrl || v.image || '';
+    const matchedVisibleCover = savedCoverCandidate ? visibleRawGal.find((g) => !g.video && sameMediaUrl(g.url || g.src, savedCoverCandidate)) : null;
+    const firstVisiblePhoto = visibleRawGal.find((g) => !g.video);
+    const rawCover = (matchedVisibleCover && (matchedVisibleCover.url || matchedVisibleCover.src)) || (firstVisiblePhoto && (firstVisiblePhoto.url || firstVisiblePhoto.src)) || savedCoverCandidate || `${ASSETS}/audi-s5/main-car-16x9.jpg`;
     const hiddenGallery = [];
     const gal = [];
     if (Array.isArray(v.gallery) && v.gallery.length) {
@@ -1144,7 +1155,7 @@
     const item = typeof photoOrSrc === 'object' && photoOrSrc
       ? photoOrSrc
       : (car && Array.isArray(car.gallery) ? car.gallery.find((g) => g.src === src) : null);
-    const isCover = Boolean(car && src && src === car.image);
+    const isCover = Boolean(car && src && sameMediaUrl(src, car.image));
     const fallbackX = isCover ? (car.focalX ?? 50) : 50;
     const fallbackY = isCover ? (car.focalY ?? 54) : 50;
     const fallbackZ = isCover ? (car.zoom ?? 100) : 100;
@@ -1707,7 +1718,7 @@
     const gal = ensureCarGallery(car);
     const active = getActiveEditPhoto(car);
     const f = getPhotoFraming(car, active);
-    const isCover = active.src === car.image;
+    const isCover = sameMediaUrl(active.src, car.image);
     const img = document.getElementById('ownerPreviewImg');
     img.src = active.src;
     img.style.objectPosition = `${f.focalX}% ${f.focalY}%`;
@@ -1729,7 +1740,7 @@
     const strip = document.getElementById('ownerGalleryStrip');
     strip.innerHTML = gal.map((g, idx) => {
       const selected = idx === state.activeEditPhotoIdx;
-      const isCov = g.src === car.image;
+      const isCov = sameMediaUrl(g.src, car.image);
       const gf = getPhotoFraming(car, g);
       return `<div class="relative shrink-0"><img src="${g.src}" alt="${esc(g.label)}" data-select-gal-idx="${idx}" class="w-16 h-12 rounded-lg object-cover cursor-pointer border-2 transition-all ${selected ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/40' : 'border-transparent opacity-80 hover:opacity-100'}" style="object-position:${gf.focalX}% ${gf.focalY}%;" />${isCov ? '<span class="pointer-events-none absolute top-0.5 left-0.5 px-1 py-px rounded bg-black/75 text-white text-[8px] font-bold uppercase tracking-wider leading-tight">Cover</span>' : ''}<span data-gal-size-idx="${idx}" class="hidden"></span>${gal.length > 1 ? `<button type="button" data-del-gal-idx="${idx}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">×</button>` : ''}</div>`;
     }).join('');
