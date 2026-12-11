@@ -1791,3 +1791,69 @@ test('Compare modal shows stock ID and highlights differences in price, mileage,
   assert.ok(html.includes('Mai Auto (Bukit Jelutong)') && html.includes('Zaman Motors (Glenmarie)'), 'Compare modal must render showrooms');
   assert.ok(html.includes('Price') && html.includes('Mileage') && html.includes('Grade') && html.includes('Showroom'), 'Key differences summary must mention Price, Mileage, Grade, and Showroom');
 });
+
+test('Unpriced vehicle shows Enquire everywhere and hides detail loan calculator until priced', async () => {
+  const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+  const htmlSrc = await fs.readFile(path.join(siteRoot, 'templates/index.html'), 'utf8');
+  assert.ok(htmlSrc.includes('id="detailLoanCalcBox"'), 'templates/index.html must expose #detailLoanCalcBox wrapper');
+
+  const doc = {
+    vehicles: [
+      {
+        id: 'porsche-new-arrival-99002',
+        stockId: '99002',
+        make: 'Porsche',
+        brand: 'Porsche',
+        model: 'New Arrival',
+        year: 2025,
+        price: 0,
+        priceRm: 0,
+        status: 'available',
+        coverImageUrl: '/assets/uploads/porsche-1.jpg',
+        gallery: [{ id: 'p1', url: '/assets/uploads/porsche-1.jpg', visible: true }],
+      },
+      {
+        id: 'bmw-m2-26815',
+        stockId: '26815',
+        make: 'BMW',
+        brand: 'BMW',
+        model: 'M2 Coupe',
+        year: 2024,
+        price: 369800,
+        priceRm: 369800,
+        status: 'available',
+        coverImageUrl: '/assets/uploads/m2-grey.jpg',
+        gallery: [{ id: 'p2', url: '/assets/uploads/m2-grey.jpg', visible: true }],
+      },
+    ],
+    stories: [],
+    tintPackages: [],
+    homepage: {},
+    profile: { phone: '60125686528' },
+    finance: { rate: 2.5, tenure: 9 },
+  };
+
+  const { sandbox, getEl } = createShowroomDomSandbox(doc, '?vehicle=porsche-new-arrival-99002');
+  vm.runInNewContext(scriptSrc, sandbox);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+
+  // Homepage hero carousel pill & card must show Enquire, never RM 0
+  const dockHtml = getEl('heroSwitcherDock').innerHTML;
+  assert.ok(dockHtml.includes('Enquire'), `Hero carousel must show Enquire for unpriced car, got: ${dockHtml}`);
+  assert.ok(!dockHtml.includes('RM 0'), `Hero carousel must not show RM 0, got: ${dockHtml}`);
+  assert.equal(getEl('heroPrice').textContent, 'Enquire');
+  assert.ok(!getEl('vehicleGrid').innerHTML.includes('RM 0'), 'Inventory grid must not show RM 0');
+
+  // Detail modal must show Enquire, hide calculator box, and never show 10% (RM 0)
+  assert.equal(getEl('detailPrice').textContent, 'Enquire');
+  assert.equal(getEl('detailLoanCalcBox').classList.contains('hidden'), true, 'Detail loan calculator must be hidden when vehicle has no price');
+  assert.ok(!getEl('calcDownLabel').textContent.includes('RM 0'), `calcDownLabel must not show RM 0, got: ${getEl('calcDownLabel').textContent}`);
+
+  // Switching to a priced car must reveal the calculator and populate formatted values
+  getEl('vehicleGrid').click({
+    target: { closest: (sel) => (sel === '[data-open-detail]' ? { dataset: { openDetail: 'bmw-m2-26815' } } : null) },
+  });
+  assert.equal(getEl('detailLoanCalcBox').classList.contains('hidden'), false, 'Detail loan calculator must be visible when vehicle has a price');
+  assert.ok(getEl('calcDownLabel').textContent.includes('RM 36,980'), `Priced car downpayment must render, got: ${getEl('calcDownLabel').textContent}`);
+});
