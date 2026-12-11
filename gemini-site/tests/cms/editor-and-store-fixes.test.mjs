@@ -1294,7 +1294,7 @@ test('Homepage bulk Publish Live is rerouted to Owner Studio and unpublished pho
     innerWidth: 1280,
     innerHeight: 800,
     matchMedia: () => ({ matches: false, addEventListener() {} }),
-    requestAnimationFrame: (fn) => fn(0),
+    requestAnimationFrame: (fn) => fn(1000),
     IntersectionObserver: class { observe() {} disconnect() {} },
     CMS_CONTENT_CURRENT: true,
     CMS_DATA: { document: publicDoc },
@@ -1371,31 +1371,120 @@ test('Homepage bulk Publish Live is rerouted to Owner Studio and unpublished pho
   assert.equal(pubLive.gallery.length, 1);
 });
 
-test('Homepage editor removes fake local Delete (routes to Studio) and WhatsApp drafts include stock ID and listing link', async () => {
+test('Website Admin restores recoverable Delete listing (no Delete in Studio redirect) and WhatsApp drafts include stock ID and listing link', async () => {
   const indexHtml = await fs.readFile(path.join(siteRoot, 'templates/index.html'), 'utf8');
   assert.ok(
-    !/id="deleteCarBtn"/.test(indexHtml),
-    'Homepage editor template must not include the local-only #deleteCarBtn button'
+    !/id="manageInStudioBtn"/.test(indexHtml) && !indexHtml.includes('Delete in Studio'),
+    'Website Admin template must not include the "Delete in Studio" redirect'
   );
   assert.match(
     indexHtml,
-    /<a[^>]*id="manageInStudioBtn"[^>]*href="\/studio\/"/,
-    'Homepage editor footer must route vehicle deletion to /studio/ via #manageInStudioBtn'
+    /<button[^>]*id="deleteCarBtn"[^>]*>/,
+    'Website Admin editor footer must include #deleteCarBtn'
+  );
+  assert.ok(
+    indexHtml.includes('id="deleteConfirmModal"') && indexHtml.includes('id="confirmDeleteCarBtn"'),
+    'Website Admin template must include #deleteConfirmModal confirmation dialog'
   );
 
   const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+  const origin = 'https://danny.stocklist.workers.dev';
+  const storage = makeMemoryStorage();
+  const store = new ShowroomContent({ storage }, { ASSETS: { fetch: async () => new Response('ok', { status: 200 }) } });
+
+  // Seed dummy uploaded photos in storage
+  for (const asset of ['/assets/uploads/dummy-525li.jpg', '/assets/uploads/dummy-m2.jpg', '/assets/uploads/dummy-draft-extra.jpg', '/assets/uploads/dummy-draft-only.jpg']) {
+    await storage.put('media:' + asset, { type: 'image/jpeg', chunks: 1, size: 10 });
+    await storage.put('media:' + asset + ':0', new Uint8Array([255, 216, 255]));
+  }
+
+  const publishedSeed = {
+    vehicles: [
+      {
+        id: 'dummy-525li-01507',
+        stockId: '01507',
+        make: 'BMW',
+        brand: 'BMW',
+        model: '525Li',
+        year: 2025,
+        price: 343800,
+        priceRm: 343800,
+        status: 'available',
+        conditionNotes: 'Published 525Li note',
+        coverPhotoId: 'photo-1',
+        coverImageUrl: '/assets/uploads/dummy-525li.jpg',
+        gallery: [{ id: 'photo-1', url: '/assets/uploads/dummy-525li.jpg', visible: true, framing: 'full' }],
+      },
+      {
+        id: 'dummy-m2-26815',
+        stockId: '26815',
+        make: 'BMW',
+        brand: 'BMW',
+        model: 'M2 Coupe',
+        year: 2024,
+        price: 369800,
+        priceRm: 369800,
+        status: 'available',
+        conditionNotes: 'Published M2 note',
+        coverPhotoId: 'photo-m2-1',
+        coverImageUrl: '/assets/uploads/dummy-m2.jpg',
+        gallery: [{ id: 'photo-m2-1', url: '/assets/uploads/dummy-m2.jpg', visible: true, framing: 'full' }],
+      },
+    ],
+    stories: [],
+    tintPackages: [],
+    homepage: {},
+    profile: { phone: '60125686528' },
+    finance: { rate: 2.5, tenure: 9 },
+  };
+
+  let res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: publishedSeed, baseRevision: 0 }),
+  }));
+  assert.equal(res.status, 200);
+  const rev1 = (await res.json()).revision;
+
+  // Save Studio draft with unrelated unpublished note, photo, and draft-only dummy car
+  const studioDraft = structuredClone(publishedSeed);
+  studioDraft.vehicles[1].conditionNotes = 'Unrelated Studio M2 draft note';
+  studioDraft.vehicles[1].gallery.push({ id: 'photo-m2-draft', url: '/assets/uploads/dummy-draft-extra.jpg', visible: true, framing: 'full' });
+  studioDraft.vehicles.push({
+    id: 'dummy-draft-only-999',
+    stockId: 'DRF-999',
+    make: 'Honda',
+    brand: 'Honda',
+    model: 'NSX Dummy Draft',
+    year: 2023,
+    price: 550000,
+    priceRm: 550000,
+    status: 'draft',
+    conditionNotes: 'Unrelated draft-only car',
+    coverPhotoId: 'photo-draft-only',
+    coverImageUrl: '/assets/uploads/dummy-draft-only.jpg',
+    gallery: [{ id: 'photo-draft-only', url: '/assets/uploads/dummy-draft-only.jpg', visible: true, framing: 'full' }],
+  });
+  res = await store.fetch(new Request(`${origin}/api/owner/content`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: studioDraft, baseRevision: rev1 }),
+  }));
+  assert.equal(res.status, 200);
+
   const elements = new Map();
   const makeEl = (id = '') => {
     const listeners = {};
     const classes = new Set();
     const el = {
       id,
-      tagName: 'DIV',
+      tagName: 'BUTTON',
       value: '',
       textContent: '',
       innerHTML: '',
       href: '',
       src: '',
+      disabled: false,
       style: { setProperty() {}, removeProperty() {} },
       dataset: {},
       classList: {
@@ -1405,10 +1494,10 @@ test('Homepage editor removes fake local Delete (routes to Studio) and WhatsApp 
         contains: (c) => classes.has(c),
       },
       addEventListener: (ev, fn) => { (listeners[ev] ||= []).push(fn); },
-      dispatchEvent: (e) => { (listeners[e.type] || []).forEach((fn) => fn(e)); },
-      click: () => {
-        const evt = { type: 'click', currentTarget: el, target: el, preventDefault() {} };
-        (listeners.click || []).forEach((fn) => fn(evt));
+      dispatchEvent: async (e) => { for (const fn of listeners[e.type] || []) await fn(e); },
+      click: async (extra = {}) => {
+        const evt = { type: 'click', currentTarget: el, target: el, preventDefault() {}, stopPropagation() {}, ...extra };
+        for (const fn of listeners.click || []) await fn(evt);
       },
       querySelector: () => makeEl(),
       querySelectorAll: () => [],
@@ -1429,46 +1518,9 @@ test('Homepage editor removes fake local Delete (routes to Studio) and WhatsApp 
     return elements.get(id);
   };
 
+  let failDeleteOnce = true;
+  let publishCount = 0;
   let navigatedTo = null;
-  let publishRequests = 0;
-  const doc = {
-    vehicles: [
-      {
-        id: 'bmw-525li-01507',
-        stockId: '01507',
-        make: 'BMW',
-        brand: 'BMW',
-        model: '525Li',
-        year: 2025,
-        price: 343800,
-        priceRm: 343800,
-        status: 'available',
-        coverPhotoId: 'photo-1',
-        coverImageUrl: '/assets/uploads/525li-1.jpg',
-        gallery: [{ id: 'photo-1', url: '/assets/uploads/525li-1.jpg', visible: true, framing: 'full' }],
-      },
-      {
-        id: 'bmw-m2-26815',
-        stockId: '26815',
-        make: 'BMW',
-        brand: 'BMW',
-        model: 'M2 Coupe',
-        year: 2024,
-        price: 369800,
-        priceRm: 369800,
-        status: 'available',
-        coverPhotoId: 'photo-m2-1',
-        coverImageUrl: '/assets/uploads/m2-1.jpg',
-        gallery: [{ id: 'photo-m2-1', url: '/assets/uploads/m2-1.jpg', visible: true, framing: 'full' }],
-      },
-    ],
-    stories: [],
-    tintPackages: [],
-    homepage: {},
-    profile: { phone: '60125686528' },
-    finance: { rate: 2.5, tenure: 9 },
-  };
-
   const sandbox = {
     console,
     setTimeout: () => 0,
@@ -1476,15 +1528,16 @@ test('Homepage editor removes fake local Delete (routes to Studio) and WhatsApp 
     URL,
     URLSearchParams,
     structuredClone,
+    performance: { now: () => 0, getEntriesByName: () => [] },
     navigator: { clipboard: { writeText: async () => {} } },
     localStorage: { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
     sessionStorage: { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
     location: {
-      origin: 'https://danny.stocklist.workers.dev',
+      origin,
       pathname: '/',
-      search: '?vehicle=bmw-525li-01507&utm_source=facebook&utm_campaign=fb_feed_ad',
+      search: '?vehicle=dummy-525li-01507&utm_source=facebook&utm_campaign=fb_feed_ad',
       hash: '',
-      href: 'https://danny.stocklist.workers.dev/?vehicle=bmw-525li-01507&utm_source=facebook&utm_campaign=fb_feed_ad',
+      href: `${origin}/?vehicle=dummy-525li-01507&utm_source=facebook&utm_campaign=fb_feed_ad`,
       assign: (u) => { navigatedTo = u; },
     },
     history: { pushState() {}, replaceState() {} },
@@ -1497,28 +1550,29 @@ test('Homepage editor removes fake local Delete (routes to Studio) and WhatsApp 
       createElement: () => makeEl(),
       addEventListener: () => {},
     },
-    fetch: async (url) => {
+    fetch: async (url, init = {}) => {
       const s = String(url);
-      if (s.includes('/api/owner/session')) {
-        return { ok: true, status: 200, json: async () => ({ authenticated: true, csrfToken: 'tok' }) };
+      if (s === '/api/owner/content') {
+        return store.fetch(new Request(`${origin}/api/owner/content`, { method: init.method || 'GET', headers: init.headers, body: init.body }));
       }
-      if (s.includes('/api/owner/publish')) {
-        publishRequests += 1;
-        return { ok: true, status: 200, json: async () => ({ revision: 'rev-2' }) };
-      }
-      if (s.includes('/api/content')) {
-        return { ok: true, status: 200, json: async () => ({ document: doc, revision: 'rev-1' }) };
+      if (s === '/api/owner/publish') {
+        publishCount += 1;
+        if (failDeleteOnce) {
+          failDeleteOnce = false;
+          return new Response(JSON.stringify({ error: 'Simulated server delete error' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+        }
+        return store.fetch(new Request(`${origin}/api/owner/publish`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: init.body }));
       }
       return { ok: true, status: 200, json: async () => ({}) };
     },
     matchMedia: () => ({ matches: false }),
     addEventListener: () => {},
     removeEventListener: () => {},
-    requestAnimationFrame: (fn) => fn(0),
+    requestAnimationFrame: (fn) => fn(1000),
     IntersectionObserver: class { observe() {} disconnect() {} },
     Image: class { set src(v) { this._src = v; } },
     CMS_CONTENT_CURRENT: true,
-    CMS_DATA: doc,
+    CMS_DATA: structuredClone(publishedSeed),
     lucide: { createIcons() {} },
   };
   sandbox.window = sandbox;
@@ -1532,7 +1586,7 @@ test('Homepage editor removes fake local Delete (routes to Studio) and WhatsApp 
   const heroMsg = decodeURIComponent(getEl('heroWhatsappLink').href);
   assert.ok(heroMsg.includes('Stock #01507'), `Hero WhatsApp draft must include Stock #01507, got: ${heroMsg}`);
   assert.ok(
-    heroMsg.includes('https://danny.stocklist.workers.dev/?vehicle=bmw-525li-01507'),
+    heroMsg.includes(`${origin}/?vehicle=dummy-525li-01507`),
     `Hero WhatsApp draft must include canonical listing link, got: ${heroMsg}`
   );
   assert.ok(heroMsg.includes('[Ref: facebook · fb_feed_ad]'), 'Hero WhatsApp draft must preserve attribution ref');
@@ -1540,23 +1594,95 @@ test('Homepage editor removes fake local Delete (routes to Studio) and WhatsApp 
   const detailMsg = decodeURIComponent(getEl('detailWhatsappLink').href);
   assert.ok(detailMsg.includes('Stock #01507'), `Detail WhatsApp draft must include Stock #01507, got: ${detailMsg}`);
   assert.ok(
-    detailMsg.includes('https://danny.stocklist.workers.dev/?vehicle=bmw-525li-01507'),
+    detailMsg.includes(`${origin}/?vehicle=dummy-525li-01507`),
     `Detail WhatsApp draft must include canonical listing link, got: ${detailMsg}`
   );
   assert.ok(detailMsg.includes('RM 343,800'), 'Detail WhatsApp draft must include vehicle price');
   assert.ok(detailMsg.includes('[Ref: facebook · fb_feed_ad]'), 'Detail WhatsApp draft must preserve attribution ref');
 
-  // 2. Open owner editor and click legacy #deleteCarBtn / #manageInStudioBtn:
-  //    must NOT say "Deleted", must NOT remove the car from inventory, and must route to /studio/
-  await getEl('heroQuickEditBtn').click();
-  assert.equal(getEl('ownerDrawer').classList.contains('open'), true);
-  assert.equal(getEl('heroCounter').textContent, '01 / 02');
+  // 2. Add both dummy cars to comparison and open quick search
+  for (const id of ['dummy-525li-01507', 'dummy-m2-26815']) {
+    await getEl('vehicleGrid').click({
+      target: { closest: (sel) => (sel === '[data-toggle-compare]' ? { dataset: { toggleCompare: id } } : null) },
+    });
+  }
+  assert.equal(getEl('compareCountText').textContent, '2 Selected');
+  await getEl('navQuickSearchBtn').click();
+  assert.ok(getEl('cmdResults').innerHTML.includes('525Li'), 'Search must include dummy 525Li before delete');
 
-  getEl('deleteCarBtn').click();
-  assert.equal(navigatedTo, '/studio/', 'Delete action must redirect to Owner Studio');
-  assert.equal(publishRequests, 0, 'Redirecting to Studio must not send a publish request');
-  assert.ok(!/deleted/i.test(getEl('toastText').textContent), `Toast must not falsely claim car was Deleted, got: ${getEl('toastText').textContent}`);
-  assert.equal(getEl('heroCounter').textContent, '01 / 02', 'Vehicle must not be removed locally from homepage inventory');
+  // 3. Open edit drawer and click Delete -> confirmation shows car name + stock ID + public-website-only notice
+  await getEl('heroQuickEditBtn').click();
+  await getEl('deleteCarBtn').click();
+  assert.equal(navigatedTo, null, 'Delete button must not redirect to Owner Studio');
+  assert.equal(getEl('deleteConfirmModal').classList.contains('open'), true, 'Delete confirmation modal must open');
+  assert.ok(getEl('deleteConfirmCarInfo').textContent.includes('2025 BMW 525Li'), 'Confirmation must show car name');
+  assert.ok(getEl('deleteConfirmCarInfo').textContent.includes('Stock #01507'), 'Confirmation must show Stock ID');
+  assert.ok(/only this listing/i.test(getEl('deleteConfirmBody').textContent), 'Confirmation must state only this listing will be removed');
+  assert.ok(/public website/i.test(getEl('deleteConfirmBody').textContent), 'Confirmation must state removal is from the public website');
+
+  // 4. First confirm attempt fails (500): must show error, must NOT claim deleted, must keep car intact
+  await getEl('confirmDeleteCarBtn').click();
+  assert.equal(publishCount, 1);
+  assert.equal(getEl('deleteConfirmModal').classList.contains('open'), true, 'Modal must stay open on failure');
+  assert.equal(getEl('deleteConfirmError').classList.contains('hidden'), false, 'Error box must be visible on failure');
+  assert.ok(getEl('deleteConfirmError').textContent.includes('Simulated server delete error'));
+  assert.ok(!/deleted/i.test(getEl('toastText').textContent), 'Toast must not falsely claim deletion succeeded on error');
+  assert.equal(getEl('heroCounter').textContent, '01 / 02', 'Listing must stay on homepage when delete fails');
+  assert.equal(getEl('compareCountText').textContent, '2 Selected', 'Listing must stay in comparison when delete fails');
+
+  // 5. Second confirm attempt succeeds: removes listing from homepage, search, comparison, and direct listing page
+  await getEl('confirmDeleteCarBtn').click();
+  assert.equal(publishCount, 2);
+  assert.equal(getEl('deleteConfirmModal').classList.contains('open'), false, 'Modal must close after successful delete');
+  assert.equal(getEl('ownerDrawer').classList.contains('open'), false, 'Edit drawer must close after deleting active car');
+  assert.equal(getEl('heroCounter').textContent, '01 / 01', 'Homepage must have only 1 remaining car');
+  assert.ok(!getEl('vehicleGrid').innerHTML.includes('525Li'), 'Deleted car must be removed from homepage grid');
+  assert.ok(!getEl('heroSwitcherDock').innerHTML.includes('525Li'), 'Deleted car must be removed from hero carousel');
+  assert.equal(getEl('compareCountText').textContent, '1 Selected', 'Deleted car must be removed from comparison');
+  assert.equal(getEl('compareDock').classList.contains('hidden'), true, 'Compare dock must hide when fewer than 2 cars remain');
+  await getEl('navQuickSearchBtn').click();
+  assert.ok(!getEl('cmdResults').innerHTML.includes('525Li'), 'Deleted car must be removed from search results');
+  assert.ok(getEl('cmdResults').innerHTML.includes('M2 Coupe'), 'Remaining car must stay in search results');
+
+  // 6. Verify direct listing page (/vehicle/dummy-525li-01507/) returns 404 via owner-worker.mjs
+  const { default: worker } = await import('../../owner-worker.mjs');
+  const workerEnv = {
+    CONTENT_STORE: { idFromName: () => 'showroom', get: () => store },
+    ASSETS: {
+      fetch: async (req) => {
+        const p = new URL(req.url).pathname;
+        if (p === '/404') return new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/html' } });
+        return new Response('<html><head></head><body><div id="vehicleContent"></div></body></html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+      },
+    },
+  };
+  const directRes = await worker.fetch(new Request(`${origin}/vehicle/dummy-525li-01507/`), workerEnv);
+  assert.equal(directRes.status, 404, 'Deleted listing direct URL /vehicle/:id/ must return 404');
+
+  // 7. Verify recoverable delete + unrelated drafts & photos untouched in ShowroomContent
+  const pubAfter = await store.read('published');
+  const draftAfter = await store.read('draft');
+  const prevAfter = await store.read('previous');
+  assert.ok(prevAfter?.document?.vehicles?.some((v) => v.id === 'dummy-525li-01507' && v.status === 'available'), 'Previous snapshot must preserve pre-delete state');
+  const archivedInDraft = draftAfter.document.vehicles.find((v) => v.id === 'dummy-525li-01507');
+  assert.ok(archivedInDraft && archivedInDraft.status === 'archived', 'Deleted car must remain recoverable (archived) in draft');
+  assert.equal(archivedInDraft.gallery[0].url, '/assets/uploads/dummy-525li.jpg', 'Archived car photo must stay intact for recovery');
+
+  const unrelatedM2Draft = draftAfter.document.vehicles.find((v) => v.id === 'dummy-m2-26815');
+  assert.equal(unrelatedM2Draft.conditionNotes, 'Unrelated Studio M2 draft note', 'Unrelated Studio draft notes must stay untouched');
+  assert.ok(unrelatedM2Draft.gallery.some((g) => g.url === '/assets/uploads/dummy-draft-extra.jpg'), 'Unrelated Studio draft photo must stay untouched');
+  assert.ok(draftAfter.document.vehicles.some((v) => v.id === 'dummy-draft-only-999' && v.status === 'draft'), 'Unrelated draft-only car must stay untouched');
+
+  // Unrelated published car must NOT leak Studio draft edits
+  const pubM2 = pubAfter.document.vehicles.find((v) => v.id === 'dummy-m2-26815');
+  assert.equal(pubM2.conditionNotes, 'Published M2 note');
+  assert.equal(pubM2.gallery.length, 1);
+
+  // Zero uploaded photos deleted or queued for cleanup
+  for (const asset of ['/assets/uploads/dummy-525li.jpg', '/assets/uploads/dummy-m2.jpg', '/assets/uploads/dummy-draft-extra.jpg', '/assets/uploads/dummy-draft-only.jpg']) {
+    assert.equal(storage._map.has('media:' + asset), true, `Uploaded photo ${asset} must stay untouched`);
+  }
+  assert.equal(await storage.get('pending-media-cleanup'), undefined, 'Recoverable delete must not queue any media for cleanup');
 });
 
 function createShowroomDomSandbox(doc, search = '') {
@@ -1566,7 +1692,7 @@ function createShowroomDomSandbox(doc, search = '') {
     const classes = new Set();
     const el = {
       id,
-      tagName: id === 'manageInStudioBtn' ? 'A' : 'BUTTON',
+      tagName: 'BUTTON',
       value: id === 'calcDownSlider' ? '10' : id === 'calcTenureSlider' ? '9' : id === 'calcRateSlider' ? '2.5' : '',
       textContent: '',
       innerHTML: '',
@@ -1630,7 +1756,7 @@ function createShowroomDomSandbox(doc, search = '') {
     matchMedia: () => ({ matches: false }),
     addEventListener: () => {},
     removeEventListener: () => {},
-    requestAnimationFrame: (fn) => fn(0),
+    requestAnimationFrame: (fn) => fn(1000),
     IntersectionObserver: class { observe() {} disconnect() {} },
     Image: class { set src(v) { this._src = v; } },
     CMS_CONTENT_CURRENT: true,
