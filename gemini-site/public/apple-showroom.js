@@ -8,6 +8,9 @@
   const WA_PHONE = '60125686528';
   const BASE = (window.SITE_BASE || '/').replace(/\/$/, '');
   const ASSETS = BASE + '/assets';
+  const NO_PHOTO_PLACEHOLDER = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><rect width="1600" height="900" fill="#18181b"/><text x="800" y="445" fill="#71717a" font-family="system-ui,sans-serif" font-size="38" font-weight="600" text-anchor="middle">No Cover Photo Yet</text><text x="800" y="495" fill="#52525b" font-family="system-ui,sans-serif" font-size="22" text-anchor="middle">Upload photos in Owner Studio</text></svg>');
+  const isPlaceholderMedia = (u) => !u || u === NO_PHOTO_PLACEHOLDER;
+  const displayMediaSrc = (u) => (isPlaceholderMedia(u) ? NO_PHOTO_PLACEHOLDER : u);
 
   const SHOWROOMS = [
     { id: 'mai-auto', name: 'Mai Auto', label: 'Mai Auto (Bukit Jelutong)', area: 'Bukit Jelutong', lat: 3.114111, lng: 101.553935, address: 'U8, Metropolitan Business Park, 4, Jalan Para U8/103, Bukit Jelutong, 40150 Shah Alam, Selangor' },
@@ -101,7 +104,7 @@
   const resolveMediaUrl = (val) => (typeof val === 'string' ? val : (val && typeof val === 'object' ? (val.url || val.src || '') : ''));
   const fixMediaAsset = (u) => {
     const s = resolveMediaUrl(u);
-    if (!s) return `${ASSETS}/audi-s5/main-car-16x9.jpg`;
+    if (!s) return '';
     if (/^(https?:|data:)/.test(s)) return s;
     return s.startsWith('/') ? BASE + s : `${BASE}/${s}`;
   };
@@ -133,7 +136,7 @@
     const matchedByUrl = !matchedById && savedCoverCandidate ? visibleRawGal.find((g) => !g.video && sameMediaUrl(g.url || g.src, savedCoverCandidate)) : null;
     const matchedVisibleCover = matchedById || matchedByUrl;
     const firstVisiblePhoto = visibleRawGal.find((g) => !g.video);
-    const rawCover = (matchedVisibleCover && (matchedVisibleCover.url || matchedVisibleCover.src)) || (firstVisiblePhoto && (firstVisiblePhoto.url || firstVisiblePhoto.src)) || savedCoverCandidate || `${ASSETS}/audi-s5/main-car-16x9.jpg`;
+    const rawCover = (matchedVisibleCover && (matchedVisibleCover.url || matchedVisibleCover.src)) || (firstVisiblePhoto && (firstVisiblePhoto.url || firstVisiblePhoto.src)) || savedCoverCandidate || '';
     const resolvedCoverPhotoId = String((matchedVisibleCover && matchedVisibleCover.id) || (firstVisiblePhoto && firstVisiblePhoto.id) || savedCoverId || '').trim();
     const hiddenGallery = [];
     const gal = [];
@@ -159,7 +162,7 @@
         gal.push(item);
       });
     }
-    if (!gal.length) {
+    if (!gal.length && rawCover) {
       gal.push({ id: null, label: 'Exterior', cat: 'Exterior', src: fixMediaAsset(rawCover), _rawItem: null });
     }
     const body = String(v.body || v.category || '');
@@ -185,7 +188,7 @@
       mileage: v.mileage || (v.mileageKm ? Number(v.mileageKm).toLocaleString('en-MY') + ' km' : '—'),
       engine: v.engine || '—',
       color: v.exteriorColor || v.color || '—',
-      image: fixMediaAsset(rawCover),
+      image: rawCover ? fixMediaAsset(rawCover) : '',
       coverPhotoId: resolvedCoverPhotoId,
       gallery: gal,
       focalX: Number(v.focalX ?? 50),
@@ -198,7 +201,7 @@
   }
 
   function serializeCmsGallery(car) {
-    const visibleItems = (car.gallery || []).map((g, i) => {
+    const visibleItems = (car.gallery || []).filter((g) => g && !isPlaceholderMedia(g.src)).map((g, i) => {
       const base = g._rawItem ? structuredClone(g._rawItem) : {};
       const existingId = base.id || g.id;
       const out = {
@@ -297,7 +300,7 @@
       if (editedFields.has('color')) { out.color = car.color; out.exteriorColor = car.color; }
       if (editedFields.has('showroomId')) { out.location = sr.label; out.showroomId = car.showroomId; }
       if (editedFields.has('highlights')) { out.highlights = car.highlights; }
-      if (editedFields.has('image')) { out.image = car.image; out.coverImageUrl = car.image; out.coverPhotoId = car.coverPhotoId || ''; }
+      if (editedFields.has('image')) { const cleanImg = isPlaceholderMedia(car.image) ? '' : car.image; out.image = cleanImg; out.coverImageUrl = cleanImg; out.coverPhotoId = cleanImg ? (car.coverPhotoId || '') : ''; }
       if (editedFields.has('focal')) { out.focalX = car.focalX; out.focalY = car.focalY; out.zoom = car.zoom; }
       if (editedFields.has('auctionSheet')) { out.auctionReport = serializeCmsAuctionReport(car, out); }
       if (editedFields.has('gallery')) { out.gallery = serializeCmsGallery(car); }
@@ -325,9 +328,9 @@
       exteriorColor: car.color,
       location: sr.label,
       showroomId: car.showroomId,
-      image: car.image,
-      coverImageUrl: car.image,
-      coverPhotoId: car.coverPhotoId || '',
+      image: isPlaceholderMedia(car.image) ? '' : car.image,
+      coverImageUrl: isPlaceholderMedia(car.image) ? '' : car.image,
+      coverPhotoId: isPlaceholderMedia(car.image) ? '' : (car.coverPhotoId || ''),
       focalX: car.focalX,
       focalY: car.focalY,
       zoom: car.zoom,
@@ -886,7 +889,8 @@
     img.style.transformOrigin = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`;
     img.style.transform = `scale(${(car.zoom ?? 100) / 100})`;
     const baseHeroCls = 'w-full h-full object-cover ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
-    if (img.getAttribute('src') !== car.image) {
+    const heroSrc = displayMediaSrc(car.image);
+    if (img.getAttribute('src') !== heroSrc) {
       const prevSrc = img.getAttribute('src');
       const wrap = img.parentElement;
       if (prevSrc && wrap && img.complete && img.naturalWidth > 0) {
@@ -911,7 +915,7 @@
       img.style.transition = 'none';
       img.style.opacity = '0';
       img.className = baseHeroCls;
-      img.src = car.image;
+      img.src = heroSrc;
       if (img.complete && img.naturalWidth > 0) {
         requestAnimationFrame(() => requestAnimationFrame(revealHero));
       } else {
@@ -940,7 +944,7 @@
     document.getElementById('heroSwitcherDock').innerHTML = state.vehicles.map((v) => {
       const act = v.id === car.id;
       return `<button type="button" data-hero-switch="${esc(v.id)}" class="snap-start shrink-0 flex items-center gap-2.5 p-1.5 pr-3.5 rounded-2xl transition-all tap-target ${act ? 'bg-white text-zinc-950 shadow-lg' : 'glass-obsidian text-zinc-200 hover:bg-white/15'}">
-        <img src="${v.image}" alt="${esc(v.model)}" loading="lazy" decoding="async" class="w-12 h-9 rounded-xl object-cover ${v.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%" />
+        <img src="${displayMediaSrc(v.image)}" alt="${esc(v.model)}" loading="lazy" decoding="async" class="w-12 h-9 rounded-xl object-cover ${v.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%" />
         <div class="text-left leading-tight"><div class="text-[11px] font-bold truncate max-w-[112px]">${esc(v.model)}</div><div class="text-[10px] ${act ? 'text-zinc-600' : 'text-zinc-400'}">${formatPrice(v.price)}</div></div>
       </button>`;
     }).join('');
@@ -990,7 +994,7 @@
       const idx = state.vehicles.findIndex((v) => v.id === car.id);
       return `<article class="showroom-card rounded-[1.75rem] overflow-hidden flex flex-col">
         <div class="relative aspect-[4/3] overflow-hidden bg-zinc-950 cursor-pointer" data-open-detail="${esc(car.id)}">
-          <img src="${car.image}" alt="${esc(car.brand + ' ' + car.model)}" loading="lazy" decoding="async" class="card-img-zoom w-full h-full object-cover ${photoClass}" style="object-position:${car.focalX ?? 50}% ${car.focalY ?? 50}%;transform-origin:${car.focalX ?? 50}% ${car.focalY ?? 50}%;transform:scale(${(car.zoom ?? 100) / 100});" />
+          <img src="${displayMediaSrc(car.image)}" alt="${esc(car.brand + ' ' + car.model)}" loading="lazy" decoding="async" class="card-img-zoom w-full h-full object-cover ${photoClass}" style="object-position:${car.focalX ?? 50}% ${car.focalY ?? 50}%;transform-origin:${car.focalX ?? 50}% ${car.focalY ?? 50}%;transform:scale(${(car.zoom ?? 100) / 100});" />
           <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between pointer-events-none">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider backdrop-blur-md ${statusPillClass(car.status)}"><span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span>${esc(car.status)}</span>
             <div class="flex items-center gap-1.5">${isHero ? `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-[var(--accent)] text-[var(--accent-fg)]">HERO</span>` : ''}<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/65 text-white backdrop-blur-md">${car.year}</span></div>
@@ -1180,7 +1184,9 @@
   });
 
   function getCarFullGallery(car) {
-    const list = (car.gallery && car.gallery.length ? car.gallery : [{ label: 'Exterior', cat: 'Exterior', src: car.image }]).map((g) => ({
+    const realGal = Array.isArray(car.gallery) ? car.gallery.filter((g) => g && !isPlaceholderMedia(g.src)) : [];
+    const baseList = realGal.length ? realGal : (!isPlaceholderMedia(car.image) ? [{ label: 'Exterior', cat: 'Exterior', src: car.image }] : [{ label: 'No Photo', cat: 'Exterior', src: NO_PHOTO_PLACEHOLDER, isPlaceholder: true }]);
+    const list = baseList.map((g) => ({
       ...g, cat: g.cat || (g.isDoc ? 'Docs' : /cockpit|interior|seat|climate|boot/i.test(g.label) ? 'Interior' : /engine/i.test(g.label) ? 'Engine' : 'Exterior'),
     }));
     if (car.auctionSheet) list.push({ label: 'Auction Sheet', cat: 'Docs', src: car.auctionSheet, isDoc: true });
@@ -1381,7 +1387,7 @@
       const photoCls = v.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable';
       return `<button type="button" data-more-car-id="${esc(v.id)}" class="detail-more-card w-[162px] sm:w-[184px] shrink-0 snap-start rounded-2xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-left cursor-pointer flex flex-col">
         <div class="relative aspect-[4/3] w-full overflow-hidden bg-zinc-950">
-          <img src="${v.image}" alt="${esc(v.brand + ' ' + v.model)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${photoCls}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%;" />
+          <img src="${displayMediaSrc(v.image)}" alt="${esc(v.brand + ' ' + v.model)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${photoCls}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%;" />
           <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-black/70 text-white backdrop-blur-md">${esc(v.year)}</span>
           ${v.status !== 'In Stock' ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${statusPillClass(v.status)}">${esc(v.status)}</span>` : ''}
         </div>
@@ -1510,7 +1516,7 @@
       const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = `danny-recon-${car.id}-story.png`; a.click();
       showToast('9:16 Poster downloaded');
     };
-    img.src = car.image;
+    img.src = displayMediaSrc(car.image);
   }
 
   function syncAuthChrome() {
@@ -1572,7 +1578,7 @@
     document.getElementById('adminInventoryList').innerHTML = state.vehicles.map((car) => {
       const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
       return `<div class="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)]">
-        <div class="flex items-center gap-3 min-w-0"><img src="${car.image}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})</div><div class="text-xs text-[var(--text-secondary)]">${formatPrice(car.price)} · ${esc(sr.name)}</div></div></div>
+        <div class="flex items-center gap-3 min-w-0"><img src="${displayMediaSrc(car.image)}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})</div><div class="text-xs text-[var(--text-secondary)]">${formatPrice(car.price)} · ${esc(sr.name)}</div></div></div>
         <div class="flex items-center gap-1.5"><button type="button" data-admin-status="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${statusPillClass(car.status)}">${esc(car.status)} ↻</button><button type="button" data-admin-edit="${esc(car.id)}" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Edit</button><button type="button" data-admin-poster="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold">9:16</button></div>
       </div>`;
     }).join('');
@@ -1616,18 +1622,20 @@
     }
   }
   function ensureCarGallery(car) {
-    if (!Array.isArray(car.gallery) || !car.gallery.length) {
+    if (!Array.isArray(car.gallery)) car.gallery = [];
+    if (!car.gallery.length && !isPlaceholderMedia(car.image)) {
       car.gallery = [{ label: 'Exterior', cat: 'Exterior', src: car.image }];
     }
     return car.gallery;
   }
   function getActiveEditPhoto(car) {
     const gal = ensureCarGallery(car);
+    if (!gal.length) return null;
     if (state.activeEditPhotoIdx < 0 || state.activeEditPhotoIdx >= gal.length) {
       const covIdx = gal.findIndex((g) => g.src === car.image);
       state.activeEditPhotoIdx = covIdx >= 0 ? covIdx : 0;
     }
-    return gal[state.activeEditPhotoIdx] || gal[0];
+    return gal[state.activeEditPhotoIdx] || gal[0] || null;
   }
   function syncOwnerSlidersForActivePhoto(car) {
     const active = getActiveEditPhoto(car);
@@ -1801,9 +1809,9 @@
     const gal = ensureCarGallery(car);
     const active = getActiveEditPhoto(car);
     const f = getPhotoFraming(car, active);
-    const isCover = (car.coverPhotoId && active.id) ? String(active.id) === String(car.coverPhotoId) : sameMediaUrl(active.src, car.image);
+    const isCover = Boolean(active && ((car.coverPhotoId && active.id) ? String(active.id) === String(car.coverPhotoId) : sameMediaUrl(active.src, car.image)));
     const img = document.getElementById('ownerPreviewImg');
-    img.src = active.src;
+    img.src = active ? displayMediaSrc(active.src) : NO_PHOTO_PLACEHOLDER;
     img.style.objectPosition = `${f.focalX}% ${f.focalY}%`;
     img.style.transformOrigin = `${f.focalX}% ${f.focalY}%`;
     img.style.transform = `scale(${f.zoom / 100})`;
@@ -1812,9 +1820,9 @@
     document.getElementById('ownerFocalDot').style.top = `${f.focalY}%`;
     document.getElementById('ownerFocalReadout').textContent = `${Math.round(f.focalX)}% · ${Math.round(f.focalY)}% · ${Math.round(f.zoom)}%`;
     const photoLbl = document.getElementById('ownerPreviewPhotoLabel');
-    if (photoLbl) photoLbl.textContent = `${isCover ? 'Cover' : 'Photo'} · ${state.activeEditPhotoIdx + 1} / ${gal.length}`;
+    if (photoLbl) photoLbl.textContent = active ? `${isCover ? 'Cover' : 'Photo'} · ${state.activeEditPhotoIdx + 1} / ${gal.length}` : 'No photos yet';
     const setCoverBtn = document.getElementById('ownerSetCoverBtn');
-    if (setCoverBtn) setCoverBtn.classList.toggle('hidden', isCover);
+    if (setCoverBtn) setCoverBtn.classList.toggle('hidden', !active || isCover);
     const pill = document.getElementById('ownerPreviewStatusPill'); pill.textContent = car.status; pill.className = 'absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ' + statusPillClass(car.status);
     document.querySelectorAll('.edit-status-btn').forEach((b) => {
       const act = b.dataset.editStatus === car.status;
@@ -1868,7 +1876,7 @@
     syncOwnerPreview(car); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations();
   }
   function addNewCar() {
-    const u = { id: 'drs-' + Date.now(), showroomId: state.activeLocId || 'mai-auto', brand: 'Porsche', model: 'New Arrival', variant: 'Japan Spec', category: 'Sports', year: 2025, price: 450000, status: 'In Stock', origin: 'Japan Spec', mileage: '5,000 km', engine: '3.0L Turbo', color: 'Silver', image: DEFAULT_VEHICLES[0].image, gallery: [{ label: 'Exterior', cat: 'Exterior', src: DEFAULT_VEHICLES[0].image }], focalX: 50, focalY: 54, zoom: 100, highlights: ['Direct AP'] };
+    const u = { id: 'drs-' + Date.now(), showroomId: state.activeLocId || 'mai-auto', brand: '', model: '', variant: 'Japan Spec', category: 'Sports', year: new Date().getFullYear(), price: 0, status: 'In Stock', origin: 'Japan Spec', mileage: '', engine: '', color: '', image: '', coverPhotoId: '', gallery: [], focalX: 50, focalY: 54, zoom: 100, highlights: [] };
     state.vehicles.unshift(u); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); openOwnerDrawer(u.id, true);
   }
 
@@ -1913,7 +1921,7 @@
       : `<div data-compare-diff-summary="true" class="mb-4 px-3.5 py-2.5 rounded-2xl bg-[var(--bg-subtle)] text-xs text-[var(--text-secondary)]">All compared specs match.</div>`;
     const headersHtml = cars.map((c) => {
       const sid = getVehicleStockId(c) || c.id;
-      return `<th class="pb-4 px-3 align-top"><img src="${c.image}" alt="${esc(c.model)}" class="w-full aspect-[4/3] object-cover rounded-xl mb-2 ${c.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="flex items-center justify-between gap-2"><span class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(c.brand)}</span><span data-compare-stock-id="${esc(sid)}" class="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[10px] font-mono font-bold text-[var(--text-primary)]">Stock #${esc(sid)}</span></div><div class="text-sm font-bold mt-0.5">${esc(c.model)}</div></th>`;
+      return `<th class="pb-4 px-3 align-top"><img src="${displayMediaSrc(c.image)}" alt="${esc(c.model)}" class="w-full aspect-[4/3] object-cover rounded-xl mb-2 ${c.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="flex items-center justify-between gap-2"><span class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(c.brand)}</span><span data-compare-stock-id="${esc(sid)}" class="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[10px] font-mono font-bold text-[var(--text-primary)]">Stock #${esc(sid)}</span></div><div class="text-sm font-bold mt-0.5">${esc(c.model)}</div></th>`;
     }).join('');
     const rowsHtml = analyzed.map((row) => {
       const rowCls = row.isDiff ? 'bg-[var(--accent)]/8' : '';
@@ -2485,12 +2493,13 @@
   document.getElementById('ownerGalleryAdd').addEventListener('change', async (e) => {
     const files = Array.from(e.target.files || []), c = state.vehicles.find((v) => v.id === state.activeEditId);
     if (!c || !files.length) return;
-    if (!Array.isArray(c.gallery)) c.gallery = [{ label: 'Exterior', cat: 'Exterior', src: c.image }];
+    if (!Array.isArray(c.gallery)) c.gallery = !isPlaceholderMedia(c.image) ? [{ label: 'Exterior', cat: 'Exterior', src: c.image }] : [];
     const cat = document.getElementById('ownerUploadCat').value || 'Exterior';
     showToast(`Uploading ${files.length} photo(s)…`);
     for (const f of files) {
       const url = await uploadMediaToCloudflare(f);
       c.gallery.push({ label: `${cat} ${c.gallery.length + 1}`, cat, src: url });
+      if (isPlaceholderMedia(c.image)) c.image = url;
     }
     state.editDirty = true; updateEditDirtyUI();
     syncOwnerPreview(c); showToast('Gallery ready — tap Save to publish'); e.target.value = '';
@@ -2623,7 +2632,7 @@
     else if (e.shiftKey && e.key.toLowerCase() === 'e' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) openAdminPanel();
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
       const dir = e.key === 'ArrowRight' ? 1 : -1;
-      if (document.getElementById('detailModal').classList.contains('open')) stepDetailCar(dir);
+      if (document.getElementById('detailModal').classList.contains('open')) stepDetailPhoto(dir);
       else { const i = state.vehicles.findIndex((v) => v.id === state.heroId); state.heroId = state.vehicles[(i + dir + state.vehicles.length) % state.vehicles.length].id; renderHero(); renderGrid(); }
     }
   });
@@ -2634,7 +2643,7 @@
     el.addEventListener('touchend', (e) => { if (!sx || state.splitCompareActive) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = 0; if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) { if (dx < 0) onLeft(); else onRight(); } }, { passive: true });
   }
   bindSwipe(document.getElementById('hero'), () => { const i = state.vehicles.findIndex((v) => v.id === state.heroId); state.heroId = state.vehicles[(i + 1) % state.vehicles.length].id; renderHero(); renderGrid(); }, () => { const i = state.vehicles.findIndex((v) => v.id === state.heroId); state.heroId = state.vehicles[(i - 1 + state.vehicles.length) % state.vehicles.length].id; renderHero(); renderGrid(); });
-  bindSwipe(document.getElementById('detailStageFrame'), () => { const c = state.vehicles.find((v) => v.id === state.activeDetailId); if (c && getCarFullGallery(c).length > 1) stepDetailPhoto(1); else stepDetailCar(1); }, () => { const c = state.vehicles.find((v) => v.id === state.activeDetailId); if (c && getCarFullGallery(c).length > 1) stepDetailPhoto(-1); else stepDetailCar(-1); });
+  bindSwipe(document.getElementById('detailStageFrame'), () => { stepDetailPhoto(1); }, () => { stepDetailPhoto(-1); });
 
   const prog = document.getElementById('scrollProgress'); let sRaf = false;
   window.addEventListener('scroll', () => {
