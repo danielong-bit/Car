@@ -86,6 +86,7 @@ export class ShowroomContent{
     if(body.baseRevision!==(old?.revision||0))return json({error:'A newer draft exists. Reload before saving to avoid overwriting it.'},409);
     let input=path.endsWith('/rollback')?prevBefore?.document:body.document;
     const draftInput=input;
+    let draftOnlyQuickEdit=false;
     if(body.scope&&path==='/api/owner/publish'){
      try{
       validateContent(input);
@@ -97,7 +98,11 @@ export class ShowroomContent{
        const item=(draftInput[collection]||[]).find(x=>x.id===id);if(!item)throw Error('Save the item before publishing.');
        const list=input[collection]||[];const index=list.findIndex(x=>x.id===id);
        if(index<0){
-        list.push(structuredClone(item));
+        if(Array.isArray(fields)&&fields.length){
+         draftOnlyQuickEdit=true;
+        }else{
+         list.push(structuredClone(item));
+        }
        }else if(Array.isArray(fields)&&fields.length){
         const allowedFields=fields.filter(f=>typeof f==='string'&&f&&!['id','__proto__','constructor','prototype'].includes(f));
         if(!allowedFields.length)throw Error('Choose a valid field to publish.');
@@ -120,20 +125,21 @@ export class ShowroomContent{
       }else throw Error('Choose a valid item to publish.');
      }catch(e){return json({error:e.message},400);}
     }
-    try{validateContent(input,path!=='/api/owner/content');}catch(e){return json({error:e.message},400);}
+    const effectivePublish=path!=='/api/owner/content'&&!draftOnlyQuickEdit;
+    try{validateContent(input,effectivePublish);}catch(e){return json({error:e.message},400);}
     const snapshot={document:input,revision:(old?.revision||0)+1,updatedAt:new Date().toISOString()};
-    if(path!=='/api/owner/content'){
+    if(effectivePublish){
      const files=referencedMedia(publicContent(input));for(const file of files){if(!await store.storage.get('media:'+file)){const existing=await this.env.ASSETS.fetch(new URL(file,request.url));if(!existing.ok)return json({error:'An uploaded file is missing. Re-upload it before publishing.'},400);}}
      if(published)await store.write('previous',published);await store.write('published',snapshot);await store.storage.put('public-media',files);
     }
     const isRollback=path.endsWith('/rollback');
     const keptDraftDoc=isRollback&&old?.document?old.document:(body.scope?draftInput:input);
-    if(path!=='/api/owner/content'&&prevBefore?.document){
+    if(effectivePublish&&prevBefore?.document){
      const keep=new Set([...referencedMedia(input),...referencedMedia(published?.document),...referencedMedia(keptDraftDoc)]);
      removedMedia=referencedMedia(prevBefore.document).filter(f=>!keep.has(f));
     }
-    const pendingChanges=(isRollback||body.scope)?JSON.stringify(publicContent(keptDraftDoc))!==JSON.stringify(publicContent(input)):path==='/api/owner/content';
-    await store.write('draft',{...snapshot,document:keptDraftDoc,pendingChanges});return json({ok:true,revision:snapshot.revision,updatedAt:snapshot.updatedAt,pendingChanges,published:path!=='/api/owner/content'});
+    const pendingChanges=draftOnlyQuickEdit?true:((isRollback||body.scope)?JSON.stringify(publicContent(keptDraftDoc))!==JSON.stringify(publicContent(input)):path==='/api/owner/content');
+    await store.write('draft',{...snapshot,document:keptDraftDoc,pendingChanges});return json({ok:true,revision:snapshot.revision,updatedAt:snapshot.updatedAt,pendingChanges,published:effectivePublish,draftOnly:draftOnlyQuickEdit});
    });
    if(result.ok&&removedMedia.length){
     try{await this.drainMediaCleanupQueue(removedMedia);}catch{}

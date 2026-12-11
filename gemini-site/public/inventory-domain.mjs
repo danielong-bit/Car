@@ -29,18 +29,35 @@ export function deriveSpecialBadges(v,homepage={}){
  return [...tags];
 }
 export const vehicleSpecialBadges=deriveSpecialBadges;
+export function sameMediaUrl(a,b){
+ const sa=String(a||'').trim(),sb=String(b||'').trim();
+ if(!sa||!sb)return false;
+ if(sa===sb)return true;
+ const pa=sa.startsWith('/')?sa:(sa.match(/^https?:\/\/[^/]+(\/.*)$/i)?.[1]||'');
+ const pb=sb.startsWith('/')?sb:(sb.match(/^https?:\/\/[^/]+(\/.*)$/i)?.[1]||'');
+ return Boolean(pa&&pb&&pa===pb&&(sa.startsWith('/')!==sb.startsWith('/')));
+}
+export function resolveCoverPhotoUrl(gallery=[],savedCover=''){
+ const visiblePhotos=(Array.isArray(gallery)?gallery:[]).filter(m=>m&&m.url&&!m.video&&m.visible!==false);
+ const candidate=String(savedCover||'').trim();
+ if(candidate){
+  const match=visiblePhotos.find(m=>sameMediaUrl(m.url,candidate));
+  if(match)return match.url;
+ }
+ return visiblePhotos[0]?.url||'';
+}
 export function normalizeVehicle(input={}){
  const v=structuredClone(input),grade=splitGrade(v.auctionGrade),source=v.gallery||v.galleryUrls?.map(url=>({url}))||[];
  const gallery=source.map((m,i)=>typeof m==='string'?{id:'photo-'+i,url:m,visible:true}:({...m}));
  // Old feature photographs become ordinary gallery photos before pins are retired.
- for(const h of v.tour?.hotspots||[])if(h.imageSrc&&!gallery.some(m=>m.url===h.imageSrc))gallery.push({id:'legacy-'+gallery.length,url:h.imageSrc,category:h.label||'Detail',visible:true});
+ for(const h of v.tour?.hotspots||[])if(h.imageSrc&&!gallery.some(m=>sameMediaUrl(m.url,h.imageSrc)))gallery.push({id:'legacy-'+gallery.length,url:h.imageSrc,category:h.label||'Detail',visible:true});
  const has=k=>Object.hasOwn(v,k),price=number(has('priceRm')?v.priceRm:v.price),mileage=has('mileageKm')?number(v.mileageKm):number(String(v.mileage||'').match(/[\d,]+/)?.[0]);
  const make=String(v.make??v.brand??'').trim(),year=number(v.manufactureYear??v.year),color=v.exteriorColor??v.color??'';
  const status=String(v.status||'draft').toLowerCase()==='published'?'available':String(v.status||'draft').toLowerCase();
  const rawCond=String(v.conditionType||'Recond').trim();
  const conditionType=(rawCond===''||rawCond.toLowerCase()==='recon')?'Recond':rawCond;
- if(v.coverImageUrl&&gallery.some(m=>m.url===v.coverImageUrl)){const i=gallery.findIndex(m=>m.url===v.coverImageUrl);gallery.unshift(...gallery.splice(i,1));}
- const normalized={...v,id:v.id||'',stockId:String(v.stockId||'').trim(),make,brand:make,model:String(v.model||'').trim(),variant:v.variant||'',chassisCode:v.chassisCode||'',chassisNumber:String(v.chassisNumber||v.frameNumber||v.vin||'').trim(),manufactureYear:year,year,registrationYear:number(v.registrationYear),conditionType,priceRm:price,price,mileageKm:mileage,mileage:mileage==null?'':mileage.toLocaleString('en-MY')+' km',engineCc:number(v.engineCc),transmission:v.transmission??'Auto',fuelType:v.fuelType||'',exteriorColor:color,color,interiorColor:v.interiorColor||'',auctionGrade:grade.auctionGrade,interiorGrade:v.interiorGrade||grade.interiorGrade,conditionExample:v.conditionExample===true,auctionReport:v.auctionReport?{url:String(v.auctionReport.url||''),name:String(v.auctionReport.name||'Auction report')}:null,auctionHouse:v.auctionHouse||'',gradeVerified:Boolean(v.gradeVerified),conditionNotes:v.conditionNotes||'',status,isFeatured:Boolean(v.isFeatured??v.featured),featured:Boolean(v.isFeatured??v.featured),badgeLabel:v.badgeLabel||'',specialBadges:Array.isArray(v.specialBadges)?v.specialBadges:[],lowKm:v.lowKm,location:v.location||'',warrantyInfo:v.warrantyInfo||'',features:Array.isArray(v.features)?v.features:[],legacyFeatures:!Array.isArray(v.features)?v.features:v.legacyFeatures,description:v.description||'',gallery,galleryUrls:gallery.filter(m=>!m.video&&m.visible!==false).map(m=>m.url),coverImageUrl:gallery.find(m=>!m.video&&m.visible!==false)?.url||'',tour:{...(v.tour||{}),hotspots:[]}};
+ const resolvedCover=resolveCoverPhotoUrl(gallery,v.coverImageUrl||v.image||'');
+ const normalized={...v,id:v.id||'',stockId:String(v.stockId||'').trim(),make,brand:make,model:String(v.model||'').trim(),variant:v.variant||'',chassisCode:v.chassisCode||'',chassisNumber:String(v.chassisNumber||v.frameNumber||v.vin||'').trim(),manufactureYear:year,year,registrationYear:number(v.registrationYear),conditionType,priceRm:price,price,mileageKm:mileage,mileage:mileage==null?'':mileage.toLocaleString('en-MY')+' km',engineCc:number(v.engineCc),transmission:v.transmission??'Auto',fuelType:v.fuelType||'',exteriorColor:color,color,interiorColor:v.interiorColor||'',auctionGrade:grade.auctionGrade,interiorGrade:v.interiorGrade||grade.interiorGrade,conditionExample:v.conditionExample===true,auctionReport:v.auctionReport?{url:String(v.auctionReport.url||''),name:String(v.auctionReport.name||'Auction report')}:null,auctionHouse:v.auctionHouse||'',gradeVerified:Boolean(v.gradeVerified),conditionNotes:v.conditionNotes||'',status,isFeatured:Boolean(v.isFeatured??v.featured),featured:Boolean(v.isFeatured??v.featured),badgeLabel:v.badgeLabel||'',specialBadges:Array.isArray(v.specialBadges)?v.specialBadges:[],lowKm:v.lowKm,location:v.location||'',warrantyInfo:v.warrantyInfo||'',features:Array.isArray(v.features)?v.features:[],legacyFeatures:!Array.isArray(v.features)?v.features:v.legacyFeatures,description:v.description||'',gallery,galleryUrls:gallery.filter(m=>!m.video&&m.visible!==false).map(m=>m.url),coverImageUrl:resolvedCover,tour:{...(v.tour||{}),hotspots:[]}};
  normalized.specialBadges=deriveSpecialBadges(normalized);
  return normalized;
 }

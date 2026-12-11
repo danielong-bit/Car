@@ -1,3 +1,4 @@
+import { normalizeVehicle, resolveCoverPhotoUrl, sameMediaUrl } from '../../public/inventory-domain.mjs';
 import { publicContent } from '../../content-contracts.mjs';
 import { publicDocument } from '../../lib/cms/contracts.mjs';
 import { buildVehicleOpenGraphMeta, injectVehicleOpenGraphHtml } from '../../public/facebook-catalog.mjs';
@@ -779,4 +780,162 @@ test('end-to-end: selecting photo #2 as cover, publishing, and refreshing update
   assert.equal(fbCsvRes.status, 200);
   const fbCsv = await fbCsvRes.text();
   assert.ok(fbCsv.includes(`,${expectedPhoto2},"${expectedPhoto1},${expectedPhoto3}",`), 'Facebook CSV catalog must use photo #2 as image_link');
+});
+
+test('Owner Studio normalizeVehicle and mileage-only edit preserve cover photo even across full URL vs relative path mismatch', () => {
+  const origin = 'https://danny.stocklist.workers.dev';
+  // Photo B is stored as a full URL in coverImageUrl while gallery has relative paths
+  const rawFromHomepage = {
+    id: 'bmw-m2-26815',
+    stockId: '26815',
+    make: 'BMW',
+    model: 'M2 Coupe',
+    year: 2024,
+    priceRm: 369800,
+    mileageKm: 13000,
+    status: 'available',
+    coverImageUrl: `${origin}/assets/uploads/photo-b.jpg`,
+    gallery: [
+      { id: 'ga', url: '/assets/uploads/photo-a.jpg', category: 'Exterior', visible: true },
+      { id: 'gb', url: '/assets/uploads/photo-b.jpg', category: 'Exterior', visible: true },
+      { id: 'gc', url: '/assets/uploads/photo-c.jpg', category: 'Interior', visible: true },
+    ],
+  };
+
+  // Studio loads the vehicle via normalizeVehicle
+  const loadedInStudio = normalizeVehicle(rawFromHomepage);
+  assert.equal(loadedInStudio.coverImageUrl, '/assets/uploads/photo-b.jpg', 'Studio must keep photo B as cover, not reset to photo A');
+  assert.deepEqual(loadedInStudio.gallery.map((g) => g.id), ['ga', 'gb', 'gc'], 'Studio must preserve owner gallery order');
+
+  // Simulate Studio changing ONLY mileage and running captureForm -> resolveCoverPhotoUrl -> normalizeVehicle
+  const edited = structuredClone(loadedInStudio);
+  edited.mileageKm = 13500;
+  edited.coverImageUrl = resolveCoverPhotoUrl(edited.gallery, edited.coverImageUrl);
+  const savedFromStudio = normalizeVehicle(edited);
+
+  assert.equal(savedFromStudio.mileageKm, 13500);
+  assert.equal(savedFromStudio.coverImageUrl, '/assets/uploads/photo-b.jpg', 'Mileage-only edit in Studio must leave photo B as cover');
+  assert.deepEqual(savedFromStudio.gallery.map((g) => g.id), ['ga', 'gb', 'gc']);
+
+  // Reverse direction: relative coverImageUrl with absolute gallery URLs
+  const reverseRaw = {
+    ...structuredClone(rawFromHomepage),
+    coverImageUrl: '/assets/uploads/photo-b.jpg',
+    gallery: [
+      { id: 'ga', url: `${origin}/assets/uploads/photo-a.jpg`, category: 'Exterior', visible: true },
+      { id: 'gb', url: `${origin}/assets/uploads/photo-b.jpg`, category: 'Exterior', visible: true },
+    ],
+  };
+  const reverseNorm = normalizeVehicle(reverseRaw);
+  assert.equal(reverseNorm.coverImageUrl, `${origin}/assets/uploads/photo-b.jpg`);
+  assert.equal(sameMediaUrl(reverseNorm.coverImageUrl, '/assets/uploads/photo-b.jpg'), true);
+
+  // Public projection still puts photo B first
+  const pub = publicContent(makeDoc([savedFromStudio]), origin);
+  assert.equal(pub.vehicles[0].coverImageUrl, `${origin}/assets/uploads/photo-b.jpg`);
+  assert.deepEqual(pub.vehicles[0].gallery.map((g) => g.id), ['gb', 'ga', 'gc']);
+});
+
+test('Ads field-scoped quick edits on a draft-only car stay draft-only until explicitly published', async () => {
+  const origin = 'https://danny.stocklist.workers.dev';
+  const storage = makeMemoryStorage();
+  const env = { ASSETS: { fetch: async () => new Response('ok', { status: 200 }) } };
+  const store = new ShowroomContent({ storage }, env);
+
+  const liveCar = {
+    id: 'live-car-1',
+    stockId: 'L001',
+    make: 'BMW',
+    model: 'M2',
+    status: 'available',
+    priceRm: 369800,
+    price: 369800,
+    gallery: [{ id: 'l1', url: '/assets/live.jpg', visible: true }],
+  };
+
+  // 1. Publish only liveCar
+  let res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: makeDoc([liveCar]), baseRevision: 0 }),
+  }));
+  assert.equal(res.status, 200);
+
+  // 2. Add a draft-only car (even if its status is 'available' in draft, it has never been published)
+  const draftOnlyCar = {
+    id: 'draft-car-2',
+    stockId: 'D002',
+    make: 'Porsche',
+    model: '911 Carrera',
+    status: 'available',
+    priceRm: 798000,
+    price: 798000,
+    description: 'WIP draft-only car',
+    gallery: [{ id: 'd1', url: '/assets/draft.jpg', visible: true }],
+  };
+  res = await store.fetch(new Request(`${origin}/api/owner/content`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: makeDoc([liveCar, draftOnlyCar]), baseRevision: 1 }),
+  }));
+  assert.equal(res.status, 200);
+
+  // 3. Ads price-only quick edit on draftOnlyCar
+  const repricedDraft = { ...structuredClone(draftOnlyCar), priceRm: 788000, price: 788000 };
+  res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      document: makeDoc([liveCar, repricedDraft]),
+      baseRevision: 2,
+      scope: { collection: 'vehicles', id: 'draft-car-2', fields: ['priceRm', 'price'] },
+    }),
+  }));
+  assert.equal(res.status, 200);
+  const priceResult = await res.json();
+  assert.equal(priceResult.published, false, 'Price quick edit on draft-only car must NOT publish');
+  assert.equal(priceResult.draftOnly, true);
+  assert.equal(priceResult.pendingChanges, true);
+
+  let pub = await store.read('published');
+  let drf = await store.read('draft');
+  assert.deepEqual(pub.document.vehicles.map((v) => v.id), ['live-car-1'], 'Published inventory must NOT include draft-only car after price quick edit');
+  assert.equal(drf.document.vehicles.find((v) => v.id === 'draft-car-2').priceRm, 788000, 'Draft must store updated price');
+
+  // 4. Ads status quick edit on draftOnlyCar also stays draft-only
+  const bookedDraft = { ...structuredClone(repricedDraft), status: 'reserved' };
+  res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      document: makeDoc([liveCar, bookedDraft]),
+      baseRevision: priceResult.revision,
+      scope: { collection: 'vehicles', id: 'draft-car-2', fields: ['status'] },
+    }),
+  }));
+  assert.equal(res.status, 200);
+  const statusResult = await res.json();
+  assert.equal(statusResult.published, false);
+  assert.equal(statusResult.draftOnly, true);
+
+  pub = await store.read('published');
+  assert.deepEqual(pub.document.vehicles.map((v) => v.id), ['live-car-1'], 'Published inventory must still exclude draft-only car after status quick edit');
+
+  // 5. Explicit full-listing publish (no fields array) DOES publish the car
+  res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      document: makeDoc([liveCar, bookedDraft]),
+      baseRevision: statusResult.revision,
+      scope: { collection: 'vehicles', id: 'draft-car-2' },
+    }),
+  }));
+  assert.equal(res.status, 200);
+  const explicitResult = await res.json();
+  assert.equal(explicitResult.published, true);
+  assert.equal(explicitResult.draftOnly, false);
+
+  pub = await store.read('published');
+  assert.deepEqual(pub.document.vehicles.map((v) => v.id), ['live-car-1', 'draft-car-2'], 'Explicit publish must add the car to published');
 });
