@@ -3,10 +3,44 @@ import {visitorAnalytics} from './visitor-analytics.mjs';
 import {buildFacebookCatalogFeed} from './public/facebook-catalog.mjs';
 const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store',...extra}});
 const CHUNK=60000;
+const MEDIA_CLEANUP_BATCH=25;
+const MEDIA_CLEANUP_QUEUE_KEY='pending-media-cleanup';
 export class ShowroomContent{
  constructor(ctx,env){this.storage=ctx.storage;this.env=env;}
  async read(key){const meta=await this.storage.get(key);if(!meta)return null;let text='';for(let i=0;i<meta.chunks;i++)text+=await this.storage.get(key+':'+i);return JSON.parse(text);}
  async write(key,value){const text=JSON.stringify(value),old=await this.storage.get(key),count=Math.ceil(text.length/CHUNK);for(let i=0;i<count;i++)await this.storage.put(key+':'+i,text.slice(i*CHUNK,(i+1)*CHUNK));await this.storage.put(key,{chunks:count});for(let i=count;i<(old?.chunks||0);i++)await this.storage.delete(key+':'+i);}
+ async drainMediaCleanupQueue(extraPaths=[]){
+  const existing=await this.storage.get(MEDIA_CLEANUP_QUEUE_KEY);
+  const queue=Array.from(new Set([...(Array.isArray(existing)?existing:[]),...(Array.isArray(extraPaths)?extraPaths:[])].filter(p=>typeof p==='string'&&p.startsWith('/assets/uploads/'))));
+  if(!queue.length){if(existing)await this.storage.delete(MEDIA_CLEANUP_QUEUE_KEY);return {deleted:0,remaining:0};}
+  const [pub,drf,prv]=await Promise.all([this.read('published'),this.read('draft'),this.read('previous')]);
+  const keep=new Set([
+   ...referencedMedia(pub?.document),
+   ...referencedMedia(drf?.document),
+   ...referencedMedia(prv?.document),
+  ]);
+  const candidates=queue.filter(p=>!keep.has(p));
+  const batch=candidates.slice(0,MEDIA_CLEANUP_BATCH);
+  const remaining=candidates.slice(MEDIA_CLEANUP_BATCH);
+  const staleKeys=[];
+  for(const assetPath of batch){
+   const meta=await this.storage.get('media:'+assetPath);
+   if(!meta)continue;
+   staleKeys.push('media:'+assetPath);
+   for(let i=0;i<(meta.chunks||0);i++)staleKeys.push('media:'+assetPath+':'+i);
+  }
+  for(let i=0;i<staleKeys.length;i+=100)await this.storage.delete(staleKeys.slice(i,i+100));
+  if(remaining.length){
+   await this.storage.put(MEDIA_CLEANUP_QUEUE_KEY,remaining);
+   if(typeof this.storage.setAlarm==='function')await this.storage.setAlarm(Date.now()+1000);
+  }else if(existing||extraPaths.length){
+   await this.storage.delete(MEDIA_CLEANUP_QUEUE_KEY);
+  }
+  return {deleted:batch.length,remaining:remaining.length};
+ }
+ async alarm(){
+  try{await this.drainMediaCleanupQueue();}catch{}
+ }
  async fetch(request){
   const url=new URL(request.url),path=url.pathname;
   if(((path==='/api/analytics/visit'||path==='/api/analytics/event')&&request.method==='POST')||(path==='/api/owner/analytics'&&request.method==='GET'))return visitorAnalytics(this.storage,request);
@@ -58,10 +92,25 @@ export class ShowroomContent{
       let baseline=published?.document;
       if(!baseline){const response=await this.env.ASSETS.fetch(new URL('/published-baseline.json',request.url));if(!response.ok)throw Error('The live baseline is unavailable. Review the full website before publishing.');baseline=(await response.json()).document;baseline.stories=(baseline.stories||[]).map(s=>({...s,consent:'approved',published:true}));validateContent(baseline,true);}
       input=structuredClone(baseline);
-      const {collection,id,section}=body.scope;
+      const {collection,id,section,fields}=body.scope;
       if(['vehicles','stories','tintPackages'].includes(collection)&&typeof id==='string'){
        const item=(draftInput[collection]||[]).find(x=>x.id===id);if(!item)throw Error('Save the item before publishing.');
-       const list=input[collection]||[];const index=list.findIndex(x=>x.id===id);if(index<0)list.push(structuredClone(item));else list[index]=structuredClone(item);input[collection]=list;
+       const list=input[collection]||[];const index=list.findIndex(x=>x.id===id);
+       if(index<0){
+        list.push(structuredClone(item));
+       }else if(Array.isArray(fields)&&fields.length){
+        const allowedFields=fields.filter(f=>typeof f==='string'&&f&&!['id','__proto__','constructor','prototype'].includes(f));
+        if(!allowedFields.length)throw Error('Choose a valid field to publish.');
+        const merged=structuredClone(list[index]);
+        for(const key of allowedFields){
+         if(Object.prototype.hasOwnProperty.call(item,key))merged[key]=structuredClone(item[key]);
+         else delete merged[key];
+        }
+        list[index]=merged;
+       }else{
+        list[index]=structuredClone(item);
+       }
+       input[collection]=list;
       }else if(section==='settings'){
        input.profile=structuredClone(draftInput.profile);input.finance=structuredClone(draftInput.finance);
        for(const key of ['brandFilterMode','brandFilters','showSoldVehicles','hideAvailableBadge','autoLowKmBadge'])input.homepage[key]=draftInput.homepage[key];
@@ -87,16 +136,7 @@ export class ShowroomContent{
     await store.write('draft',{...snapshot,document:keptDraftDoc,pendingChanges});return json({ok:true,revision:snapshot.revision,updatedAt:snapshot.updatedAt,pendingChanges,published:path!=='/api/owner/content'});
    });
    if(result.ok&&removedMedia.length){
-    try{
-     const staleKeys=[];
-     for(const assetPath of removedMedia.slice(0,25)){
-      const meta=await this.storage.get('media:'+assetPath);
-      if(!meta)continue;
-      staleKeys.push('media:'+assetPath);
-      for(let i=0;i<(meta.chunks||0);i++)staleKeys.push('media:'+assetPath+':'+i);
-     }
-     for(let i=0;i<staleKeys.length;i+=100)await this.storage.delete(staleKeys.slice(i,i+100));
-    }catch{}
+    try{await this.drainMediaCleanupQueue(removedMedia);}catch{}
    }
    return result;
   }

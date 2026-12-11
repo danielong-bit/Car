@@ -21,7 +21,7 @@ const html = `<!DOCTYPE html>
   <script>
     (function(){
       var base = '${CANONICAL}';
-      var p = location.pathname.replace(/^\/Car(?:\/|$)/i, '/');
+      var p = location.pathname.replace(/^\\/Car(?:\\/|$)/i, '/');
       if (!p.startsWith('/')) p = '/' + p;
       location.replace(base + p + location.search + location.hash);
     })();
