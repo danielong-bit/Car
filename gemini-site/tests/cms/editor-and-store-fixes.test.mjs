@@ -2135,3 +2135,254 @@ test('Detail modal ArrowRight/ArrowLeft steps photos and never switches cars (ca
   getEl('detailNextCarBtn').click({});
   assert.equal(getEl('detailTitle').textContent, 'M2 Coupe', 'Labelled Next Car button must switch cars');
 });
+
+test('Delete works even when live listing is missing from Studio draft, and Undo restores it from toast or Admin Deleted list', async () => {
+  const indexHtml = await fs.readFile(path.join(siteRoot, 'templates/index.html'), 'utf8');
+  assert.ok(indexHtml.includes('id="adminDeletedSection"') && indexHtml.includes('id="adminDeletedList"'), 'templates/index.html must include Admin Deleted Listings section');
+  assert.ok(indexHtml.includes('z-[70]') && indexHtml.includes('pointer-events-auto'), 'Toast undo button must be above modals and clickable');
+
+  const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+  const origin = 'https://danny.stocklist.workers.dev';
+  const storage = makeMemoryStorage();
+  const store = new ShowroomContent({ storage }, { ASSETS: { fetch: async () => new Response('ok', { status: 200 }) } });
+
+  for (const asset of ['/assets/uploads/dummy-audi.jpg', '/assets/uploads/dummy-m2.jpg', '/assets/uploads/dummy-draft-only.jpg']) {
+    await storage.put('media:' + asset, { type: 'image/jpeg', chunks: 1, size: 10 });
+    await storage.put('media:' + asset + ':0', new Uint8Array([255, 216, 255]));
+  }
+
+  const publishedSeed = {
+    vehicles: [
+      {
+        id: 'drs-1796982744845',
+        stockId: 'DRS-1796982744845',
+        make: 'Audi',
+        brand: 'Audi',
+        model: 'New Arrival',
+        year: 2025,
+        price: 0,
+        priceRm: 0,
+        status: 'available',
+        coverPhotoId: 'photo-audi',
+        coverImageUrl: '/assets/uploads/dummy-audi.jpg',
+        gallery: [{ id: 'photo-audi', url: '/assets/uploads/dummy-audi.jpg', visible: true, framing: 'full' }],
+      },
+      {
+        id: 'dummy-m2-26815',
+        stockId: '26815',
+        make: 'BMW',
+        brand: 'BMW',
+        model: 'M2 Coupe',
+        year: 2024,
+        price: 369800,
+        priceRm: 369800,
+        status: 'available',
+        conditionNotes: 'Published M2 note',
+        coverPhotoId: 'photo-m2',
+        coverImageUrl: '/assets/uploads/dummy-m2.jpg',
+        gallery: [{ id: 'photo-m2', url: '/assets/uploads/dummy-m2.jpg', visible: true, framing: 'full' }],
+      },
+    ],
+    stories: [],
+    tintPackages: [],
+    homepage: {},
+    profile: { phone: '60125686528' },
+    finance: { rate: 2.5, tenure: 9 },
+  };
+
+  // Publish both cars
+  let res = await store.fetch(new Request(`${origin}/api/owner/publish`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: publishedSeed, baseRevision: 0 }),
+  }));
+  assert.equal(res.status, 200);
+  const rev1 = (await res.json()).revision;
+
+  // Simulate Studio draft where Audi was ALREADY removed from draft (still live in published!) + unrelated draft note/car
+  const studioDraftMissingAudi = structuredClone(publishedSeed);
+  studioDraftMissingAudi.vehicles = [
+    { ...structuredClone(publishedSeed.vehicles[1]), conditionNotes: 'Unrelated Studio M2 draft note' },
+    {
+      id: 'dummy-draft-only',
+      stockId: 'DRF-777',
+      make: 'Honda',
+      brand: 'Honda',
+      model: 'Civic Draft',
+      year: 2024,
+      price: 318000,
+      priceRm: 318000,
+      status: 'draft',
+      coverPhotoId: 'photo-d',
+      coverImageUrl: '/assets/uploads/dummy-draft-only.jpg',
+      gallery: [{ id: 'photo-d', url: '/assets/uploads/dummy-draft-only.jpg', visible: true, framing: 'full' }],
+    },
+  ];
+  res = await store.fetch(new Request(`${origin}/api/owner/content`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: studioDraftMissingAudi, baseRevision: rev1 }),
+  }));
+  assert.equal(res.status, 200);
+
+  const elements = new Map();
+  const makeEl = (id = '') => {
+    const listeners = {};
+    const classes = new Set();
+    const el = {
+      id,
+      tagName: 'BUTTON',
+      value: '',
+      textContent: '',
+      innerHTML: '',
+      href: '',
+      src: '',
+      disabled: false,
+      style: { setProperty() {}, removeProperty() {} },
+      dataset: {},
+      classList: {
+        add: (...c) => c.forEach((x) => classes.add(x)),
+        remove: (...c) => c.forEach((x) => classes.delete(x)),
+        toggle: (c, f) => (f === undefined ? (classes.has(c) ? classes.delete(c) : classes.add(c)) : (f ? classes.add(c) : classes.delete(c))),
+        contains: (c) => classes.has(c),
+      },
+      addEventListener: (ev, fn) => { (listeners[ev] ||= []).push(fn); },
+      dispatchEvent: async (e) => { for (const fn of listeners[e.type] || []) await fn(e); },
+      click: async (extra = {}) => {
+        const evt = { type: 'click', currentTarget: el, target: el, preventDefault() {}, stopPropagation() {}, ...extra };
+        for (const fn of listeners.click || []) await fn(evt);
+      },
+      querySelector: () => makeEl(),
+      querySelectorAll: () => [],
+      closest: () => null,
+      getBoundingClientRect: () => ({ width: 320, height: 240, left: 0, top: 0 }),
+      getAttribute(k) { return this[k] ?? null; },
+      setAttribute(k, v) { this[k] = v; },
+      removeAttribute(k) { delete this[k]; },
+      appendChild() {},
+      removeChild() {},
+      focus() {},
+      scrollIntoView() {},
+    };
+    return el;
+  };
+  const getEl = (id) => {
+    if (!elements.has(id)) elements.set(id, makeEl(id));
+    return elements.get(id);
+  };
+
+  let failRestoreOnce = false;
+  const sandbox = {
+    console,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    URL,
+    URLSearchParams,
+    structuredClone,
+    performance: { now: () => 0, getEntriesByName: () => [] },
+    navigator: { clipboard: { writeText: async () => {} } },
+    localStorage: { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+    sessionStorage: { _m: new Map(), getItem(k) { return this._m.get(k) ?? null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+    location: { origin, pathname: '/', search: '', hash: '', href: `${origin}/` },
+    history: { pushState() {}, replaceState() {} },
+    document: {
+      documentElement: makeEl('html'),
+      body: makeEl('body'),
+      getElementById: getEl,
+      querySelector: () => makeEl(),
+      querySelectorAll: () => [],
+      createElement: () => makeEl(),
+      addEventListener: () => {},
+    },
+    fetch: async (url, init = {}) => {
+      const s = String(url);
+      if (s === '/api/owner/content') {
+        return store.fetch(new Request(`${origin}/api/owner/content`, { method: init.method || 'GET', headers: init.headers, body: init.body }));
+      }
+      if (s === '/api/owner/publish') {
+        if (failRestoreOnce) {
+          failRestoreOnce = false;
+          return new Response(JSON.stringify({ error: 'Simulated restore failure' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+        }
+        return store.fetch(new Request(`${origin}/api/owner/publish`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: init.body }));
+      }
+      return { ok: true, status: 200, json: async () => ({}) };
+    },
+    matchMedia: () => ({ matches: false }),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    requestAnimationFrame: (fn) => fn(1000),
+    IntersectionObserver: class { observe() {} disconnect() {} },
+    Image: class { set src(v) { this._src = v; } },
+    CMS_CONTENT_CURRENT: true,
+    CMS_DATA: structuredClone(publishedSeed),
+    lucide: { createIcons() {} },
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  vm.runInNewContext(scriptSrc, sandbox);
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+
+  // 1. Delete Audi (which was live in published but missing from Studio draft!) -> MUST succeed without "Save the item before publishing."
+  await getEl('adminInventoryList').click({
+    target: { closest: (sel) => (sel === '[data-admin-delete]' ? { dataset: { adminDelete: 'drs-1796982744845' } } : null) },
+  });
+  await getEl('confirmDeleteCarBtn').click();
+
+  assert.equal(getEl('deleteConfirmModal').classList.contains('open'), false, 'Delete must succeed even when listing was missing from Studio draft');
+  assert.equal(getEl('heroCounter').textContent, '01 / 01', 'Audi must be removed from public homepage');
+  assert.equal(getEl('toastUndoBtn').classList.contains('hidden'), false, 'Toast must expose Undo button after delete');
+  assert.equal(getEl('adminDeletedSection').classList.contains('hidden'), false, 'Admin Deleted Listings section must appear');
+  assert.equal(getEl('adminDeletedCount').textContent, '1');
+  assert.ok(getEl('adminDeletedList').innerHTML.includes('data-admin-restore="drs-1796982744845"'), 'Admin Deleted list must include Undo/Restore button');
+
+  // Verify direct listing page returns 404 while deleted
+  const { default: worker } = await import('../../owner-worker.mjs');
+  const prevRewriter = globalThis.HTMLRewriter;
+  globalThis.HTMLRewriter = class { on() { return this; } transform(r) { return r; } };
+  const workerEnv = {
+    CONTENT_STORE: { idFromName: () => 'showroom', get: () => store },
+    ASSETS: {
+      fetch: async (req) => {
+        const pathname = new URL(req.url).pathname;
+        if (pathname === '/404') return new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/html' } });
+        return new Response('<html><head></head><main id="vehicleContent"></main></html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+      },
+    },
+  };
+  try {
+  assert.equal((await worker.fetch(new Request(`${origin}/vehicle/drs-1796982744845/`), workerEnv)).status, 404);
+
+  // 2. If Undo fails (500), it must show error and keep item in Deleted Listings
+  failRestoreOnce = true;
+  await getEl('toastUndoBtn').click();
+  assert.ok(getEl('toastText').textContent.includes('Simulated restore failure'), 'Failed Undo must show server error');
+  assert.equal(getEl('heroCounter').textContent, '01 / 01', 'Failed Undo must not falsely restore car');
+  assert.equal(getEl('adminDeletedCount').textContent, '1', 'Failed Undo must keep listing in Deleted list for retry');
+
+  // 3. Click Undo / Restore from Admin Deleted Listings -> restores listing everywhere & preserves unrelated drafts/photos
+  await getEl('adminDeletedList').click({
+    target: { closest: (sel) => (sel === '[data-admin-restore]' ? { dataset: { adminRestore: 'drs-1796982744845' } } : null) },
+  });
+  assert.ok(getEl('heroCounter').textContent.endsWith('/ 02') && getEl('vehicleGrid').innerHTML.includes('New Arrival'), 'Undo must restore Audi to homepage');
+  assert.equal(getEl('adminDeletedSection').classList.contains('hidden'), true, 'Deleted Listings section must hide once empty');
+  assert.equal((await worker.fetch(new Request(`${origin}/vehicle/drs-1796982744845/`), workerEnv)).status, 200, 'Direct listing page must return 200 after Undo');
+  } finally { globalThis.HTMLRewriter = prevRewriter; }
+
+  const draftAfterUndo = await store.read('draft');
+  assert.equal(draftAfterUndo.document.vehicles.find((v) => v.id === 'dummy-m2-26815').conditionNotes, 'Unrelated Studio M2 draft note');
+  assert.ok(draftAfterUndo.document.vehicles.some((v) => v.id === 'dummy-draft-only' && v.status === 'draft'));
+  assert.equal(storage._map.has('media:/assets/uploads/dummy-audi.jpg'), true);
+
+  // 4. Deleting an unsaved local "+ Add Car" draft works locally without server error and supports Undo
+  await getEl('addCarBtn').click();
+  assert.ok(getEl('heroCounter').textContent.endsWith('/ 03'));
+  await getEl('deleteCarBtn').click();
+  await getEl('confirmDeleteCarBtn').click();
+  assert.ok(getEl('heroCounter').textContent.endsWith('/ 02'), 'Unsaved local draft must be removed cleanly');
+  assert.equal(getEl('toastUndoBtn').classList.contains('hidden'), false, 'Unsaved local draft removal must offer Undo');
+  await getEl('toastUndoBtn').click();
+  assert.ok(getEl('heroCounter').textContent.endsWith('/ 03'), 'Undo must restore unsaved local draft');
+});
