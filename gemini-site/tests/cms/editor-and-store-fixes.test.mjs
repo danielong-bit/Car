@@ -422,28 +422,8 @@ test('Homepage editor preserves hidden photos, framing, photo IDs, PDF metadata,
   const savedPayload = publishCalls[publishCalls.length - 1].body;
 
   assert.deepEqual(savedPayload.scope, { collection: 'vehicles', id: 'bmw-525li-01507', fields: ['price', 'priceRm'] });
-  const savedCar = savedPayload.document.vehicles[0];
-  assert.equal(savedCar.priceRm, 339800);
-  assert.equal(savedCar.description, 'Untouched backend description');
-  assert.deepEqual(savedCar.auctionReport, {
-    url: '/assets/uploads/525li-report.pdf',
-    name: '525Li-Grade-4.5.pdf',
-    type: 'application/pdf',
-  }, 'PDF metadata on auctionReport must be preserved');
-  assert.equal(savedCar.gallery.length, 2, 'Hidden photo must not be dropped');
-  assert.equal(savedCar.gallery[0].id, 'orig-visible-id-1', 'Visible photo ID must be preserved');
-  assert.equal(savedCar.gallery[0].framing, 'full', 'Visible photo framing must be preserved');
-  assert.deepEqual(savedCar.gallery[1], {
-    id: 'orig-hidden-id-2',
-    url: '/assets/uploads/hidden-2.jpg',
-    category: 'Interior',
-    label: 'Hidden Shot',
-    visible: false,
-    framing: 'crop',
-    focalX: 22,
-    focalY: 78,
-    focalZoom: 118,
-  }, 'Hidden photo and its framing settings must be preserved');
+  assert.equal(savedPayload.document, undefined, 'Field-scoped homepage edit should submit only changed fields, not a full document');
+  assert.deepEqual(savedPayload.patch, { price: 339800, priceRm: 339800 }, 'Patch should contain only the edited price fields');
   assert.equal(getEl('ownerDrawer').classList.contains('open'), false, 'Drawer should close after successful save');
 
   // 3. Simulate two-tab 409 conflict: open drawer, edit focalX (triggers gallery serialization too), click Save
@@ -468,7 +448,8 @@ test('Homepage editor preserves hidden photos, framing, photo IDs, PDF metadata,
 
   // Verify that even when gallery was serialized on focal edit, hidden photo + IDs + framing + PDF metadata stayed intact!
   const conflictPayload = fetchCalls.filter((c) => c.url === '/api/owner/publish').at(-1).body;
-  const conflictCar = conflictPayload.document.vehicles[0];
+  assert.equal(conflictPayload.document, undefined, 'Focal/gallery patch must not submit a full document');
+  const conflictCar = conflictPayload.patch;
   assert.equal(conflictCar.gallery.length, 2);
   assert.equal(conflictCar.gallery[0].id, 'orig-visible-id-1');
   assert.equal(conflictCar.gallery[0].framing, 'full');
@@ -476,7 +457,7 @@ test('Homepage editor preserves hidden photos, framing, photo IDs, PDF metadata,
   assert.equal(conflictCar.gallery[1].id, 'orig-hidden-id-2');
   assert.equal(conflictCar.gallery[1].visible, false);
   assert.equal(conflictCar.gallery[1].framing, 'crop');
-  assert.deepEqual(conflictCar.auctionReport, dummyVehicle.auctionReport);
+  assert.equal(conflictCar.auctionReport, undefined, 'Unedited auctionReport must not be included in focal/gallery patch');
 });
 
 test('publicContent and publicDocument keep saved visible cover first without changing owner gallery order', () => {
@@ -938,4 +919,161 @@ test('Ads field-scoped quick edits on a draft-only car stay draft-only until exp
 
   pub = await store.read('published');
   assert.deepEqual(pub.document.vehicles.map((v) => v.id), ['live-car-1', 'draft-car-2'], 'Explicit publish must add the car to published');
+});
+test('Draft protection: homepage price-only patch merges separately into latest draft and published without clobbering Studio draft notes or photos', async () => {
+  const storage = makeMemoryStorage();
+  const env = { ASSETS: { async fetch() { return new Response('ok', { status: 200 }); } } };
+  const store = new ShowroomContent({ storage }, env);
+
+  const publishedDoc = {
+    vehicles: [
+      {
+        id: 'car-525li',
+        stockId: '01507',
+        make: 'BMW',
+        model: '525Li',
+        year: 2025,
+        price: 343800,
+        priceRm: 343800,
+        status: 'available',
+        conditionNotes: 'Published note v1',
+        coverPhotoId: 'photo-a',
+        coverImageUrl: '/assets/uploads/a.jpg',
+        gallery: [
+          { id: 'photo-a', url: '/assets/uploads/a.jpg', visible: true, framing: 'full' },
+        ],
+      },
+    ],
+    stories: [],
+    homepage: { showSoldVehicles: true },
+    profile: { name: 'Danny', phone: '60125686528' },
+    finance: { rate: 2.5, tenure: 9, downPayment: 10 },
+    tintPackages: [],
+  };
+
+  // Seed published rev 1
+  let res = await store.fetch(new Request('https://danny.stocklist.workers.dev/api/owner/publish', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: publishedDoc, baseRevision: 0 }),
+  }));
+  assert.equal(res.status, 200);
+  const pubRev = (await res.json()).revision;
+
+  // Owner Studio saves unpublished draft notes + extra draft photo (rev 2)
+  const studioDraftDoc = structuredClone(publishedDoc);
+  studioDraftDoc.vehicles[0].conditionNotes = 'Studio unpublished inspection note';
+  studioDraftDoc.vehicles[0].gallery.push({
+    id: 'photo-draft-new',
+    url: '/assets/uploads/draft-extra.jpg',
+    visible: true,
+    framing: 'full',
+  });
+  res = await store.fetch(new Request('https://danny.stocklist.workers.dev/api/owner/content', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ document: studioDraftDoc, baseRevision: pubRev }),
+  }));
+  assert.equal(res.status, 200);
+  const draftRev = (await res.json()).revision;
+
+  // Homepage sends ONLY price patch (no full document)
+  res = await store.fetch(new Request('https://danny.stocklist.workers.dev/api/owner/publish', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      baseRevision: draftRev,
+      scope: { collection: 'vehicles', id: 'car-525li', fields: ['price', 'priceRm'] },
+      patch: { price: 338800, priceRm: 338800 },
+    }),
+  }));
+  assert.equal(res.status, 200);
+  const patchRes = await res.json();
+  assert.equal(patchRes.published, true);
+  assert.equal(patchRes.draftOnly, false);
+  assert.equal(patchRes.pendingChanges, true);
+
+  const stateRes = await store.fetch(new Request('https://danny.stocklist.workers.dev/api/owner/content'));
+  const state = await stateRes.json();
+
+  // Latest draft MUST keep Studio's unpublished notes & new photo AND get the new price
+  const draftCar = state.draft.document.vehicles[0];
+  assert.equal(draftCar.priceRm, 338800);
+  assert.equal(draftCar.conditionNotes, 'Studio unpublished inspection note');
+  assert.equal(draftCar.gallery.length, 2);
+  assert.equal(draftCar.gallery[1].id, 'photo-draft-new');
+
+  // Published MUST get the new price WITHOUT leaking Studio's unpublished notes or photo
+  const pubCar = state.published.document.vehicles[0];
+  assert.equal(pubCar.priceRm, 338800);
+  assert.equal(pubCar.conditionNotes, 'Published note v1');
+  assert.equal(pubCar.gallery.length, 1);
+});
+
+test('Cover photo selection uses stable coverPhotoId even when URLs differ or coverImageUrl is stale', async () => {
+  const { normalizeVehicle, resolveCoverPhoto } = await import('../../public/inventory-domain.mjs');
+  const car = {
+    id: 'car-cover-id',
+    stockId: '26815',
+    make: 'BMW',
+    model: 'M2 Coupe',
+    year: 2024,
+    priceRm: 369800,
+    status: 'available',
+    coverPhotoId: 'photo-b-id',
+    coverImageUrl: 'https://old-origin.example/assets/uploads/completely-different.jpg',
+    gallery: [
+      { id: 'photo-a-id', url: '/assets/uploads/a.jpg', visible: true, framing: 'full' },
+      { id: 'photo-b-id', url: '/assets/uploads/b.jpg', visible: true, framing: 'full' },
+    ],
+  };
+
+  const resolved = resolveCoverPhoto(car.gallery, car.coverPhotoId, car.coverImageUrl);
+  assert.deepEqual(resolved, { id: 'photo-b-id', url: '/assets/uploads/b.jpg' });
+
+  const normalized = normalizeVehicle(car);
+  assert.equal(normalized.coverPhotoId, 'photo-b-id');
+  assert.equal(normalized.coverImageUrl, '/assets/uploads/b.jpg');
+  assert.equal(normalized.gallery[0].id, 'photo-a-id', 'Owner gallery order stays unchanged');
+
+  const pub = publicContent({ vehicles: [normalized], homepage: {}, profile: {}, finance: {}, stories: [], tintPackages: [] }, 'https://danny.stocklist.workers.dev');
+  assert.equal(pub.vehicles[0].coverPhotoId, 'photo-b-id');
+  assert.equal(pub.vehicles[0].coverImageUrl, 'https://danny.stocklist.workers.dev/assets/uploads/b.jpg');
+  assert.equal(pub.vehicles[0].gallery[0].id, 'photo-b-id');
+});
+
+test('Webpage calcMonthly and Facebook Catalog Feed estimate agree on 525Li RM 343,800 (RM 3,198/mo)', async () => {
+  const { estimate } = await import('../../public/inventory-domain.mjs');
+  const { buildFacebookCatalogFeed } = await import('../../public/facebook-catalog.mjs');
+
+  const finance = { rate: 2.5, tenure: 9, downPayment: 10, method: 'reducing' };
+  const feedMonthly = estimate({ priceRm: 343800 }, finance);
+  assert.equal(feedMonthly, 3198);
+
+  const feed = buildFacebookCatalogFeed({
+    vehicles: [{
+      id: 'bmw-525li',
+      stockId: '01507',
+      make: 'BMW',
+      model: '525Li',
+      year: 2025,
+      priceRm: 343800,
+      status: 'available',
+      coverImageUrl: '/assets/uploads/525li.jpg',
+      gallery: [{ id: 'p1', url: '/assets/uploads/525li.jpg', visible: true }],
+    }],
+    finance,
+    profile: { name: 'Danny', phone: '60125686528' },
+    homepage: {},
+  }, 'https://danny.stocklist.workers.dev');
+  assert.equal(feed.items[0].custom_label_1, 'RM 3,198/mo');
+
+  // Verify apple-showroom.js calcMonthly uses the exact same effective monthly rate formula
+  const showroomSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');
+  assert.ok(showroomSrc.includes('Math.pow(1 + rt / 100, 1 / 12) - 1'), 'apple-showroom.js calcMonthly must use effective monthly rate');
+  const fnMatch = showroomSrc.match(/const calcMonthly = \(price, down, yrs, rate\) => \{[\s\S]*?\n  \};/);
+  assert.ok(fnMatch, 'Could not locate calcMonthly in apple-showroom.js');
+  const calcMonthly = new Function('state', `${fnMatch[0]}\nreturn calcMonthly;`)({ cmsDocument: { finance } });
+  assert.equal(calcMonthly(343800), 3198);
+  assert.equal(calcMonthly(343800, 10, 9, 2.5), feedMonthly);
 });
