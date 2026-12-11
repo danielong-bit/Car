@@ -148,7 +148,7 @@ export default{
      const data=JSON.stringify(document).replaceAll('<','\\u003c').replaceAll('>','\\u003e');
      const ogMeta=vehicle?buildVehicleOpenGraphMeta(vehicle,document,url.origin,url.href):null;
      const rewriter=new HTMLRewriter();
-     if(vehiclePage&&vehicle)rewriter.on('#vehicleContent',{element(element){element.setInnerContent(initialVehicleMarkup(vehicle,document,{pathname:url.pathname}),{html:true});}});
+     if(vehiclePage&&vehicle)rewriter.on('#vehicleContent',{element(element){element.setInnerContent(initialVehicleMarkup(vehicle,document,{pathname:url.pathname,origin:url.origin,listingUrl:url.href}),{html:true});}});
      if(ogMeta){
       rewriter.on('title',{element(el){el.setInnerContent(ogMeta.title);}});
       rewriter.on('meta[name="description"]',{element(el){el.setAttribute('content',ogMeta.description);}});

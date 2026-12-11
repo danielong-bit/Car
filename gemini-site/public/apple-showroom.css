@@ -796,3 +796,13 @@ html:not(.dark) #appleSelectMenu {
   cursor: pointer;
   flex-shrink: 0;
 }
+
+/* Batch 3: Self-contained 390px zero-overflow Compare layout */
+#compareBody { overflow-x: hidden; max-width: 100%; box-sizing: border-box; }
+#compareBody * { box-sizing: border-box; min-width: 0; }
+.compare-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.compare-cols-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.compare-cell { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.compare-card-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; }
+#detailStageFrame { aspect-ratio: 4 / 3; width: 100%; position: relative; overflow: hidden; }
+#detailImage { width: 100%; height: 100%; object-fit: cover; display: block; }
