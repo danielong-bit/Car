@@ -500,8 +500,14 @@
           }
         }
       } else {
-        baseDoc.vehicles = state.vehicles.map((c) => toCmsVehicle(c));
-        baseDoc.profile = { ...(baseDoc.profile || {}), phone: state.siteConfig.whatsapp || WA_PHONE };
+        state.publishing = false;
+        showToast('Open Owner Studio (/studio/) to publish full stock changes safely.');
+        return false;
+      }
+      if (!updatedCmsCar || !scope) {
+        state.publishing = false;
+        showToast('Open Owner Studio (/studio/) to publish full stock changes safely.');
+        return false;
       }
       const isFieldPatch = Boolean(scope && Array.isArray(scope.fields) && scope.fields.length && updatedCmsCar);
       const patchObj = isFieldPatch
@@ -509,7 +515,7 @@
         : null;
       const payload = isFieldPatch
         ? { baseRevision: state.draftRevision, scope, patch: patchObj }
-        : { document: baseDoc, baseRevision: state.draftRevision, ...(scope ? { scope } : {}) };
+        : { baseRevision: state.draftRevision, scope, item: updatedCmsCar };
       try {
         const res = await fetch('/api/owner/publish', {
           method: 'POST',
@@ -1886,7 +1892,7 @@
     const mv = e.target.closest('[data-owner-move]');
     if (mv) { const i = state.vehicles.findIndex((v) => v.id === mv.dataset.ownerMove), to = i + Number(mv.dataset.dir); if (i >= 0 && to >= 0 && to < state.vehicles.length) { const [it] = state.vehicles.splice(i, 1); state.vehicles.splice(to, 0, it); saveVehicles(); renderHero(); renderGrid(); } return; }
     const dup = e.target.closest('[data-owner-dup]');
-    if (dup) { const o = state.vehicles.find((v) => v.id === dup.dataset.ownerDup); if (o) { state.vehicles.push({ ...structuredClone(o), id: 'drs-' + Date.now(), model: o.model + ' (Copy)' }); saveVehicles(); renderHero(); renderGrid(); showToast('Duplicated'); } }
+    if (dup) { const o = state.vehicles.find((v) => v.id === dup.dataset.ownerDup); if (o) { const copy = { ...structuredClone(o), id: 'drs-' + Date.now(), model: o.model + ' (Copy)' }; state.vehicles.push(copy); saveVehicles({ vehicleId: copy.id, isNew: true }); renderHero(); renderGrid(); showToast('Duplicated'); } }
   });
 
   function stepDetailCar(dir) { if (!state.activeDetailId) return; const i = state.vehicles.findIndex((v) => v.id === state.activeDetailId); openDetailModal(state.vehicles[(i + dir + state.vehicles.length) % state.vehicles.length].id, dir); }
@@ -2149,7 +2155,13 @@
   document.getElementById('importJsonInput').addEventListener('change', importHandler);
   document.getElementById('adminImportInput').addEventListener('change', importHandler);
   document.getElementById('resetDemoBtn').addEventListener('click', () => { loadLivePublishedData(true); showToast('Reloaded live stock'); });
-  document.getElementById('adminPublishNowBtn')?.addEventListener('click', () => publishToCloudflare(true));
+  document.getElementById('adminPublishNowBtn')?.addEventListener('click', (e) => {
+    if (e.currentTarget?.tagName !== 'A') {
+      e.preventDefault();
+      if (typeof window.location?.assign === 'function') window.location.assign('/studio/');
+      else if (window.location) window.location.href = '/studio/';
+    }
+  });
   document.getElementById('adminOptimizePhotosBtn')?.addEventListener('click', async () => {
     if (!state.ownerAuthed) { openOwnerLogin(); return; }
     const btn = document.getElementById('adminOptimizePhotosBtn');
