@@ -880,7 +880,12 @@
 
   function renderHero() {
     const car = state.vehicles.find((v) => v.id === state.heroId) || state.vehicles[0];
-    if (!car) return;
+    if (!car) {
+      state.heroId = null;
+      const dock = document.getElementById('heroSwitcherDock'); if (dock) dock.innerHTML = '';
+      const cnt = document.getElementById('heroCounter'); if (cnt) cnt.textContent = '00 / 00';
+      return;
+    }
     state.heroId = car.id;
     const idx = state.vehicles.findIndex((v) => v.id === car.id);
     const img = document.getElementById('heroImage');
@@ -1162,7 +1167,8 @@
     if (document.getElementById('ownerDrawer')?.classList.contains('open') && (state.editSnapshot || state.editIsNew)) {
       cancelOwnerEdit();
     }
-    ['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal'].forEach((id) => {
+    pendingDeleteId = null;
+    ['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal', 'deleteConfirmModal'].forEach((id) => {
       const el = document.getElementById(id); if (el) el.classList.remove('open');
     });
     document.body.style.overflow = '';
@@ -1577,9 +1583,10 @@
     document.getElementById('adminLiveEditLabel').textContent = state.ownerMode ? 'Live Edit: ON' : 'Live Edit: OFF';
     document.getElementById('adminInventoryList').innerHTML = state.vehicles.map((car) => {
       const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
+      const stockId = getVehicleStockId(car);
       return `<div class="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)]">
-        <div class="flex items-center gap-3 min-w-0"><img src="${displayMediaSrc(car.image)}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})</div><div class="text-xs text-[var(--text-secondary)]">${formatPrice(car.price)} · ${esc(sr.name)}</div></div></div>
-        <div class="flex items-center gap-1.5"><button type="button" data-admin-status="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${statusPillClass(car.status)}">${esc(car.status)} ↻</button><button type="button" data-admin-edit="${esc(car.id)}" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Edit</button><button type="button" data-admin-poster="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold">9:16</button></div>
+        <div class="flex items-center gap-3 min-w-0"><img src="${displayMediaSrc(car.image)}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})</div><div class="text-xs text-[var(--text-secondary)]">${stockId ? `Stock #${esc(stockId)} · ` : ''}${formatPrice(car.price)} · ${esc(sr.name)}</div></div></div>
+        <div class="flex items-center gap-1.5"><button type="button" data-admin-status="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${statusPillClass(car.status)}">${esc(car.status)} ↻</button><button type="button" data-admin-edit="${esc(car.id)}" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Edit</button><button type="button" data-admin-poster="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold">9:16</button><button type="button" data-admin-delete="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 text-xs font-semibold">Delete</button></div>
       </div>`;
     }).join('');
   }
@@ -2337,7 +2344,8 @@
   document.getElementById('adminInventoryList').addEventListener('click', (e) => {
     const ed = e.target.closest('[data-admin-edit]'); if (ed) { closeAllModals(false, true); openOwnerDrawer(ed.dataset.adminEdit); return; }
     const st = e.target.closest('[data-admin-status]'); if (st) { const c = state.vehicles.find((v) => v.id === st.dataset.adminStatus); if (c) { c.status = c.status === 'In Stock' ? 'Booked' : c.status === 'Booked' ? 'Sold' : 'In Stock'; saveVehicles({ vehicleId: c.id, editedFields: new Set(['status']), cmsFields: ['status'] }); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); renderAdminPanel(); } return; }
-    const ps = e.target.closest('[data-admin-poster]'); if (ps) generateStoryPoster(ps.dataset.adminPoster);
+    const ps = e.target.closest('[data-admin-poster]'); if (ps) { generateStoryPoster(ps.dataset.adminPoster); return; }
+    const dl = e.target.closest('[data-admin-delete]'); if (dl) openDeleteConfirm(dl.dataset.adminDelete);
   });
   document.querySelectorAll('.admin-tab-btn').forEach((btn) => btn.addEventListener('click', () => {
     const tab = btn.dataset.adminTab;
@@ -2608,16 +2616,154 @@
     }
   });
   document.getElementById('pinHeroFromDrawerBtn').addEventListener('click', () => { if (state.activeEditId) { state.heroId = state.activeEditId; state.editDirty = true; updateEditDirtyUI(); renderHero(); renderGrid(); showToast('Hero pinned'); } });
-  const redirectToStudioForDelete = (e) => {
-    if (e?.currentTarget?.tagName !== 'A') {
-      e?.preventDefault?.();
-      showToast('Delete vehicles in Owner Studio');
-      if (typeof window.location?.assign === 'function') window.location.assign('/studio/');
-      else if (window.location) window.location.href = '/studio/';
+  let pendingDeleteId = null;
+  let deletingListing = false;
+
+  function formatDeleteVehicleLabel(car) {
+    return [car?.year, car?.brand, car?.model].filter(Boolean).join(' ').trim() || 'Untitled listing';
+  }
+
+  function closeDeleteConfirm() {
+    if (deletingListing) return;
+    pendingDeleteId = null;
+    const modal = document.getElementById('deleteConfirmModal');
+    if (modal) modal.classList.remove('open');
+    const errBox = document.getElementById('deleteConfirmError');
+    if (errBox) { errBox.textContent = ''; errBox.classList.add('hidden'); }
+  }
+
+  function openDeleteConfirm(carId) {
+    const car = state.vehicles.find((v) => v.id === carId);
+    if (!car) return;
+    pendingDeleteId = car.id;
+    const carName = formatDeleteVehicleLabel(car);
+    const stockId = getVehicleStockId(car) || '—';
+    const infoEl = document.getElementById('deleteConfirmCarInfo');
+    if (infoEl) infoEl.textContent = `${carName} · Stock #${stockId}`;
+    const bodyEl = document.getElementById('deleteConfirmBody');
+    if (bodyEl) bodyEl.textContent = `Only this listing (${carName}, Stock #${stockId}) will be removed from the public website (homepage, search, comparison, and direct listing page). Unrelated drafts and photos stay untouched, and you can restore it later in Owner Studio.`;
+    const errBox = document.getElementById('deleteConfirmError');
+    if (errBox) { errBox.textContent = ''; errBox.classList.add('hidden'); }
+    const confirmBtn = document.getElementById('confirmDeleteCarBtn');
+    if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Delete listing'; }
+    const modal = document.getElementById('deleteConfirmModal');
+    if (modal) modal.classList.add('open');
+    scheduleIcons();
+  }
+
+  function removeDeletedVehicleFromClientState(carId) {
+    state.vehicles = state.vehicles.filter((v) => v.id !== carId);
+    state.compareIds = state.compareIds.filter((id) => id !== carId);
+    if (state.savedIds.includes(carId)) {
+      state.savedIds = state.savedIds.filter((id) => id !== carId);
+      if (!state.savedIds.length) state.savedOnly = false;
+      saveSavedIds();
     }
-  };
-  document.getElementById('manageInStudioBtn')?.addEventListener('click', redirectToStudioForDelete);
-  document.getElementById('deleteCarBtn')?.addEventListener('click', redirectToStudioForDelete);
+    if (state.cmsDocument && Array.isArray(state.cmsDocument.vehicles)) {
+      const idx = state.cmsDocument.vehicles.findIndex((x) => x && x.id === carId);
+      if (idx >= 0) state.cmsDocument.vehicles[idx] = { ...state.cmsDocument.vehicles[idx], status: 'archived' };
+    }
+    if (state.heroId === carId) state.heroId = state.vehicles[0]?.id || null;
+    if (state.activeDetailId === carId) {
+      state.activeDetailId = null;
+      document.getElementById('detailModal')?.classList.remove('open');
+    }
+    if (state.activeEditId === carId) {
+      state.activeEditId = null;
+      state.editSnapshot = null;
+      state.editIsNew = false;
+      state.editDirty = false;
+      document.getElementById('ownerDrawer')?.classList.remove('open');
+    }
+    const compareModal = document.getElementById('compareModal');
+    if (compareModal?.classList.contains('open')) {
+      if (state.compareIds.length < 2) compareModal.classList.remove('open');
+      else openCompareModal();
+    }
+    renderCategories();
+    renderHero();
+    renderGrid();
+    renderCompareDock();
+    updateBudgetBento();
+    renderLocations();
+    renderAdminPanel();
+    if (document.getElementById('cmdPalette')?.classList.contains('open')) {
+      renderCmdResults(document.getElementById('cmdInput')?.value || '');
+    }
+  }
+
+  async function confirmDeleteListing() {
+    if (deletingListing || !pendingDeleteId) return;
+    const car = state.vehicles.find((v) => v.id === pendingDeleteId);
+    if (!car) { closeDeleteConfirm(); return; }
+    const carName = formatDeleteVehicleLabel(car);
+    const stockId = getVehicleStockId(car) || '—';
+    const isUnsavedLocalNew = Boolean(
+      state.editIsNew
+      && state.activeEditId === car.id
+      && !(state.cmsDocument?.vehicles || []).some((x) => x && x.id === car.id)
+    );
+    if (isUnsavedLocalNew) {
+      removeDeletedVehicleFromClientState(car.id);
+      closeDeleteConfirm();
+      showToast(`Removed unsaved draft (${carName})`);
+      return;
+    }
+    const confirmBtn = document.getElementById('confirmDeleteCarBtn');
+    const errBox = document.getElementById('deleteConfirmError');
+    const showDeleteError = (msg) => {
+      if (errBox) { errBox.textContent = msg; errBox.classList.remove('hidden'); }
+      showToast(msg);
+    };
+    deletingListing = true;
+    if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Deleting…'; }
+    if (errBox) { errBox.textContent = ''; errBox.classList.add('hidden'); }
+    let res;
+    try {
+      res = await fetch('/api/owner/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          baseRevision: state.draftRevision,
+          scope: { collection: 'vehicles', id: car.id, fields: ['status'] },
+          patch: { status: 'archived' },
+        }),
+      });
+    } catch (e) {
+      deletingListing = false;
+      if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Delete listing'; }
+      showDeleteError('Network error — could not delete listing. Please try again.');
+      return;
+    }
+    try {
+      if (res.status === 401) {
+        state.ownerAuthed = false; state.ownerMode = false; syncAuthChrome();
+        showDeleteError('Session expired — please sign in again.');
+        return;
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showDeleteError(err.error || 'Could not delete listing. Please try again.');
+        return;
+      }
+      const okData = await res.json().catch(() => ({}));
+      if (okData.revision != null) state.draftRevision = Number(okData.revision);
+      deletingListing = false;
+      closeDeleteConfirm();
+      removeDeletedVehicleFromClientState(car.id);
+      showToast(`Deleted ${carName} (Stock #${stockId}) from public website`);
+    } finally {
+      deletingListing = false;
+      if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Delete listing'; }
+    }
+  }
+
+  document.getElementById('deleteCarBtn')?.addEventListener('click', () => { if (state.activeEditId) openDeleteConfirm(state.activeEditId); });
+  document.getElementById('confirmDeleteCarBtn')?.addEventListener('click', confirmDeleteListing);
+  document.getElementById('cancelDeleteConfirmBtn')?.addEventListener('click', closeDeleteConfirm);
+  document.getElementById('closeDeleteConfirmBtn')?.addEventListener('click', closeDeleteConfirm);
+  document.getElementById('deleteConfirmModal')?.addEventListener('click', (e) => { if (e.target.id === 'deleteConfirmModal') closeDeleteConfirm(); });
 
   document.getElementById('openCompareModalBtn').addEventListener('click', openCompareModal);
   document.getElementById('compareModal').addEventListener('click', (e) => { if (e.target.id === 'compareModal') closeAllModals(); });
@@ -2628,7 +2774,7 @@
 
   window.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
-    else if (e.key === 'Escape') { if (activeAppleSelect) { closeAppleSelectMenu(); } else if (lightboxFromDetail && document.getElementById('lightboxModal')?.classList.contains('open')) { closeLightboxOnly(); } else { closeAllModals(); } }
+    else if (e.key === 'Escape') { if (activeAppleSelect) { closeAppleSelectMenu(); } else if (document.getElementById('deleteConfirmModal')?.classList.contains('open')) { closeDeleteConfirm(); } else if (lightboxFromDetail && document.getElementById('lightboxModal')?.classList.contains('open')) { closeLightboxOnly(); } else { closeAllModals(); } }
     else if (e.shiftKey && e.key.toLowerCase() === 'e' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) openAdminPanel();
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
       const dir = e.key === 'ArrowRight' ? 1 : -1;
