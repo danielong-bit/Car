@@ -25,6 +25,7 @@ import {prepareExhibition} from './prepare-exhibition.mjs';
 import {buildUiIslands} from './build-ui-islands.mjs';
 import {ownerSidebarMarkup} from '../public/workbench-navigation.mjs';
 import {initialVehicleMarkup} from '../public/vehicle-initial.mjs';
+import {injectUnifiedHeader} from './header-inject.mjs';
 import {welcomeHeadMarkup,welcomeInitialMarkup} from '../public/dashboard-welcome-boot.mjs';
 import {buildFacebookCatalogFeed} from '../public/facebook-catalog.mjs';
 const publicDataPath = path.resolve(projectRoot, process.env.PAGES_SNAPSHOT_PATH || 'data/public-site.json');
@@ -47,6 +48,9 @@ const excludedPublicFiles = new Set([
   'site-languages.css',
   'site-languages.js',
   'assets/configs/leads.json',
+  'smart-crop-core.mjs',
+  'smart-crop-admin.js',
+  'smart-crop-admin.css',
 ]);
 
 function prefixRootPath(value) {
@@ -328,6 +332,7 @@ function injectVisualTintMarkup(html) {
 async function renderTemplate(templateName, {route = '', title, bundleCss = true} = {}) {
   let html = await readFile(path.join(templatesPath, templateName), 'utf8');
   if (templateName === 'index.html') html = injectVisualTintMarkup(html);
+  html = injectUnifiedHeader(html, templateName);
   if (title) html = html.replace(/<title>[^<]*<\/title>/i, `<title>${String(title).replaceAll('&','&amp;').replaceAll('<','&lt;')}</title>`);
 
   const canonicalPath = route ? `${basePath}${route.replace(/^\/+|\/+$/g, '')}/` : basePath;
@@ -511,7 +516,7 @@ await writeFile(path.join(outputDirectory,'admin.html'),dashboard);
 if(previewEditor){await mkdir(path.join(outputDirectory,'owner-login'),{recursive:true});await writeFile(path.join(outputDirectory,'owner-login','index.html'),'<html><head><meta http-equiv="refresh" content="0;url=/studio/"></head><body><a href="/studio/">Open preview editor</a></body></html>');}
 await writeFile(
   path.join(outputDirectory, '404.html'),
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${basePath}"><title>Page not found · Danny Recond Select</title><link rel="stylesheet" href="design-system.css"></head><body><main class="public-cms-wrap"><section class="public-panel"><p class="stories-eyebrow">DANNY RECOND SELECT</p><h1 class="public-title">We couldn’t find this page.</h1><p class="public-muted">Browse the current vehicles or return to the home page.</p><div class="public-actions"><a href="${basePath}#inventory">Browse inventory</a><a class="secondary" href="${basePath}">Home</a></div></section></main></body></html>`,
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${basePath}"><title>Page not found · Danny Recond Select</title><link rel="stylesheet" href="design-system.css"></head><body><main class="public-cms-wrap"><section class="public-panel"><p class="stories-eyebrow">DANNY RECOND SELECT</p><h1 class="public-title">We couldn’t find this page.</h1><p class="public-muted">Browse the current vehicles or return to the home page.</p><div class="public-actions"><a href="${basePath}#showroom">Browse inventory</a><a class="secondary" href="${basePath}">Home</a></div></section></main></body></html>`,
 );
 await writeFile(path.join(outputDirectory, '.nojekyll'), '');
 await writeFile(
