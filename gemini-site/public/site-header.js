@@ -93,10 +93,12 @@
   }
 
   function propagateLanguageToRoute(lang) {
+    // Homepage apple-showroom.js listens to hidden .lang-btn[data-lang]
     var homeBtn = document.querySelector('.lang-btn[data-lang="' + lang + '"]');
     if (homeBtn && isHomepage()) {
       try { homeBtn.click(); } catch (e) {}
     }
+    // Detail/subpages showroom.mjs listens to hidden #languageSelect
     var sel = document.getElementById('languageSelect');
     if (sel && sel.value !== lang) {
       sel.value = lang;
@@ -111,7 +113,7 @@
 
     document.querySelectorAll('[data-hdr-i18n]').forEach(function (el) {
       var key = el.getAttribute('data-hdr-i18n');
-      if (key && c[key]) el.textContent = c[key];
+      if (key && c[key] && el.textContent !== c[key]) el.textContent = c[key];
     });
 
     var menuBtn = document.getElementById('siteMenuBtn');
@@ -140,44 +142,62 @@
     patchListingDom();
   }
 
+  var isPatchingListing = false;
+  var listingPatchQueued = false;
+
+  // Patch shared listing DOM (works both before and after showroom.mjs re-renders)
   function patchListingDom() {
-    if (!isDetailPage()) return;
-    var lang = getLang();
-    var c = COPY[lang] || COPY.en;
+    if (!isDetailPage() || isPatchingListing) return;
+    isPatchingListing = true;
+    try {
+      var lang = getLang();
+      var c = COPY[lang] || COPY.en;
 
-    var fab = document.getElementById('mobileWaFab');
-    if (fab) fab.remove();
+      // 1. Suppress any second floating WhatsApp button on listing pages
+      var fab = document.getElementById('mobileWaFab');
+      if (fab) fab.remove();
 
-    document.querySelectorAll('a[href*="#inventory"]').forEach(function (a) {
-      var href = a.getAttribute('href') || '';
-      a.setAttribute('href', href.replace('#inventory', '#showroom'));
-    });
+      // 2. Rewrite any legacy #inventory links to /#showroom
+      document.querySelectorAll('a[href*="#inventory"]').forEach(function (a) {
+        var href = a.getAttribute('href') || '';
+        var nextHref = href.replace('#inventory', '#showroom');
+        if (nextHref !== href) a.setAttribute('href', nextHref);
+      });
 
-    var backBtn = document.getElementById('detailBackBtn');
-    if (backBtn) {
-      var href = backBtn.getAttribute('href') || '/#showroom';
-      if (href.indexOf('#inventory') !== -1) {
-        backBtn.setAttribute('href', href.replace('#inventory', '#showroom'));
-      }
-      var spans = backBtn.querySelectorAll('span');
-      if (spans.length >= 2) {
-        spans[spans.length - 1].textContent = c.backToStock;
-      }
-    }
-
-    var primaryAsk = document.querySelector('.vehicle-primary-enquiry');
-    if (primaryAsk) {
-      var statusEl = document.querySelector('.vehicle-availability');
-      var status = statusEl ? statusEl.getAttribute('data-status') : 'available';
-      if (status !== 'sold' && status !== 'reserved') {
-        var labelSpan = primaryAsk.querySelector('span');
-        if (labelSpan && /^(Enquire|询问详情|Tanya|Ask about this car|询问这辆车|Tanya kereta ini)$/i.test(labelSpan.textContent.trim())) {
-          labelSpan.textContent = c.askCar;
+      // 3. Keep Back to Stock label translated & href=/#showroom
+      var backBtn = document.getElementById('detailBackBtn');
+      if (backBtn) {
+        var href = backBtn.getAttribute('href') || '/#showroom';
+        if (href.indexOf('#inventory') !== -1) {
+          backBtn.setAttribute('href', href.replace('#inventory', '#showroom'));
+        }
+        var spans = backBtn.querySelectorAll('span');
+        if (spans.length >= 2 && spans[spans.length - 1].textContent !== c.backToStock) {
+          spans[spans.length - 1].textContent = c.backToStock;
         }
       }
+
+      // 4. Keep Ask about this car label clear on available vehicles
+      var primaryAsk = document.querySelector('.vehicle-primary-enquiry');
+      if (primaryAsk) {
+        var statusEl = document.querySelector('.vehicle-availability');
+        var status = statusEl ? statusEl.getAttribute('data-status') : 'available';
+        if (status !== 'sold' && status !== 'reserved') {
+          var labelSpan = primaryAsk.querySelector('span');
+          if (labelSpan) {
+            var curText = labelSpan.textContent.trim();
+            if (curText !== c.askCar && /^(Enquire|询问详情|Tanya|Ask about this car|询问这辆车|Tanya kereta ini)$/i.test(curText)) {
+              labelSpan.textContent = c.askCar;
+            }
+          }
+        }
+      }
+    } finally {
+      isPatchingListing = false;
     }
   }
 
+  // Homepage stock-return persistence & restoration
   function saveStockReturnState(restorePending) {
     if (!isHomepage()) return;
     try {
@@ -233,6 +253,7 @@
             }
           };
 
+          // Wait briefly for apple-showroom.js Stage 2 initial render to complete
           setTimeout(applyFilters, 140);
           setTimeout(function () {
             if (typeof ctx.scrollY === 'number' && ctx.scrollY > 0) {
@@ -381,6 +402,9 @@
       });
     });
 
+    // Capture-phase Back to Stock handler on standalone listing pages:
+    // Overrides legacy document.referrer -> history.back() so direct FB/WA links
+    // never get trapped by a same-origin referrer, while stock-origin visits restore filters & scroll.
     document.addEventListener('click', function (e) {
       var backBtn = e.target && e.target.closest ? e.target.closest('#detailBackBtn') : null;
       if (backBtn && isDetailPage() && !backBtn.closest('dialog')) {
@@ -403,6 +427,7 @@
         return;
       }
 
+      // If on homepage and clicking a link to /vehicle/ or /stock/, save stock return state
       if (isHomepage()) {
         var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
         if (link) {
@@ -428,8 +453,16 @@
     document.addEventListener('danny-theme-change', syncLabels);
 
     if (isDetailPage()) {
-      var mo = new MutationObserver(function () { patchListingDom(); });
-      mo.observe(document.body, { childList: true, subtree: true });
+      var mo = new MutationObserver(function () {
+        if (isPatchingListing || listingPatchQueued) return;
+        listingPatchQueued = true;
+        requestAnimationFrame(function () {
+          listingPatchQueued = false;
+          patchListingDom();
+        });
+      });
+      var mountTarget = document.getElementById('vehicleContent') || document.body;
+      mo.observe(mountTarget, { childList: true, subtree: true });
       patchListingDom();
     } else if (isHomepage()) {
       restoreHomepageStockIfPending();

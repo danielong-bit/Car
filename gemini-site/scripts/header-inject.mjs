@@ -1,4 +1,4 @@
-const HEADER_VER = 'unified-20261212a';
+const HEADER_VER = 'unified-20261212b';
 
 export function buildUnifiedHeaderMarkup(isHome = false) {
   const prefix = isHome ? '' : '/';
