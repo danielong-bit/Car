@@ -234,10 +234,17 @@
       renderPackagesAndQuote();
     }
 
+    function normalizeStockId(raw) {
+      const cleaned = String(raw ?? '').trim().replace(/^#/, '');
+      return /^[A-Za-z0-9_-]{1,32}$/.test(cleaned) ? cleaned : '';
+    }
+
     function applyListingContext(vehicle) {
       if (!vehicle) return;
+      const stockId = normalizeStockId(vehicle.stockId || vehicle.id);
+      if (!stockId) return;
       const inferred = inferBodyTypeFromVehicle(vehicle);
-      state.listingStockId = String(vehicle.id || vehicle.stockId || '').trim();
+      state.listingStockId = stockId;
       state.listingCarLabel = [vehicle.year, vehicle.make || vehicle.brand, vehicle.model].filter(Boolean).join(' ').trim();
       if (inferred && !state.userOverrodeBody) {
         state.bodyType = inferred;
@@ -340,28 +347,19 @@
     }
 
     function detectInitialListingContext() {
+      // Default to "My own car" (no listing attached).
+      // Only attach an official stock ID when explicitly requested for tint on a specific listing.
       const params = new URLSearchParams(window.location.search);
-      const qVehicle = params.get('vehicle') || params.get('car') || params.get('stock');
-      if (qVehicle) state.listingStockId = qVehicle.trim();
-
-      const detailModal = document.getElementById('detailModal');
-      if (detailModal && typeof MutationObserver !== 'undefined') {
-        const syncFromDetailDom = () => {
-          if (detailModal.classList.contains('hidden')) return;
-          const title = document.getElementById('detailTitle')?.textContent || '';
-          const cat = document.getElementById('detailCategory')?.textContent || '';
-          const stockEl = document.getElementById('detailStockId') || document.getElementById('detailViewingStock');
-          const rawStock = (stockEl?.textContent || '').replace(/[^A-Za-z0-9_-]/g, '').replace(/^Stock/i, '');
-          const stockId = rawStock || state.listingStockId;
-          if (title || stockId) {
-            applyListingContext({ id: stockId, title, category: cat });
-          }
-        };
-        new MutationObserver(syncFromDetailDom).observe(detailModal, { attributes: true, attributeFilter: ['class'] });
-        const titleEl = document.getElementById('detailTitle');
-        if (titleEl) {
-          new MutationObserver(syncFromDetailDom).observe(titleEl, { childList: true, characterData: true, subtree: true });
-        }
+      const explicitTintStock = normalizeStockId(params.get('tintStock') || params.get('tint_stock'));
+      if (!explicitTintStock) return;
+      const vehicles = (window.CMS_DATA && Array.isArray(window.CMS_DATA.vehicles)) ? window.CMS_DATA.vehicles : [];
+      const match = vehicles.find((v) =>
+        normalizeStockId(v.stockId) === explicitTintStock || normalizeStockId(v.id) === explicitTintStock
+      );
+      if (match) {
+        applyListingContext(match);
+      } else {
+        state.listingStockId = explicitTintStock;
       }
     }
 

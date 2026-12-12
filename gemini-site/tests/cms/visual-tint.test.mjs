@@ -72,3 +72,19 @@ test('Visual Tint: HTML & CSS keep Ask on WhatsApp, Clear/Tinted toggle, Illustr
   assert.match(INDEX_HTML, /class="vt-drag-hint"/);
   assert.match(TINT_CSS, /@media \(max-width: 1023px\), \(pointer: coarse\)/);
 });
+
+test('Visual Tint: defaults to My own car and never scrapes detailModal previews into WhatsApp drafts', () => {
+  const vtSrc = readFileSync(resolve(ROOT, 'public/visual-tint.js'), 'utf8');
+  assert.ok(!vtSrc.includes("getElementById('detailModal')"), 'Must not silently scrape detailModal previews into tint quotes');
+  assert.ok(!vtSrc.includes('detailViewingStock'), 'Must not scrape raw modal text as a stock ID');
+
+  const ownCarMsg = vt.buildWhatsappMessage({
+    pkgLabel: 'XPEL Titan',
+    bodyTypeId: 'SUV',
+    confirmedPrice: 3400,
+    stockId: '',
+    carLabel: '',
+    customModel: '',
+  });
+  assert.equal(ownCarMsg, "Hi Danny, I'd like to ask about XPEL Titan (SUV - RM 3,400).");
+});

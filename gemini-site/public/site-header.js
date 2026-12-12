@@ -197,9 +197,13 @@
     }
   }
 
-  // Homepage stock-return persistence & restoration
-  function saveStockReturnState(restorePending) {
-    if (!isHomepage()) return;
+  function normalizePath(p) {
+    return String(p || '').replace(/\/+$/, '') || '/';
+  }
+
+  // Homepage stock-return persistence & restoration (only on explicit stock-result click)
+  function saveStockReturnState(restorePending, targetPath) {
+    if (!isHomepage() || !targetPath) return;
     try {
       var searchEl = document.getElementById('searchInput');
       var statusEl = document.getElementById('statusFilter');
@@ -207,7 +211,10 @@
       var activeCatBtn = document.querySelector('#categoryPills [data-cat][aria-pressed="true"], #categoryPills .bg-zinc-900[data-cat], #categoryPills .dark\\:bg-white[data-cat]');
       sessionStorage.setItem(STOCK_RETURN_KEY, JSON.stringify({
         fromStock: true,
+        awaitingLanding: true,
+        verifiedStockOrigin: false,
         restorePending: Boolean(restorePending),
+        targetPath: normalizePath(targetPath),
         search: searchEl ? searchEl.value : '',
         statusFilter: statusEl ? statusEl.value : 'all',
         sort: sortEl ? sortEl.value : 'featured',
@@ -218,15 +225,41 @@
     } catch (e) {}
   }
 
+  function verifyStockReturnOnDetailLoad() {
+    if (!isDetailPage()) return;
+    try {
+      var raw = sessionStorage.getItem(STOCK_RETURN_KEY);
+      if (!raw) return;
+      var ctx = JSON.parse(raw);
+      var curPath = normalizePath(location.pathname);
+      var age = Date.now() - ((ctx && ctx.ts) || 0);
+      if (ctx && ctx.fromStock === true && ctx.targetPath === curPath && age >= 0 && age < 3600000) {
+        if (ctx.awaitingLanding === true && age < 20000) {
+          ctx.awaitingLanding = false;
+          ctx.verifiedStockOrigin = true;
+          sessionStorage.setItem(STOCK_RETURN_KEY, JSON.stringify(ctx));
+          return;
+        }
+        if (ctx.verifiedStockOrigin === true) {
+          return;
+        }
+      }
+      // Direct link, pasted URL, or navigated to a different listing -> clear stale stock filters
+      sessionStorage.removeItem(STOCK_RETURN_KEY);
+    } catch (e) {
+      try { sessionStorage.removeItem(STOCK_RETURN_KEY); } catch (err) {}
+    }
+  }
+
   function restoreHomepageStockIfPending() {
     if (!isHomepage()) return;
     try {
       var raw = sessionStorage.getItem(STOCK_RETURN_KEY);
       if (raw) {
         var ctx = JSON.parse(raw);
-        if (ctx && ctx.fromStock === true && ctx.restorePending === true && (Date.now() - (ctx.ts || 0)) < 3600000) {
-          ctx.restorePending = false;
-          sessionStorage.setItem(STOCK_RETURN_KEY, JSON.stringify(ctx));
+        // Always consume & clear so stale filters can never leak into a later direct-link visit
+        sessionStorage.removeItem(STOCK_RETURN_KEY);
+        if (ctx && ctx.fromStock === true && ctx.verifiedStockOrigin === true && ctx.restorePending === true && (Date.now() - (ctx.ts || 0)) < 3600000) {
 
           var applyFilters = function () {
             if (ctx.category && ctx.category !== 'All') {
@@ -414,7 +447,8 @@
           var raw = sessionStorage.getItem(STOCK_RETURN_KEY);
           if (raw) {
             var ctx = JSON.parse(raw);
-            if (ctx && ctx.fromStock === true && (Date.now() - (ctx.ts || 0)) < 3600000) {
+            var curPath = normalizePath(location.pathname);
+            if (ctx && ctx.fromStock === true && ctx.verifiedStockOrigin === true && ctx.targetPath === curPath && (Date.now() - (ctx.ts || 0)) < 3600000) {
               ctx.restorePending = true;
               sessionStorage.setItem(STOCK_RETURN_KEY, JSON.stringify(ctx));
             } else {
@@ -427,14 +461,14 @@
         return;
       }
 
-      // If on homepage and clicking a link to /vehicle/ or /stock/, save stock return state
+      // Only save stock return state when the buyer clicks a stock-result link to a listing
       if (isHomepage()) {
         var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-        if (link) {
+        if (link && link.closest('#showroom, #vehicleGrid, #detailModal, [data-stock-result]')) {
           try {
             var parsed = new URL(link.href, location.origin);
             if (parsed.origin === location.origin && /\/(vehicle|stock)\//.test(parsed.pathname)) {
-              saveStockReturnState(false);
+              saveStockReturnState(false, parsed.pathname);
             }
           } catch (err) {}
         }
@@ -446,13 +480,13 @@
     });
     window.addEventListener('pagehide', function () {
       closeMenu({ restoreFocus: false });
-      if (isHomepage()) saveStockReturnState(false);
     });
 
     document.addEventListener('danny:language-change', syncLabels);
     document.addEventListener('danny-theme-change', syncLabels);
 
     if (isDetailPage()) {
+      verifyStockReturnOnDetailLoad();
       var mo = new MutationObserver(function () {
         if (isPatchingListing || listingPatchQueued) return;
         listingPatchQueued = true;

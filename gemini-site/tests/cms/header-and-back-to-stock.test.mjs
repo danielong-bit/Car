@@ -34,6 +34,8 @@ test('site-header.js handles explicit stock-return state, capture Back to Stock 
   assert.ok(src.includes('Ask about this car'), 'Must preserve Ask about this car label');
   assert.ok(src.includes("e.key === 'Escape'"), 'Must dismiss menu on Escape');
   assert.ok(src.includes('menuBtn.focus()'), 'Must restore focus to Menu button when dismissing without navigating');
+  assert.ok(src.includes('verifyStockReturnOnDetailLoad'), 'Must verify stock-result origin on listing load and clear stale direct-link filters');
+  assert.ok(!/pagehide[\s\S]{0,120}saveStockReturnState/.test(src), 'pagehide must never save stock-return state for direct URL navigation');
 });
 
 test('injectUnifiedHeader produces unified slim header, drawer destinations, and language/appearance prefs on homepage and listings', () => {
