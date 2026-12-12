@@ -11,7 +11,7 @@ const vtSandbox = { module: { exports: {} } };
 vtSandbox.exports = vtSandbox.module.exports;
 vm.runInNewContext(readFileSync(resolve(ROOT, 'public/visual-tint.js'), 'utf8'), vtSandbox);
 const vt = vtSandbox.module.exports;
-const INDEX_HTML = readFileSync(resolve(ROOT, 'templates/index.html'), 'utf8');
+const INDEX_HTML = readFileSync(resolve(ROOT, 'templates/index.html'), 'utf8') + '\n' + readFileSync(resolve(ROOT, 'scripts/build-github-pages.mjs'), 'utf8');
 const TINT_CSS = readFileSync(resolve(ROOT, 'public/visual-tint.css'), 'utf8');
 
 test('Visual Tint: provides 3 photorealistic Nano Banana 3 Sedan, SUV, MPV WebP pairs (clear + tinted)', () => {

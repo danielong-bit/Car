@@ -1,6 +1,7 @@
 export {ShowroomContent} from './content-store.mjs';
 import {initialVehicleMarkup} from './public/vehicle-initial.mjs';
 import {buildVehicleOpenGraphMeta,findVehicleByQueryOrPath} from './public/facebook-catalog.mjs';
+import {computeSmartCrop} from './public/smart-crop-core.mjs';
 const encoder=new TextEncoder();
 const COOKIE='__Host-danny-owner';
 const MAX_AGE=8*60*60;
@@ -31,6 +32,52 @@ async function correctPassword(password,stored){
  let mismatch=0;for(let i=0;i<actual.length;i++)mismatch|=actual[i]^target[i];return mismatch===0;
 }
 function protectResponse(response){return new Response(response.body,{status:response.status,statusText:response.statusText,headers:new Headers([...response.headers,...Object.entries(privateHeaders)])});}
+
+async function handleOwnerSmartCrop(request,env,url,ctx){
+ if(request.method!=='POST')return json({error:'Method not allowed.'},405);
+ let body;try{body=await request.json();}catch{return json({error:'Invalid JSON body.'},400);}
+ const imageUrl=String(body?.imageUrl||'').trim();
+ const naturalWidth=Number(body?.naturalWidth||1200);
+ const naturalHeight=Number(body?.naturalHeight||900);
+ if(!imageUrl||(!imageUrl.startsWith('/')&&!/^https:\/\//i.test(imageUrl)))return json({error:'Valid cover image URL required.'},400);
+ const cacheKey=new Request(`https://smart-crop-cache.internal/${encodeURIComponent(imageUrl)}?w=${naturalWidth}&h=${naturalHeight}`);
+ const edgeCache=typeof caches!=='undefined'?caches.default:null;
+ if(edgeCache){
+  const hit=await edgeCache.match(cacheKey);
+  if(hit){const cached=await hit.json();return json({ok:true,cached:true,result:cached});}
+ }
+ if(!env.GEMINI_API_KEY){
+  return json({ok:true,needsClientFallback:true,reason:'Server-side GEMINI_API_KEY not configured.'});
+ }
+ const resolvedUrl=imageUrl.startsWith('/')?`${url.origin}${imageUrl}`:imageUrl;
+ const imgRes=await fetch(resolvedUrl);
+ if(!imgRes.ok)return json({error:`Could not load cover photo (HTTP ${imgRes.status}).`},502);
+ const mime=imgRes.headers.get('content-type')?.split(';')[0]||'image/webp';
+ const imgBytes=new Uint8Array(await imgRes.arrayBuffer());
+ let bin='';for(let i=0;i<imgBytes.length;i+=8192)bin+=String.fromCharCode(...imgBytes.subarray(i,i+8192));
+ const b64=btoa(bin);
+ const model=env.NANO_BANANA_MODEL||'gemini-2.5-flash';
+ const prompt='Detect the main car in this dealership photo for safe framing. Return ONLY JSON: {"carCount":<int>,"clipped":<bool true if bumpers/wheels/roof are already cut off by image edges>,"confidence":<0..1>,"box":{"xMin":<0..1>,"yMin":<0..1>,"xMax":<0..1>,"yMax":<0..1>}}. Never invent details.';
+ const apiRes=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+   contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:b64}}]}],
+   generationConfig:{responseMimeType:'application/json',temperature:0}
+  })
+ });
+ if(!apiRes.ok)return json({ok:true,needsClientFallback:true,reason:`Segmentation service unavailable (HTTP ${apiRes.status}).`});
+ const apiData=await apiRes.json();
+ const rawText=apiData?.candidates?.[0]?.content?.parts?.[0]?.text||'{}';
+ let segmentation;try{segmentation=JSON.parse(rawText);}catch{segmentation={carCount:0,confidence:0};}
+ const result=computeSmartCrop({naturalWidth,naturalHeight,segmentation});
+ if(edgeCache){
+  const cacheResp=new Response(JSON.stringify(result),{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=2592000'}});
+  if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(edgeCache.put(cacheKey,cacheResp));else await edgeCache.put(cacheKey,cacheResp);
+ }
+ return json({ok:true,cached:false,result});
+}
+
 export default{
  async fetch(request,env,ctx){
   const url=new URL(request.url);let path;
@@ -92,6 +139,7 @@ export default{
     if(!await authenticated(request,env))return json({error:'Please log in again.'},401);
     if(!['GET','POST'].includes(request.method))return json({error:'Method not allowed.'},405);
     if(request.method==='POST'&&request.headers.get('Origin')!==url.origin)return json({error:'Request not allowed.'},403);
+    if(path==='/api/owner/smart-crop')return handleOwnerSmartCrop(request,env,url,ctx);
     if(!env.CONTENT_STORE)return json({error:'Publishing storage is unavailable.'},503);
     return protectResponse(await env.CONTENT_STORE.get(env.CONTENT_STORE.idFromName('showroom')).fetch(request));
    }

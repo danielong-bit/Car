@@ -248,6 +248,7 @@ async function bundleStylesheets(html) {
   });
 }
 
+
 const VISUAL_TINT_MARKUP = `        <div id="bentoTintTile" class="bento-tile no-tilt md:col-span-12 vt-tile">
           <div id="tintSizeToggle" class="hidden" aria-hidden="true"></div>
           <div class="vt-header">
@@ -316,10 +317,10 @@ function injectVisualTintMarkup(html) {
     VISUAL_TINT_MARKUP + '\n',
   );
   if (!out.includes('visual-tint.css')) {
-    out = out.replace('</head>', '  <link rel="stylesheet" href="/visual-tint.css?v=vt-20261212a" />\n</head>');
+    out = out.replace('</head>', '  <link rel="stylesheet" href="/visual-tint.css?v=vt-20261212a" />\n  <link rel="stylesheet" href="/smart-crop-admin.css?v=sc-20261212a" />\n</head>');
   }
   if (!out.includes('visual-tint.js')) {
-    out = out.replace('</body>', '  <script defer src="/visual-tint.js?v=vt-20261212a"></script>\n</body>');
+    out = out.replace('</body>', '  <script defer src="/visual-tint.js?v=vt-20261212a"></script>\n  <script type="module" src="/smart-crop-admin.js?v=sc-20261212a"></script>\n</body>');
   }
   return out;
 }
