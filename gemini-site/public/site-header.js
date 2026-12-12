@@ -1,0 +1,453 @@
+(function () {
+  var STOCK_RETURN_KEY = 'danny-stock-return';
+  var COPY = {
+    en: {
+      stock: 'Stock',
+      searchStock: 'Search stock',
+      tintServices: 'Tint & Services',
+      showrooms: 'Showrooms',
+      aboutDanny: 'About Danny',
+      menu: 'Menu',
+      closeMenu: 'Close menu',
+      waAria: 'WhatsApp Danny',
+      waLabel: 'WhatsApp',
+      language: 'Language',
+      appearance: 'Appearance',
+      system: 'System',
+      light: 'Light',
+      dark: 'Dark',
+      backToStock: 'Back to Stock',
+      askCar: 'Ask about this car'
+    },
+    ms: {
+      stock: 'Stok',
+      searchStock: 'Cari stok',
+      tintServices: 'Tinted & Servis',
+      showrooms: 'Bilik Pameran',
+      aboutDanny: 'Tentang Danny',
+      menu: 'Menu',
+      closeMenu: 'Tutup menu',
+      waAria: 'WhatsApp Danny',
+      waLabel: 'WhatsApp',
+      language: 'Bahasa',
+      appearance: 'Paparan',
+      system: 'Sistem',
+      light: 'Cerah',
+      dark: 'Gelap',
+      backToStock: 'Kembali ke Stok',
+      askCar: 'Tanya kereta ini'
+    },
+    zh: {
+      stock: '现车',
+      searchStock: '搜索现车',
+      tintServices: '隔热膜与服务',
+      showrooms: '展厅地址',
+      aboutDanny: '关于 Danny',
+      menu: '菜单',
+      closeMenu: '关闭菜单',
+      waAria: 'WhatsApp 联系 Danny',
+      waLabel: 'WhatsApp',
+      language: '语言',
+      appearance: '外观',
+      system: '跟随系统',
+      light: '浅色',
+      dark: '深色',
+      backToStock: '返回现车',
+      askCar: '询问这辆车'
+    }
+  };
+
+  function getLang() {
+    if (window.DannyLang && typeof window.DannyLang.get === 'function') return window.DannyLang.get();
+    var l = document.documentElement.dataset.lang || 'en';
+    return COPY[l] ? l : 'en';
+  }
+
+  function getThemeMode() {
+    if (window.DannyTheme && typeof window.DannyTheme.getMode === 'function') return window.DannyTheme.getMode();
+    return document.documentElement.dataset.themeMode || 'system';
+  }
+
+  function isHomepage() {
+    return Boolean(document.getElementById('showroom') && document.getElementById('vehicleGrid'));
+  }
+
+  function isDetailPage() {
+    return document.body.classList.contains('exhibition-detail') || Boolean(document.getElementById('vehicleContent'));
+  }
+
+  function hasOtherModalOpen() {
+    return Boolean(document.querySelector('.sheet-backdrop.open, dialog[open]'));
+  }
+
+  function lockScroll() {
+    document.documentElement.classList.add('drs-menu-open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function unlockScroll() {
+    document.documentElement.classList.remove('drs-menu-open');
+    if (!hasOtherModalOpen()) {
+      document.body.style.overflow = '';
+    }
+  }
+
+  function propagateLanguageToRoute(lang) {
+    var homeBtn = document.querySelector('.lang-btn[data-lang="' + lang + '"]');
+    if (homeBtn && isHomepage()) {
+      try { homeBtn.click(); } catch (e) {}
+    }
+    var sel = document.getElementById('languageSelect');
+    if (sel && sel.value !== lang) {
+      sel.value = lang;
+      try { sel.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+    }
+  }
+
+  function syncLabels() {
+    var lang = getLang();
+    var c = COPY[lang] || COPY.en;
+    var mode = getThemeMode();
+
+    document.querySelectorAll('[data-hdr-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-hdr-i18n');
+      if (key && c[key]) el.textContent = c[key];
+    });
+
+    var menuBtn = document.getElementById('siteMenuBtn');
+    if (menuBtn) menuBtn.setAttribute('aria-label', c.menu);
+
+    var closeBtn = document.getElementById('siteMenuCloseBtn');
+    if (closeBtn) closeBtn.setAttribute('aria-label', c.closeMenu);
+
+    var drawer = document.getElementById('siteNavDrawer');
+    if (drawer) drawer.setAttribute('aria-label', c.menu);
+
+    var waBtn = document.getElementById('navPublicWhatsapp');
+    if (waBtn) {
+      waBtn.setAttribute('aria-label', c.waAria);
+      waBtn.setAttribute('title', c.waAria);
+    }
+
+    document.querySelectorAll('[data-hdr-lang]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-hdr-lang') === lang));
+    });
+
+    document.querySelectorAll('[data-hdr-theme]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-hdr-theme') === mode));
+    });
+
+    patchListingDom();
+  }
+
+  function patchListingDom() {
+    if (!isDetailPage()) return;
+    var lang = getLang();
+    var c = COPY[lang] || COPY.en;
+
+    var fab = document.getElementById('mobileWaFab');
+    if (fab) fab.remove();
+
+    document.querySelectorAll('a[href*="#inventory"]').forEach(function (a) {
+      var href = a.getAttribute('href') || '';
+      a.setAttribute('href', href.replace('#inventory', '#showroom'));
+    });
+
+    var backBtn = document.getElementById('detailBackBtn');
+    if (backBtn) {
+      var href = backBtn.getAttribute('href') || '/#showroom';
+      if (href.indexOf('#inventory') !== -1) {
+        backBtn.setAttribute('href', href.replace('#inventory', '#showroom'));
+      }
+      var spans = backBtn.querySelectorAll('span');
+      if (spans.length >= 2) {
+        spans[spans.length - 1].textContent = c.backToStock;
+      }
+    }
+
+    var primaryAsk = document.querySelector('.vehicle-primary-enquiry');
+    if (primaryAsk) {
+      var statusEl = document.querySelector('.vehicle-availability');
+      var status = statusEl ? statusEl.getAttribute('data-status') : 'available';
+      if (status !== 'sold' && status !== 'reserved') {
+        var labelSpan = primaryAsk.querySelector('span');
+        if (labelSpan && /^(Enquire|询问详情|Tanya|Ask about this car|询问这辆车|Tanya kereta ini)$/i.test(labelSpan.textContent.trim())) {
+          labelSpan.textContent = c.askCar;
+        }
+      }
+    }
+  }
+
+  function saveStockReturnState(restorePending) {
+    if (!isHomepage()) return;
+    try {
+      var searchEl = document.getElementById('searchInput');
+      var statusEl = document.getElementById('statusFilter');
+      var sortEl = document.getElementById('sortSelect');
+      var activeCatBtn = document.querySelector('#categoryPills [data-cat][aria-pressed="true"], #categoryPills .bg-zinc-900[data-cat], #categoryPills .dark\\:bg-white[data-cat]');
+      sessionStorage.setItem(STOCK_RETURN_KEY, JSON.stringify({
+        fromStock: true,
+        restorePending: Boolean(restorePending),
+        search: searchEl ? searchEl.value : '',
+        statusFilter: statusEl ? statusEl.value : 'all',
+        sort: sortEl ? sortEl.value : 'featured',
+        category: activeCatBtn ? activeCatBtn.getAttribute('data-cat') : 'All',
+        scrollY: typeof window.scrollY === 'number' ? Math.round(window.scrollY) : 0,
+        ts: Date.now()
+      }));
+    } catch (e) {}
+  }
+
+  function restoreHomepageStockIfPending() {
+    if (!isHomepage()) return;
+    try {
+      var raw = sessionStorage.getItem(STOCK_RETURN_KEY);
+      if (raw) {
+        var ctx = JSON.parse(raw);
+        if (ctx && ctx.fromStock === true && ctx.restorePending === true && (Date.now() - (ctx.ts || 0)) < 3600000) {
+          ctx.restorePending = false;
+          sessionStorage.setItem(STOCK_RETURN_KEY, JSON.stringify(ctx));
+
+          var applyFilters = function () {
+            if (ctx.category && ctx.category !== 'All') {
+              var catBtn = document.querySelector('#categoryPills [data-cat="' + ctx.category.replace(/"/g, '\\"') + '"]');
+              if (catBtn) catBtn.click();
+            }
+            var searchEl = document.getElementById('searchInput');
+            if (searchEl && typeof ctx.search === 'string' && ctx.search !== '') {
+              searchEl.value = ctx.search;
+              searchEl.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            var statusEl = document.getElementById('statusFilter');
+            if (statusEl && ctx.statusFilter && statusEl.value !== ctx.statusFilter) {
+              statusEl.value = ctx.statusFilter;
+              statusEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            var sortEl = document.getElementById('sortSelect');
+            if (sortEl && ctx.sort && sortEl.value !== ctx.sort) {
+              sortEl.value = ctx.sort;
+              sortEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (typeof ctx.scrollY === 'number' && ctx.scrollY > 0) {
+              try { window.scrollTo({ top: ctx.scrollY, behavior: 'instant' }); } catch (e) { window.scrollTo(0, ctx.scrollY); }
+            }
+          };
+
+          setTimeout(applyFilters, 140);
+          setTimeout(function () {
+            if (typeof ctx.scrollY === 'number' && ctx.scrollY > 0) {
+              try { window.scrollTo({ top: ctx.scrollY, behavior: 'instant' }); } catch (e) { window.scrollTo(0, ctx.scrollY); }
+            }
+          }, 320);
+          return;
+        }
+      }
+    } catch (e) {}
+
+    if (new URLSearchParams(location.search).get('focus') === 'search') {
+      setTimeout(function () {
+        var sr = document.getElementById('showroom');
+        var si = document.getElementById('searchInput');
+        if (sr) sr.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (si) setTimeout(function () { si.focus(); }, 200);
+      }, 150);
+    }
+  }
+
+  function bindHeader() {
+    var header = document.getElementById('top');
+    var menuBtn = document.getElementById('siteMenuBtn');
+    var drawer = document.getElementById('siteNavDrawer');
+    var backdrop = document.getElementById('siteNavBackdrop');
+    var closeBtn = document.getElementById('siteMenuCloseBtn');
+    if (!header || !menuBtn || !drawer || !backdrop) return;
+    if (header.dataset.drsHeaderBound === '1') {
+      syncLabels();
+      return;
+    }
+    header.dataset.drsHeaderBound = '1';
+
+    var isOpen = false;
+
+    function openMenu() {
+      if (isOpen) return;
+      isOpen = true;
+      drawer.hidden = false;
+      backdrop.hidden = false;
+      menuBtn.setAttribute('aria-expanded', 'true');
+      lockScroll();
+      requestAnimationFrame(function () {
+        drawer.classList.add('is-open');
+        backdrop.classList.add('is-open');
+        if (closeBtn) closeBtn.focus();
+      });
+    }
+
+    function closeMenu(opts) {
+      var restoreFocus = Boolean(opts && opts.restoreFocus);
+      if (!isOpen && drawer.hidden && !document.documentElement.classList.contains('drs-menu-open')) return;
+      isOpen = false;
+      drawer.classList.remove('is-open');
+      backdrop.classList.remove('is-open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+      drawer.hidden = true;
+      backdrop.hidden = true;
+      unlockScroll();
+      if (restoreFocus && menuBtn && typeof menuBtn.focus === 'function') {
+        menuBtn.focus();
+      }
+    }
+
+    menuBtn.addEventListener('click', function () {
+      if (isOpen) closeMenu({ restoreFocus: true });
+      else openMenu();
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        closeMenu({ restoreFocus: true });
+      });
+    }
+
+    backdrop.addEventListener('click', function () {
+      closeMenu({ restoreFocus: true });
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && isOpen) {
+        e.preventDefault();
+        closeMenu({ restoreFocus: true });
+      }
+    });
+
+    drawer.querySelectorAll('a[data-hdr-nav], button[data-hdr-nav]').forEach(function (item) {
+      item.addEventListener('click', function (e) {
+        var action = item.getAttribute('data-hdr-nav');
+        closeMenu({ restoreFocus: false });
+        if (action === 'search' && isHomepage()) {
+          e.preventDefault();
+          var showroom = document.getElementById('showroom');
+          var input = document.getElementById('searchInput');
+          if (showroom) showroom.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (input) setTimeout(function () { input.focus(); }, 180);
+          return;
+        }
+        if (isHomepage() && item.tagName === 'A') {
+          var href = item.getAttribute('href') || '';
+          var hashIdx = href.indexOf('#');
+          if (hashIdx !== -1) {
+            var targetId = href.slice(hashIdx + 1);
+            var target = document.getElementById(targetId);
+            if (target) {
+              e.preventDefault();
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              try { history.replaceState(null, '', '#' + targetId); } catch (err) {}
+            }
+          }
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-hdr-search-trigger]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        if (isHomepage()) {
+          e.preventDefault();
+          var showroom = document.getElementById('showroom');
+          var input = document.getElementById('searchInput');
+          if (showroom) showroom.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (input) setTimeout(function () { input.focus(); }, 180);
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-hdr-lang]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var nextLang = btn.getAttribute('data-hdr-lang');
+        if (window.DannyLang && typeof window.DannyLang.set === 'function') {
+          window.DannyLang.set(nextLang);
+        }
+        propagateLanguageToRoute(nextLang);
+        syncLabels();
+      });
+    });
+
+    document.querySelectorAll('[data-hdr-theme]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var nextMode = btn.getAttribute('data-hdr-theme');
+        if (window.DannyTheme && typeof window.DannyTheme.set === 'function') {
+          window.DannyTheme.set(nextMode);
+        }
+        syncLabels();
+      });
+    });
+
+    document.addEventListener('click', function (e) {
+      var backBtn = e.target && e.target.closest ? e.target.closest('#detailBackBtn') : null;
+      if (backBtn && isDetailPage() && !backBtn.closest('dialog')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        try {
+          var raw = sessionStorage.getItem(STOCK_RETURN_KEY);
+          if (raw) {
+            var ctx = JSON.parse(raw);
+            if (ctx && ctx.fromStock === true && (Date.now() - (ctx.ts || 0)) < 3600000) {
+              ctx.restorePending = true;
+              sessionStorage.setItem(STOCK_RETURN_KEY, JSON.stringify(ctx));
+            } else {
+              sessionStorage.removeItem(STOCK_RETURN_KEY);
+            }
+          }
+        } catch (err) {}
+        var targetHref = (backBtn.getAttribute('href') || '/#showroom').replace('#inventory', '#showroom');
+        window.location.href = targetHref;
+        return;
+      }
+
+      if (isHomepage()) {
+        var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (link) {
+          try {
+            var parsed = new URL(link.href, location.origin);
+            if (parsed.origin === location.origin && /\/(vehicle|stock)\//.test(parsed.pathname)) {
+              saveStockReturnState(false);
+            }
+          } catch (err) {}
+        }
+      }
+    }, true);
+
+    window.addEventListener('hashchange', function () {
+      if (isOpen) closeMenu({ restoreFocus: false });
+    });
+    window.addEventListener('pagehide', function () {
+      closeMenu({ restoreFocus: false });
+      if (isHomepage()) saveStockReturnState(false);
+    });
+
+    document.addEventListener('danny:language-change', syncLabels);
+    document.addEventListener('danny-theme-change', syncLabels);
+
+    if (isDetailPage()) {
+      var mo = new MutationObserver(function () { patchListingDom(); });
+      mo.observe(document.body, { childList: true, subtree: true });
+      patchListingDom();
+    } else if (isHomepage()) {
+      restoreHomepageStockIfPending();
+    }
+
+    window.DannyHeader = {
+      open: openMenu,
+      close: closeMenu,
+      sync: syncLabels,
+      isOpen: function () { return isOpen; }
+    };
+
+    syncLabels();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindHeader);
+  } else {
+    bindHeader();
+  }
+})();

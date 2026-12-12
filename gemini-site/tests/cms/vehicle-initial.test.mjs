@@ -11,7 +11,7 @@ test('first response contains real vehicle information and uploaded cover withou
  assert.match(html,/src="\/assets\/uploads\/car.webp"/);
  assert.match(html,/RM 328,000/);
  assert.ok(!html.includes('Loading'));
- assert.match(html,/href="\/Car-Recond-Japan\/#inventory"/);
+ assert.match(html,/href="\/Car-Recond-Japan\/#showroom"/);
 });
 
 test('initial view preserves unavailable status and escapes owner-provided text',()=>{

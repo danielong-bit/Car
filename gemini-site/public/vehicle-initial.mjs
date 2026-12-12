@@ -15,7 +15,7 @@ export function initialVehicleMarkup(input,document,{base='/',pathname='',origin
  const v=normalizeVehicle(input),title=[v.year,v.make,v.model,v.variant].filter(Boolean).join(' ');
  const hasPrice=Number(v.priceRm)>0;
  const money=n=>(n==null||Number(n)<=0)?'Enquire':'RM '+Number(n).toLocaleString('en-MY');
- const monthly=hasPrice?estimate(v,document.finance):null,stock=base+'#inventory';
+ const monthly=hasPrice?estimate(v,document.finance):null,stock=base+'#showroom';
  const phone=String(document.profile?.phone||'60125686528').replace(/\D/g,'')||'60125686528';
  const unavailable=['sold','reserved'].includes(v.status);
  const cleanOrigin=String(origin||'https://danny.stocklist.workers.dev').replace(/\/+$/,'');
