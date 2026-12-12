@@ -108,6 +108,35 @@ async function walk(directory, relative = '') {
   return files;
 }
 
+
+const TINT_CAR_ASSETS = {
+  'sedan-clear.webp': '1nBabXQW7XIjx7Pc2qMfVHlEaHn-WSoes',
+  'sedan-tinted.webp': '1U-wH0ClPGvcLbZibUP6Qj9yT2qy3IhD8',
+  'suv-clear.webp': '14fbyBsjSg2JcunUW23JNXSplXzhhtyrv',
+  'suv-tinted.webp': '1Jlm2RcpVom4G3srdx1k14XJgw35E0vVQ',
+  'mpv-clear.webp': '1P89OSWxLmmO_EzqFeVsIVRRsOXPfTWrU',
+  'mpv-tinted.webp': '1WaSLa9Eq6EzmiG6CTsHOOJ2K8bsj0dDZ',
+};
+
+async function ensureTintCarAssets() {
+  const dir = path.join(outputDirectory, 'assets', 'tint-cars');
+  await mkdir(dir, {recursive: true});
+  await Promise.all(Object.entries(TINT_CAR_ASSETS).map(async ([name, fileId]) => {
+    const dest = path.join(dir, name);
+    try {
+      const s = await stat(dest);
+      if (s.size > 10000) return;
+    } catch {}
+    const res = await fetch(`https://drive.google.com/uc?export=download&id=${fileId}`, {redirect: 'follow'});
+    if (!res.ok) throw new Error(`Failed to fetch tint asset ${name}: HTTP ${res.status}`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.subarray(0, 4).toString('ascii') !== 'RIFF' || buf.subarray(8, 12).toString('ascii') !== 'WEBP') {
+      throw new Error(`Invalid WebP payload for ${name}`);
+    }
+    await writeFile(dest, buf);
+  }));
+}
+
 async function copyPublicAssets() {
   for (const {absolute, relative} of await walk(publicAssetsPath)) {
     if (excludedPublicFiles.has(relative) || /^(?:admin|cms-studio|cms-import|cms-charts|audi|app|catalog|showroom-data|select-home|select-polish)(?:[.-]|$)/.test(relative) || /audi-s5-(hq|v2)\/.*\.(txt|b64)$/.test(relative)) continue;
@@ -219,8 +248,85 @@ async function bundleStylesheets(html) {
   });
 }
 
+const VISUAL_TINT_MARKUP = `        <div id="bentoTintTile" class="bento-tile no-tilt md:col-span-12 vt-tile">
+          <div id="tintSizeToggle" class="hidden" aria-hidden="true"></div>
+          <div class="vt-header">
+            <div>
+              <span class="vt-eyebrow">XPEL · 3M WINDOW FILM</span>
+              <h3 class="vt-title">Which one looks like your car?</h3>
+            </div>
+            <div id="vtMatchedChip" class="vt-matched-chip hidden">
+              <span id="vtMatchedText"></span>
+              <button type="button" id="vtMatchedClearBtn" class="vt-matched-clear" aria-label="Clear matched listing">Clear</button>
+            </div>
+          </div>
+
+          <div class="vt-root">
+            <div class="vt-controls-col">
+              <div id="vtCarPicker" class="vt-picker-grid" role="group" aria-label="Select vehicle body type"></div>
+
+              <div class="vt-pkg-section">
+                <div class="vt-pkg-header">
+                  <span class="vt-pkg-kicker">Film Package</span>
+                  <button type="button" id="vtUnsureBtn" aria-expanded="false" class="vt-unsure-toggle">Not sure? Tell us your car model.</button>
+                </div>
+                <div id="vtUnsureWrap" class="hidden">
+                  <input id="vtUnsureInput" type="text" placeholder="e.g. Toyota Crown, Harrier, Alphard" class="vt-unsure-input" aria-label="Your car model" />
+                </div>
+                <div id="tintPackageGrid" class="vt-pkg-grid"></div>
+              </div>
+
+              <div class="vt-quote-bar">
+                <div style="min-width:0;">
+                  <div id="tintSelectedName" class="vt-quote-name">XPEL Titan · Sedan</div>
+                  <div id="tintSelectedPrice" class="vt-quote-price">RM 3,000</div>
+                </div>
+                <a id="tintWhatsappBtn" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="vt-wa-btn"><span>Ask on WhatsApp</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
+              </div>
+            </div>
+
+            <div class="vt-stage-card">
+              <div class="vt-stage-top">
+                <div class="vt-mode-pill" role="group" aria-label="Window tint preview mode">
+                  <button type="button" id="vtModeClear" class="vt-mode-btn" aria-pressed="false">Clear</button>
+                  <button type="button" id="vtModeTinted" class="vt-mode-btn" aria-pressed="true">Tinted</button>
+                </div>
+                <span class="vt-badge-illus">Illustration only</span>
+              </div>
+
+              <div id="vtPreviewViewport" class="vt-stage-viewport"></div>
+
+              <div class="vt-stage-footer">
+                <div class="vt-stage-caption-row">
+                  <span id="vtStageCaption" class="vt-stage-caption-strong">Sedan · Tinted glass</span>
+                  <span class="vt-drag-hint">Drag to compare (optional)</span>
+                </div>
+                <input id="vtSplitSlider" type="range" min="0" max="100" value="100" class="vt-split-range" aria-label="Compare Clear and Tinted windows" />
+                <p class="vt-stage-disclaimer">Illustration only — window shade preview does not represent heat rejection or JPJ legal compliance.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+`;
+
+function injectVisualTintMarkup(html) {
+  if (!html.includes('id="bentoTintTile"')) return html;
+  let out = html.replace(
+    /[ \t]*<div id="bentoTintTile"[\s\S]*?(?=[ \t]*<div id="location")/,
+    VISUAL_TINT_MARKUP + '\n',
+  );
+  if (!out.includes('visual-tint.css')) {
+    out = out.replace('</head>', '  <link rel="stylesheet" href="/visual-tint.css?v=vt-20261212a" />\n</head>');
+  }
+  if (!out.includes('visual-tint.js')) {
+    out = out.replace('</body>', '  <script defer src="/visual-tint.js?v=vt-20261212a"></script>\n</body>');
+  }
+  return out;
+}
+
 async function renderTemplate(templateName, {route = '', title, bundleCss = true} = {}) {
   let html = await readFile(path.join(templatesPath, templateName), 'utf8');
+  if (templateName === 'index.html') html = injectVisualTintMarkup(html);
   if (title) html = html.replace(/<title>[^<]*<\/title>/i, `<title>${String(title).replaceAll('&','&amp;').replaceAll('<','&lt;')}</title>`);
 
   const canonicalPath = route ? `${basePath}${route.replace(/^\/+|\/+$/g, '')}/` : basePath;
@@ -346,6 +452,7 @@ for (const entry of await readdir(outputDirectory)) {
 }
 await prepareExhibition();
 await copyPublicAssets();
+await ensureTintCarAssets();
 await buildUiIslands(outputDirectory, {includeOwner: process.env.OWNER_WORKER_BUILD==='1'||previewEditor});
 await writeFile(path.join(outputDirectory,'published-baseline.json'),JSON.stringify({document:publicData}));
 const catalogOrigin = process.env.OWNER_WORKER_BUILD==='1'
