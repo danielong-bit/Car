@@ -5,6 +5,8 @@ import { buildVehicleOpenGraphMeta, injectVehicleOpenGraphHtml } from '../../pub
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
@@ -47,9 +49,16 @@ function makeDoc(vehicles) {
   };
 }
 
-test('GitHub Pages redirect script parses and preserves car path, query, and campaign tags', async () => {
+test('GitHub Pages redirect script parses and preserves car path, query, and campaign tags', async t => {
+  // Run the real build in isolation: the generator replaces its sibling dist-pages.
+  const buildRoot = await fs.mkdtemp(path.join(tmpdir(), 'showroom-redirect-'));
+  t.after(() => fs.rm(buildRoot, {recursive: true, force: true}));
+  const generator = 'scripts/build-pages-redirect.mjs';
+  await fs.mkdir(path.join(buildRoot, 'scripts'));
+  await fs.copyFile(path.join(siteRoot, generator), path.join(buildRoot, generator));
+  execFileSync(process.execPath, [generator], {cwd: buildRoot});
   for (const file of ['dist-pages/index.html', 'dist-pages/404.html']) {
-    const html = await fs.readFile(path.join(siteRoot, file), 'utf8');
+    const html = await fs.readFile(path.join(buildRoot, file), 'utf8');
     const match = html.match(/<script>([\s\S]*?)<\/script>/);
     assert.ok(match, `${file} should contain inline redirect script`);
     const scriptBody = match[1];

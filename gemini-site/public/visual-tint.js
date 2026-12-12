@@ -45,17 +45,17 @@
   }
 
   function formatRM(n) {
-    return 'RM ' + Number(n).toLocaleString('en-MY');
+    return Number.isFinite(n) && n > 0 ? 'RM ' + n.toLocaleString('en-MY') : 'Ask for a quote';
   }
 
   function getBodyType(id) {
-    return BODY_TYPES.find((b) => b.id === id || b.slug === id) || BODY_TYPES[0];
+    return BODY_TYPES.find((b) => b.id === id || b.slug === id);
   }
 
   function getConfirmedPrice(pkg, bodyTypeId) {
     const bt = getBodyType(bodyTypeId);
-    const raw = pkg && pkg.prices ? pkg.prices[bt.id] : null;
-    return typeof raw === 'number' && raw > 0 ? raw : null;
+    const raw = bt && pkg?.prices?.[bt.id];
+    return Number.isFinite(raw) && raw > 0 ? raw : null;
   }
 
   function inferBodyTypeFromVehicle(vehicle) {
@@ -80,15 +80,17 @@
   }
 
   function buildWhatsappMessage({ pkgLabel, bodyTypeId, confirmedPrice, stockId, carLabel, customModel }) {
+    const model = customModel?.trim();
+    if (model) return `Hi Danny, could I get a quote for ${pkgLabel} on my ${model}?`;
     const bt = getBodyType(bodyTypeId);
-    const parts = [`Hi Danny, I'd like to ask about ${pkgLabel} (${bt.label} - ${formatRM(confirmedPrice)})`];
+    const priced = bt && Number.isFinite(confirmedPrice) && confirmedPrice > 0;
+    const parts = [priced
+      ? `Hi Danny, I'd like to ask about ${pkgLabel} (${bt.label} - ${formatRM(confirmedPrice)})`
+      : `Hi Danny, could I get a quote for ${pkgLabel}`];
     if (stockId) {
       parts.push(carLabel ? `— ${carLabel} (Stock #${stockId})` : `— Stock #${stockId}`);
     }
-    if (customModel && customModel.trim()) {
-      parts.push(`— Car model: ${customModel.trim()}`);
-    }
-    return parts.join(' ') + '.';
+    return parts.join(' ') + (priced ? '.' : '?');
   }
 
   function initVisualTint() {
@@ -113,7 +115,8 @@
     if (!tile || !pickerEl || !stageEl || !pkgGrid) return;
 
     const state = {
-      bodyType: 'Standard',
+      bodyType: 'Standard', // null means quote only, not an implicit sedan
+      previewType: 'Standard',
       pkgId: 'xpel-titan',
       splitPct: 100, // 0 = Clear, 100 = Tinted
       listingStockId: '',
@@ -130,11 +133,8 @@
     }
 
     function getWaPhone() {
-      if (waBtn && waBtn.href) {
-        const m = waBtn.href.match(/wa\.me\/(\d+)/);
-        if (m) return m[1];
-      }
-      return WA_DEFAULT;
+      const link = document.getElementById('navPublicWhatsapp')?.href || waBtn?.href;
+      return link?.match(/wa\.me\/(\d+)/)?.[1] || WA_DEFAULT;
     }
 
     function applySplitVisual(pct, { animate = false } = {}) {
@@ -161,22 +161,26 @@
       if (stageCaption) {
         const bt = getBodyType(state.bodyType);
         const modeTxt = state.splitPct <= 10 ? 'Clear glass' : state.splitPct >= 90 ? 'Tinted glass' : 'Clear / Tinted split';
-        stageCaption.textContent = `${bt.label} · ${modeTxt}`;
+        stageCaption.textContent = `${bt?.label || 'Example'} · ${modeTxt}`;
       }
     }
 
     function renderPicker() {
-      pickerEl.innerHTML = BODY_TYPES.map((bt) => {
-        const active = bt.id === state.bodyType;
-        return `<button type="button" class="vt-car-btn" data-vt-body="${bt.id}" aria-pressed="${active}">
+      if (!pickerEl.childElementCount) pickerEl.innerHTML = BODY_TYPES.map((bt) =>
+        `<button type="button" class="vt-car-btn" data-vt-body="${bt.id}">
           <img src="${bt.tintedImg}" alt="" width="960" height="368" loading="eager" decoding="async" class="vt-car-thumb" />
           <span class="vt-car-label">${esc(bt.label)}</span>
-        </button>`;
-      }).join('');
+        </button>`
+      ).join('');
+      for (const btn of pickerEl.querySelectorAll('[data-vt-body]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.vtBody === state.bodyType));
+      }
     }
 
     function renderStage() {
-      const bt = getBodyType(state.bodyType);
+      // Keep the last illustration for comparing glass, never for pricing.
+      if (state.bodyType) state.previewType = state.bodyType;
+      const bt = getBodyType(state.previewType);
       const leftPct = 100 - state.splitPct;
       stageEl.innerHTML = `
         <img id="vtStageClearImg" src="${bt.clearImg}" alt="${esc(bt.label)} with clear windows" width="960" height="368" decoding="async" class="vt-stage-img vt-stage-clear" />
@@ -187,21 +191,27 @@
     }
 
     function renderPackagesAndQuote() {
+      if (!pkgGrid.childElementCount) pkgGrid.innerHTML = PACKAGES.map((p) =>
+        `<button type="button" data-vt-pkg="${p.id}" class="vt-pkg-btn">
+          <span class="vt-pkg-name">${esc(p.label)}</span>
+          <span class="vt-pkg-price"></span>
+        </button>`
+      ).join('');
+      for (const btn of pkgGrid.querySelectorAll('[data-vt-pkg]')) {
+        const pkg = PACKAGES.find((p) => p.id === btn.dataset.vtPkg);
+        const amount = getConfirmedPrice(pkg, state.bodyType);
+        btn.setAttribute('aria-pressed', String(btn.dataset.vtPkg === state.pkgId));
+        btn.querySelector('.vt-pkg-price').textContent = amount ? formatRM(amount) : '';
+      }
+      renderQuote();
+    }
+
+    function renderQuote() {
       const bt = getBodyType(state.bodyType);
       const pkg = PACKAGES.find((p) => p.id === state.pkgId) || PACKAGES[0];
       const confirmedPrice = getConfirmedPrice(pkg, state.bodyType);
-
-      pkgGrid.innerHTML = PACKAGES.map((p) => {
-        const act = p.id === state.pkgId;
-        const pPrice = getConfirmedPrice(p, state.bodyType);
-        return `<button type="button" data-vt-pkg="${p.id}" aria-pressed="${act}" class="vt-pkg-btn">
-          <div class="vt-pkg-name">${esc(p.label)}</div>
-          <div class="vt-pkg-price">${esc(formatRM(pPrice))}</div>
-        </button>`;
-      }).join('');
-
       if (nameEl) {
-        nameEl.textContent = `${pkg.label} · ${bt.label}`;
+        nameEl.textContent = [pkg.label, bt?.label || state.customModel.trim()].filter(Boolean).join(' · ');
       }
       if (priceEl) {
         priceEl.textContent = formatRM(confirmedPrice);
@@ -246,10 +256,18 @@
       const inferred = inferBodyTypeFromVehicle(vehicle);
       state.listingStockId = stockId;
       state.listingCarLabel = [vehicle.year, vehicle.make || vehicle.brand, vehicle.model].filter(Boolean).join(' ').trim();
-      if (inferred && !state.userOverrodeBody) {
+      if (!state.userOverrodeBody) {
         state.bodyType = inferred;
       }
       renderAll();
+    }
+
+    const unsureLabel = unsureBtn?.textContent;
+    function showModelInput(open) {
+      if (!unsureBtn || !unsureWrap) return;
+      unsureWrap.classList.toggle('hidden', !open);
+      unsureBtn.setAttribute('aria-expanded', String(open));
+      unsureBtn.textContent = open ? 'Hide model field' : state.customModel.trim() ? 'Edit car model' : unsureLabel;
     }
 
     pickerEl.addEventListener('click', (e) => {
@@ -257,6 +275,9 @@
       if (!btn) return;
       state.bodyType = btn.dataset.vtBody;
       state.userOverrodeBody = true;
+      state.customModel = '';
+      if (unsureInput) unsureInput.value = '';
+      showModelInput(false);
       renderAll();
     });
 
@@ -334,15 +355,24 @@
     }
     if (unsureBtn && unsureWrap) {
       unsureBtn.addEventListener('click', () => {
-        const isHidden = unsureWrap.classList.toggle('hidden');
-        unsureBtn.setAttribute('aria-expanded', String(!isHidden));
-        if (!isHidden && unsureInput) unsureInput.focus();
+        const open = unsureWrap.classList.contains('hidden');
+        showModelInput(open);
+        // Collapsing the field isn't confirmation of a car size.
+        if (!open) return;
+        state.bodyType = null;
+        state.userOverrodeBody = true;
+        state.listingStockId = '';
+        state.listingCarLabel = '';
+        renderPicker();
+        applySplitVisual(state.splitPct);
+        renderPackagesAndQuote();
+        unsureInput?.focus();
       });
     }
     if (unsureInput) {
       unsureInput.addEventListener('input', () => {
         state.customModel = unsureInput.value;
-        renderPackagesAndQuote();
+        renderQuote();
       });
     }
 
@@ -356,17 +386,12 @@
       const match = vehicles.find((v) =>
         normalizeStockId(v.stockId) === explicitTintStock || normalizeStockId(v.id) === explicitTintStock
       );
-      if (match) {
-        applyListingContext(match);
-      } else {
-        state.listingStockId = explicitTintStock;
-      }
+      if (match) applyListingContext(match);
+      else state.bodyType = null;
     }
 
     detectInitialListingContext();
     renderAll();
-    setTimeout(renderPackagesAndQuote, 450);
-    setTimeout(renderPackagesAndQuote, 1400);
 
     window.__visualTint = {
       BODY_TYPES,

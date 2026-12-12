@@ -20,4 +20,16 @@ test('an empty public stock snapshot builds and native upload keys remain canoni
  const {displayPhoto}=await import('../../.test-pages/site/photo-sources.mjs');
  assert.equal(displayPhoto('/assets/uploads/new.webp','card','/Car-Recond-Japan/'),'/Car-Recond-Japan/assets/uploads/new.webp');
  assert.ok(!html.includes('DEMO SHOWROOM'));
+ // Tint WebPs are fetched during the build, not stored in the public source directory.
+ for (const body of ['sedan', 'suv', 'mpv']) {
+  const assets = await Promise.all(['clear', 'tinted'].map(async mode => {
+   const file = `.test-pages/site/assets/tint-cars/${body}-${mode}.webp`;
+   const bytes = await readFile(file);
+   assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', file);
+   assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', file);
+   assert.equal(bytes.readUInt32LE(4) + 8, bytes.length, `Truncated WebP: ${file}`);
+   return bytes;
+  }));
+  assert.ok(!assets[0].equals(assets[1]), `${body} needs distinct Clear and Tinted images`);
+ }
 });

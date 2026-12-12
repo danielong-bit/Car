@@ -6,12 +6,14 @@ import {suggestFrame,frameControlsMarkup,bindPhotoFraming} from '../../public/ph
 import {normalizeVehicle} from '../../public/inventory-domain.mjs';
 
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-test('Next warms nearby photos and never pairs a new count with the previous photo while loading',async t=>{
+for(const saveData of [false,true])test(
+ saveData?'Save-Data avoids speculative photo loads and keeps counters in sync':'Gallery warms only the next photo and keeps counters in sync',
+ async t=>{
  const photos=['a','b','c'].map((name,index)=>({url:`/assets/${name}.jpg`,category:index===1?'Interior':'Exterior'}));
  const dom=new JSDOM(galleryMarkup(photos,'Car','en')+'<dialog id="photoModal"><div class="lightbox-stage"></div><img id="lightboxPhoto"><span id="photoTitle"></span><span id="lightboxCount"></span><button id="lightboxPrevious"></button><button id="lightboxNext"></button></dialog>',{url:'https://local.test/'});
  const previous=new Map(),pending=new Map(),loads=[];
  class FakeImage{set src(value){this.source=value;loads.push(value);}decode(){return new Promise(resolve=>pending.set(this.source,resolve));}}
- for(const [key,value] of Object.entries({document:dom.window.document,window:dom.window,Image:FakeImage})){
+ for(const [key,value] of Object.entries({document:dom.window.document,window:dom.window,Image:FakeImage,navigator:{connection:{saveData}}})){
   previous.set(key,Object.getOwnPropertyDescriptor(globalThis,key));Object.defineProperty(globalThis,key,{value,configurable:true,writable:true});
  }
  t.after(()=>{dom.window.close();for(const [key,value] of previous){if(value)Object.defineProperty(globalThis,key,value);else delete globalThis[key];}});
@@ -19,11 +21,12 @@ test('Next warms nearby photos and never pairs a new count with the previous pho
  doc.querySelector('#galleryThumbnails').scrollTo=()=>{};
  bindGallery(photos,'Car','en','/',()=>{});await tick();
  pending.get('/assets/a.jpg')();await tick();
- assert.ok(loads.includes('/assets/b.jpg'));assert.ok(loads.includes('/assets/c.jpg'));
+ assert.deepEqual(loads,saveData?['/assets/a.jpg']:['/assets/a.jpg','/assets/b.jpg']);
  doc.querySelector('#galleryNext').click();await tick();
  assert.equal(doc.querySelector('#vehicleGallery').dataset.photoLoading,'true');
  assert.equal(doc.querySelector('#galleryStageCount').textContent,'1 / 3');
  pending.get('/assets/b.jpg')();await tick();
+ assert.deepEqual(loads,saveData?['/assets/a.jpg','/assets/b.jpg']:['/assets/a.jpg','/assets/b.jpg','/assets/c.jpg']);
  assert.equal(doc.querySelector('#activePhoto').getAttribute('src'),'/assets/b.jpg');
  assert.equal(doc.querySelector('#galleryStageCount').textContent,'2 / 3');
  assert.equal(doc.querySelector('#galleryCaption').textContent,'Interior');

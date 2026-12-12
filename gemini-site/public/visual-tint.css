@@ -205,8 +205,9 @@
 .vt-unsure-toggle {
   background: transparent;
   border: 0;
+  min-height: 44px;
   padding: 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;
@@ -221,7 +222,7 @@
   box-sizing: border-box;
   padding: 0.6rem 0.85rem;
   border-radius: 0.85rem;
-  font-size: 13px;
+  font-size: 16px;
   background: var(--bg-subtle);
   border: 1.5px solid var(--border-subtle);
   color: var(--text-primary);
@@ -280,6 +281,7 @@
 
 .vt-quote-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
@@ -303,7 +305,7 @@
   letter-spacing: -0.02em;
   color: var(--text-primary);
   line-height: 1.15;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 400px) {
@@ -342,6 +344,13 @@
 
 .vt-wa-btn:active {
   transform: scale(0.98);
+}
+
+@media (max-width: 460px) {
+  .vt-quote-bar .vt-wa-btn {
+    width: 100%;
+    box-sizing: border-box;
+  }
 }
 
 .vt-stage-card {

@@ -273,10 +273,10 @@ const VISUAL_TINT_MARKUP = `        <div id="bentoTintTile" class="bento-tile no
               <div class="vt-pkg-section">
                 <div class="vt-pkg-header">
                   <span class="vt-pkg-kicker">Film Package</span>
-                  <button type="button" id="vtUnsureBtn" aria-expanded="false" class="vt-unsure-toggle">Not sure? Tell us your car model.</button>
+                  <button type="button" id="vtUnsureBtn" aria-controls="vtUnsureWrap" aria-expanded="false" class="vt-unsure-toggle">Not sure? Tell us your car model.</button>
                 </div>
                 <div id="vtUnsureWrap" class="hidden">
-                  <input id="vtUnsureInput" type="text" placeholder="e.g. Toyota Crown, Harrier, Alphard" class="vt-unsure-input" aria-label="Your car model" />
+                  <input id="vtUnsureInput" type="text" maxlength="80" placeholder="e.g. Toyota Sienta" class="vt-unsure-input" aria-label="Your car model" />
                 </div>
                 <div id="tintPackageGrid" class="vt-pkg-grid"></div>
               </div>
@@ -284,7 +284,7 @@ const VISUAL_TINT_MARKUP = `        <div id="bentoTintTile" class="bento-tile no
               <div class="vt-quote-bar">
                 <div style="min-width:0;">
                   <div id="tintSelectedName" class="vt-quote-name">XPEL Titan · Sedan</div>
-                  <div id="tintSelectedPrice" class="vt-quote-price">RM 3,000</div>
+                  <div id="tintSelectedPrice" class="vt-quote-price" role="status">RM 3,000</div>
                 </div>
                 <a id="tintWhatsappBtn" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="vt-wa-btn"><span>Ask on WhatsApp</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
               </div>
@@ -321,10 +321,10 @@ function injectVisualTintMarkup(html) {
     VISUAL_TINT_MARKUP + '\n',
   );
   if (!out.includes('visual-tint.css')) {
-    out = out.replace('</head>', '  <link rel="stylesheet" href="/visual-tint.css?v=vt-20261212a" />\n</head>');
+    out = out.replace('</head>', '  <link rel="stylesheet" href="/visual-tint.css?v=vt-20261212b" />\n</head>');
   }
   if (!out.includes('visual-tint.js')) {
-    out = out.replace('</body>', '  <script defer src="/visual-tint.js?v=vt-20261212a"></script>\n</body>');
+    out = out.replace('</body>', '  <script defer src="/visual-tint.js?v=vt-20261212b"></script>\n</body>');
   }
   return out;
 }
