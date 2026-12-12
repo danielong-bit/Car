@@ -31,12 +31,12 @@
     return p;
   }
 
-  function drawCover(ctx, img, x, y, w, h, fx = 0.5, fy = 0.5, zoom = 1.0) {
+  function drawCover(ctx, img, x, y, w, h, fx = 0.5, fy = 0.5, zoom = 1.0, offsetX = 0, offsetY = 0) {
     if (!img || !img.width || !img.height) return;
     const sc = Math.max(w / img.width, h / img.height) * zoom;
     const dw = img.width * sc;
     const dh = img.height * sc;
-    ctx.drawImage(img, x + (w - dw) * fx, y + (h - dh) * fy, dw, dh);
+    ctx.drawImage(img, x + (w - dw) * fx + offsetX, y + (h - dh) * fy + offsetY, dw, dh);
   }
 
   function formatRM(n) {
@@ -83,6 +83,11 @@
     return raw;
   }
 
+  function isMeaningfulCaption(cap) {
+    const c = String(cap || '').trim();
+    return Boolean(c && !/^(hero|photo|image|img|picture|\d+)$/i.test(c));
+  }
+
   function pickDefaultHighlights(vehicle, photos) {
     const heroUrl = photos[0]?.url || '';
     const others = photos.filter((p) => p.url !== heroUrl);
@@ -92,10 +97,10 @@
       || interior;
 
     const highlights = Array.isArray(vehicle.highlights) ? vehicle.highlights : [];
-    const h1Title = (interior && interior.caption && interior.caption !== 'Hero')
+    const h1Title = (interior && isMeaningfulCaption(interior.caption))
       ? interior.caption
       : (highlights[0] || 'Signature Interior');
-    const h2Title = (engineOrDetail && engineOrDetail.caption && engineOrDetail.caption !== 'Hero')
+    const h2Title = (engineOrDetail && isMeaningfulCaption(engineOrDetail.caption))
       ? engineOrDetail.caption
       : (vehicle.engine || highlights[1] || 'Performance Spec');
 
@@ -104,11 +109,17 @@
         photoUrl: interior ? interior.url : heroUrl,
         eyebrow: interior && /interior|cabin|seat/i.test(interior.category) ? 'Interior Highlight' : 'Key Highlight',
         title: String(h1Title).slice(0, 34),
+        fx: 50,
+        fy: 45,
+        zoom: 1.0,
       },
       {
         photoUrl: engineOrDetail ? engineOrDetail.url : heroUrl,
         eyebrow: engineOrDetail && /engine/i.test(engineOrDetail.category) ? 'Powertrain' : 'Spec Highlight',
         title: String(h2Title).slice(0, 34),
+        fx: 50,
+        fy: 45,
+        zoom: 1.0,
       },
     ];
   }
@@ -137,7 +148,8 @@
       ratio: '1:1', // '1:1' (1080x1080) or '4:5' (1080x1350)
       highlightCount: photos.length >= 2 ? 2 : 0, // 0 = Hide, 1, or 2
       showPrice: Number(vehicle?.price ?? vehicle?.priceRm ?? 0) > 0,
-      carYOffset: 45,
+      carXOffset: 0,
+      carYOffset: 40,
       carZoom: 1.06,
       h1,
       h2,
@@ -170,15 +182,16 @@
     ctx.fillStyle = '#09090b';
     ctx.fillRect(0, 0, W, H);
 
-    // 2. Hero car photo (full-bleed from y=0 to footer start — ZERO horizontal seam!)
+    // 2. Hero car photo — unrestricted X/Y/Zoom positioning so any car framing fits cleanly
     const footerY = 845 + extraH;
-    const heroYShift = (Number(st.carYOffset) || 0) + Math.round(extraH * 0.45);
-    const heroZoom = Math.max(1.0, Math.min(1.6, Number(st.carZoom) || 1.06));
+    const heroXShift = Number(st.carXOffset) || 0;
+    const heroYShift = Number(st.carYOffset) || 0;
+    const heroZoom = Math.max(0.7, Math.min(2.5, Number(st.carZoom) || 1.06));
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, W, footerY);
     ctx.clip();
-    drawCover(ctx, heroImg, 0, heroYShift, W, footerY, 0.48, 0.22, heroZoom);
+    drawCover(ctx, heroImg, 0, 0, W, footerY, 0.5, 0.5, heroZoom, heroXShift, heroYShift);
     ctx.restore();
 
     // 3. Seamless top obsidian gradient (minimal when highlights are hidden)
@@ -204,8 +217,8 @@
     ctx.fillText(st.originTag || 'SHAH ALAM · JAPAN SPEC', W - 56, 55);
     ctx.restore();
 
-    // 5. Compact Apple Obsidian highlight cards (0 = hidden, 1, or 2 — matches approved dark glass style)
-    const drawHighlight = (img, x, y, w, h, eyebrow, title) => {
+    // 5. Compact Apple Obsidian highlight cards with per-card pan/zoom controls
+    const drawHighlight = (img, x, y, w, h, slot) => {
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,0.55)';
       ctx.shadowBlur = 26;
@@ -216,12 +229,16 @@
       ctx.fill();
       ctx.restore();
 
-      const hasText = Boolean(String(eyebrow || '').trim() || String(title || '').trim());
+      const hasText = Boolean(String(slot.eyebrow || '').trim() || String(slot.title || '').trim());
+      const fx = Math.max(0, Math.min(1, (Number(slot.fx ?? 50)) / 100));
+      const fy = Math.max(0, Math.min(1, (Number(slot.fy ?? 45)) / 100));
+      const zoom = Math.max(1.0, Math.min(2.6, Number(slot.zoom) || 1.0));
+
       ctx.save();
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, 20);
       ctx.clip();
-      drawCover(ctx, img, x, y, w, h, 0.5, 0.45, 1.0);
+      drawCover(ctx, img, x, y, w, h, fx, fy, zoom);
       if (hasText) {
         const scrim = ctx.createLinearGradient(x, y + h * 0.25, x, y + h);
         scrim.addColorStop(0, 'rgba(9,9,11,0.05)');
@@ -243,10 +260,10 @@
         ctx.textAlign = 'left';
         ctx.fillStyle = '#a1a1aa';
         ctx.font = `600 15px ${FONT_STACK}`;
-        ctx.fillText(String(eyebrow || '').toUpperCase(), x + 18, y + h - 42, w - 36);
+        ctx.fillText(String(slot.eyebrow || '').toUpperCase(), x + 18, y + h - 42, w - 36);
         ctx.fillStyle = '#fafafa';
         ctx.font = `700 22px ${FONT_STACK}`;
-        ctx.fillText(String(title || ''), x + 18, y + h - 16, w - 36);
+        ctx.fillText(String(slot.title || ''), x + 18, y + h - 16, w - 36);
         ctx.restore();
       }
     };
@@ -254,20 +271,19 @@
     const cardY = 92 + Math.round(extraH * 0.06);
     const cardH = st.ratio === '4:5' ? 196 : 168;
     if (st.highlightCount === 2) {
-      drawHighlight(h1Img, 56, cardY, 466, cardH, st.h1.eyebrow, st.h1.title);
-      drawHighlight(h2Img, 558, cardY, 466, cardH, st.h2.eyebrow, st.h2.title);
+      drawHighlight(h1Img, 56, cardY, 466, cardH, st.h1);
+      drawHighlight(h2Img, 558, cardY, 466, cardH, st.h2);
     } else if (st.highlightCount === 1) {
-      drawHighlight(h1Img, 180, cardY, 720, cardH + 16, st.h1.eyebrow, st.h1.title);
+      drawHighlight(h1Img, 180, cardY, 720, cardH + 16, st.h1);
     }
 
-    // Optional Layer 3: If this car has a pre-generated Nano Banana 3 transparent car cutout,
-    // layer it in front of the highlight cards for the 3D roofline overlap effect.
+    // Optional Layer 3: Pre-generated transparent car cutout if present
     if (cutoutImg) {
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, W, footerY);
       ctx.clip();
-      drawCover(ctx, cutoutImg, 0, heroYShift, W, footerY, 0.48, 0.22, heroZoom);
+      drawCover(ctx, cutoutImg, 0, 0, W, footerY, 0.5, 0.5, heroZoom, heroXShift, heroYShift);
       ctx.restore();
     }
 
@@ -282,7 +298,6 @@
     ctx.fillStyle = '#09090b';
     ctx.fillRect(0, footerY, W, H - footerY);
 
-    // Subtle hairline separator
     ctx.fillStyle = 'rgba(255,255,255,0.10)';
     ctx.fillRect(56, footerY - 9, W - 112, 1);
 
@@ -379,15 +394,15 @@
     style.textContent = `
       #dannyPosterModal { position:fixed; inset:0; z-index:95; display:none; align-items:center; justify-content:center; padding:12px; background:rgba(0,0,0,0.78); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
       #dannyPosterModal.is-open { display:flex; }
-      .dp-sheet { width:100%; max-width:920px; max-height:92vh; overflow-y:auto; border-radius:24px; background:#0c0c0f; color:#fafafa; border:1px solid rgba(255,255,255,0.12); box-shadow:0 30px 90px rgba(0,0,0,0.65); display:flex; flex-direction:column; font-family:${FONT_STACK}; }
+      .dp-sheet { width:100%; max-width:980px; max-height:92vh; overflow-y:auto; border-radius:24px; background:#0c0c0f; color:#fafafa; border:1px solid rgba(255,255,255,0.12); box-shadow:0 30px 90px rgba(0,0,0,0.65); display:flex; flex-direction:column; font-family:${FONT_STACK}; }
       .dp-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-bottom:1px solid rgba(255,255,255,0.08); position:sticky; top:0; background:rgba(12,12,15,0.92); backdrop-filter:blur(12px); z-index:4; }
       .dp-title { font-size:15px; font-weight:700; letter-spacing:-0.01em; margin:0; }
       .dp-sub { font-size:11px; color:#a1a1aa; margin:2px 0 0; }
       .dp-close { width:40px; height:40px; min-width:40px; border-radius:999px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.06); color:#fff; font-size:20px; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
       .dp-close:hover { background:rgba(255,255,255,0.14); }
       .dp-body { display:grid; grid-template-columns:1fr; gap:16px; padding:16px 18px 20px; }
-      @media (min-width: 820px) { .dp-body.has-custom { grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr); align-items:start; } }
-      .dp-preview-col { display:flex; flex-direction:column; align-items:center; gap:12px; }
+      @media (min-width: 820px) { .dp-body.has-custom { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; } }
+      .dp-preview-col { display:flex; flex-direction:column; align-items:center; gap:12px; position:sticky; top:76px; }
       .dp-canvas-wrap { width:100%; max-width:440px; border-radius:16px; overflow:hidden; border:1px solid rgba(255,255,255,0.12); background:#09090b; box-shadow:0 16px 40px rgba(0,0,0,0.45); }
       .dp-canvas-wrap canvas { display:block; width:100%; height:auto; }
       .dp-actions { width:100%; max-width:440px; display:flex; flex-wrap:wrap; gap:8px; }
@@ -403,11 +418,16 @@
       .dp-pill[aria-pressed="true"] { background:#ffffff; color:#09090b; border-color:#ffffff; }
       .dp-custom-panel { display:none; flex-direction:column; gap:14px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.09); border-radius:18px; padding:14px; }
       .dp-custom-panel.is-open { display:flex; }
-      .dp-field { display:flex; flex-direction:column; gap:6px; }
-      .dp-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#a1a1aa; display:flex; justify-content:space-between; }
-      .dp-input { width:100%; min-height:40px; padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.14); background:#18181b; color:#fff; font-size:13px; box-sizing:border-box; }
+      .dp-section { display:flex; flex-direction:column; gap:8px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08); }
+      .dp-section:first-child { padding-top:0; border-top:none; }
+      .dp-field { display:flex; flex-direction:column; gap:5px; }
+      .dp-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#a1a1aa; display:flex; justify-content:space-between; align-items:center; }
+      .dp-reset-btn { font-size:11px; font-weight:600; color:#38bdf8; background:none; border:none; padding:2px 6px; cursor:pointer; text-transform:none; letter-spacing:0; }
+      .dp-reset-btn:hover { text-decoration:underline; }
+      .dp-input { width:100%; min-height:38px; padding:7px 10px; border-radius:10px; border:1px solid rgba(255,255,255,0.14); background:#18181b; color:#fff; font-size:13px; box-sizing:border-box; }
       .dp-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-      .dp-thumbs { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; }
+      .dp-row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+      .dp-thumbs { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; max-height:142px; overflow-y:auto; padding-right:2px; }
       .dp-thumb { aspect-ratio:4/3; border-radius:8px; overflow:hidden; border:2px solid transparent; padding:0; cursor:pointer; background:#18181b; }
       .dp-thumb[aria-pressed="true"] { border-color:#38bdf8; }
       .dp-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
@@ -450,45 +470,89 @@
           </div>
 
           <div id="dpCustomPanel" class="dp-custom-panel">
-            <div class="dp-field">
+            <div class="dp-section">
               <div class="dp-label"><span>Highlights</span></div>
               <div class="dp-pills" role="group" aria-label="Highlight card count">
                 <button type="button" class="dp-pill" data-dp-hl="2" aria-pressed="true">2 Cards</button>
                 <button type="button" class="dp-pill" data-dp-hl="1" aria-pressed="false">1 Card</button>
                 <button type="button" class="dp-pill" data-dp-hl="0" aria-pressed="false">Hide</button>
               </div>
+              <label class="dp-toggle-row">
+                <span>Show Price on Poster</span>
+                <input id="dpShowPrice" type="checkbox" checked />
+              </label>
             </div>
 
-            <div class="dp-row">
-              <div class="dp-field">
-                <label class="dp-label" for="dpCarY"><span>Car Position</span><span id="dpCarYVal">+45</span></label>
-                <input id="dpCarY" type="range" min="-60" max="210" step="5" value="45" class="dp-range" />
+            <div class="dp-section">
+              <div class="dp-label">
+                <span>Main Car Photo</span>
+                <button type="button" id="dpResetCarBtn" class="dp-reset-btn">Reset</button>
               </div>
-              <div class="dp-field">
-                <label class="dp-label" for="dpCarZoom"><span>Car Zoom</span><span id="dpCarZoomVal">1.06×</span></label>
-                <input id="dpCarZoom" type="range" min="1.00" max="1.45" step="0.02" value="1.06" class="dp-range" />
+              <div class="dp-row-3">
+                <div class="dp-field">
+                  <label class="dp-label" for="dpCarY"><span>Up / Down</span><span id="dpCarYVal">+40</span></label>
+                  <input id="dpCarY" type="range" min="-450" max="450" step="5" value="40" class="dp-range" />
+                </div>
+                <div class="dp-field">
+                  <label class="dp-label" for="dpCarX"><span>Left / Right</span><span id="dpCarXVal">0</span></label>
+                  <input id="dpCarX" type="range" min="-360" max="360" step="5" value="0" class="dp-range" />
+                </div>
+                <div class="dp-field">
+                  <label class="dp-label" for="dpCarZoom"><span>Zoom</span><span id="dpCarZoomVal">1.06×</span></label>
+                  <input id="dpCarZoom" type="range" min="0.80" max="2.20" step="0.02" value="1.06" class="dp-range" />
+                </div>
               </div>
+              <div id="dpHeroThumbs" class="dp-thumbs"></div>
             </div>
 
-            <label class="dp-toggle-row">
-              <span>Show Price on Poster</span>
-              <input id="dpShowPrice" type="checkbox" checked />
-            </label>
-
-            <div id="dpSlot1Box" class="dp-field">
-              <div class="dp-label"><span>Highlight 1 (Left)</span></div>
+            <div id="dpSlot1Box" class="dp-section">
+              <div class="dp-label">
+                <span>Highlight 1 (Left)</span>
+                <button type="button" id="dpResetH1Btn" class="dp-reset-btn">Reset</button>
+              </div>
               <div class="dp-row">
                 <input id="dpH1Eye" type="text" class="dp-input" placeholder="Eyebrow (e.g. Interior)" />
                 <input id="dpH1Title" type="text" class="dp-input" placeholder="Headline" />
               </div>
+              <div class="dp-row-3">
+                <div class="dp-field">
+                  <label class="dp-label" for="dpH1Y"><span>Up / Down</span><span id="dpH1YVal">45%</span></label>
+                  <input id="dpH1Y" type="range" min="0" max="100" step="2" value="45" class="dp-range" />
+                </div>
+                <div class="dp-field">
+                  <label class="dp-label" for="dpH1X"><span>Left / Right</span><span id="dpH1XVal">50%</span></label>
+                  <input id="dpH1X" type="range" min="0" max="100" step="2" value="50" class="dp-range" />
+                </div>
+                <div class="dp-field">
+                  <label class="dp-label" for="dpH1Zoom"><span>Zoom</span><span id="dpH1ZoomVal">1.00×</span></label>
+                  <input id="dpH1Zoom" type="range" min="1.00" max="2.40" step="0.05" value="1.00" class="dp-range" />
+                </div>
+              </div>
               <div id="dpSlot1Thumbs" class="dp-thumbs"></div>
             </div>
 
-            <div id="dpSlot2Box" class="dp-field">
-              <div class="dp-label"><span>Highlight 2 (Right)</span></div>
+            <div id="dpSlot2Box" class="dp-section">
+              <div class="dp-label">
+                <span>Highlight 2 (Right)</span>
+                <button type="button" id="dpResetH2Btn" class="dp-reset-btn">Reset</button>
+              </div>
               <div class="dp-row">
                 <input id="dpH2Eye" type="text" class="dp-input" placeholder="Eyebrow (e.g. Powertrain)" />
                 <input id="dpH2Title" type="text" class="dp-input" placeholder="Headline" />
+              </div>
+              <div class="dp-row-3">
+                <div class="dp-field">
+                  <label class="dp-label" for="dpH2Y"><span>Up / Down</span><span id="dpH2YVal">45%</span></label>
+                  <input id="dpH2Y" type="range" min="0" max="100" step="2" value="45" class="dp-range" />
+                </div>
+                <div class="dp-field">
+                  <label class="dp-label" for="dpH2X"><span>Left / Right</span><span id="dpH2XVal">50%</span></label>
+                  <input id="dpH2X" type="range" min="0" max="100" step="2" value="50" class="dp-range" />
+                </div>
+                <div class="dp-field">
+                  <label class="dp-label" for="dpH2Zoom"><span>Zoom</span><span id="dpH2ZoomVal">1.00×</span></label>
+                  <input id="dpH2Zoom" type="range" min="1.00" max="2.40" step="0.05" value="1.00" class="dp-range" />
+                </div>
               </div>
               <div id="dpSlot2Thumbs" class="dp-thumbs"></div>
             </div>
@@ -555,23 +619,94 @@
       customBtn.textContent = open ? 'Hide Customize' : 'Customize';
     });
 
+    // Main Car sliders + Reset
     const carYInput = modal.querySelector('#dpCarY');
     const carYVal = modal.querySelector('#dpCarYVal');
+    const carXInput = modal.querySelector('#dpCarX');
+    const carXVal = modal.querySelector('#dpCarXVal');
+    const carZoomInput = modal.querySelector('#dpCarZoom');
+    const carZoomVal = modal.querySelector('#dpCarZoomVal');
+
+    const syncCarReadouts = () => {
+      carYInput.value = String(activeState.carYOffset);
+      carYVal.textContent = (activeState.carYOffset > 0 ? '+' : '') + activeState.carYOffset;
+      carXInput.value = String(activeState.carXOffset);
+      carXVal.textContent = (activeState.carXOffset > 0 ? '+' : '') + activeState.carXOffset;
+      carZoomInput.value = String(activeState.carZoom);
+      carZoomVal.textContent = activeState.carZoom.toFixed(2) + '×';
+    };
+
     carYInput.addEventListener('input', () => {
       if (!activeState) return;
       activeState.carYOffset = Number(carYInput.value);
-      carYVal.textContent = (activeState.carYOffset >= 0 ? '+' : '') + activeState.carYOffset;
+      syncCarReadouts();
       scheduleRender();
     });
-
-    const carZoomInput = modal.querySelector('#dpCarZoom');
-    const carZoomVal = modal.querySelector('#dpCarZoomVal');
+    carXInput.addEventListener('input', () => {
+      if (!activeState) return;
+      activeState.carXOffset = Number(carXInput.value);
+      syncCarReadouts();
+      scheduleRender();
+    });
     carZoomInput.addEventListener('input', () => {
       if (!activeState) return;
       activeState.carZoom = Number(carZoomInput.value);
-      carZoomVal.textContent = activeState.carZoom.toFixed(2) + '×';
+      syncCarReadouts();
       scheduleRender();
     });
+    modal.querySelector('#dpResetCarBtn').addEventListener('click', () => {
+      if (!activeState) return;
+      activeState.carXOffset = 0;
+      activeState.carYOffset = 40;
+      activeState.carZoom = 1.06;
+      syncCarReadouts();
+      scheduleRender();
+    });
+
+    // Highlight 1 & 2 text + pan/zoom sliders + Reset
+    const bindSlotControls = (slotKey, prefix) => {
+      const eyeEl = modal.querySelector(`#${prefix}Eye`);
+      const titleEl = modal.querySelector(`#${prefix}Title`);
+      const yEl = modal.querySelector(`#${prefix}Y`);
+      const yVal = modal.querySelector(`#${prefix}YVal`);
+      const xEl = modal.querySelector(`#${prefix}X`);
+      const xVal = modal.querySelector(`#${prefix}XVal`);
+      const zEl = modal.querySelector(`#${prefix}Zoom`);
+      const zVal = modal.querySelector(`#${prefix}ZoomVal`);
+
+      const syncSlot = () => {
+        const s = activeState[slotKey];
+        eyeEl.value = s.eyebrow;
+        titleEl.value = s.title;
+        yEl.value = String(s.fy);
+        yVal.textContent = `${s.fy}%`;
+        xEl.value = String(s.fx);
+        xVal.textContent = `${s.fx}%`;
+        zEl.value = String(s.zoom);
+        zVal.textContent = `${s.zoom.toFixed(2)}×`;
+      };
+
+      eyeEl.addEventListener('input', () => { if (activeState) { activeState[slotKey].eyebrow = eyeEl.value; scheduleRender(); } });
+      titleEl.addEventListener('input', () => { if (activeState) { activeState[slotKey].title = titleEl.value; scheduleRender(); } });
+      yEl.addEventListener('input', () => { if (activeState) { activeState[slotKey].fy = Number(yEl.value); yVal.textContent = `${activeState[slotKey].fy}%`; scheduleRender(); } });
+      xEl.addEventListener('input', () => { if (activeState) { activeState[slotKey].fx = Number(xEl.value); xVal.textContent = `${activeState[slotKey].fx}%`; scheduleRender(); } });
+      zEl.addEventListener('input', () => { if (activeState) { activeState[slotKey].zoom = Number(zEl.value); zVal.textContent = `${activeState[slotKey].zoom.toFixed(2)}×`; scheduleRender(); } });
+
+      modal.querySelector(`#dpReset${slotKey === 'h1' ? 'H1' : 'H2'}Btn`).addEventListener('click', () => {
+        if (!activeState) return;
+        activeState[slotKey].fx = 50;
+        activeState[slotKey].fy = 45;
+        activeState[slotKey].zoom = 1.0;
+        syncSlot();
+        scheduleRender();
+      });
+
+      return syncSlot;
+    };
+
+    modal._syncCarReadouts = syncCarReadouts;
+    modal._syncH1 = bindSlotControls('h1', 'dpH1');
+    modal._syncH2 = bindSlotControls('h2', 'dpH2');
 
     const showPriceInput = modal.querySelector('#dpShowPrice');
     showPriceInput.addEventListener('change', () => {
@@ -579,19 +714,6 @@
       activeState.showPrice = showPriceInput.checked;
       scheduleRender();
     });
-
-    const bindText = (id, slotKey, prop) => {
-      const el = modal.querySelector(id);
-      el.addEventListener('input', () => {
-        if (!activeState) return;
-        activeState[slotKey][prop] = el.value;
-        scheduleRender();
-      });
-    };
-    bindText('#dpH1Eye', 'h1', 'eyebrow');
-    bindText('#dpH1Title', 'h1', 'title');
-    bindText('#dpH2Eye', 'h2', 'eyebrow');
-    bindText('#dpH2Title', 'h2', 'title');
 
     const getFilename = () => {
       const slug = (activeState?.title || 'danny-recon').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -637,8 +759,7 @@
 
   function populateThumbs(container, photos, selectedUrl, onPick) {
     container.innerHTML = '';
-    const slice = photos.slice(0, 12);
-    slice.forEach((p, idx) => {
+    photos.forEach((p, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'dp-thumb';
@@ -663,19 +784,13 @@
     activeState = buildPosterDefaults(vehicle);
     const modal = ensureModal();
 
-    // Reset UI controls to vehicle defaults (Customize collapsed for clean buyer view)
     modal.querySelector('#dpModalTitle').textContent = `Poster · ${activeState.title}`;
     modal.querySelectorAll('[data-dp-ratio]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-dp-ratio') === activeState.ratio)));
     modal.querySelectorAll('[data-dp-hl]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-dp-hl')) === activeState.highlightCount)));
-    modal.querySelector('#dpCarY').value = String(activeState.carYOffset);
-    modal.querySelector('#dpCarYVal').textContent = (activeState.carYOffset >= 0 ? '+' : '') + activeState.carYOffset;
-    modal.querySelector('#dpCarZoom').value = String(activeState.carZoom);
-    modal.querySelector('#dpCarZoomVal').textContent = activeState.carZoom.toFixed(2) + '×';
     modal.querySelector('#dpShowPrice').checked = activeState.showPrice;
-    modal.querySelector('#dpH1Eye').value = activeState.h1.eyebrow;
-    modal.querySelector('#dpH1Title').value = activeState.h1.title;
-    modal.querySelector('#dpH2Eye').value = activeState.h2.eyebrow;
-    modal.querySelector('#dpH2Title').value = activeState.h2.title;
+    modal._syncCarReadouts();
+    modal._syncH1();
+    modal._syncH2();
     modal.querySelector('#dpSlot1Box').style.display = activeState.highlightCount >= 1 ? 'flex' : 'none';
     modal.querySelector('#dpSlot2Box').style.display = activeState.highlightCount >= 2 ? 'flex' : 'none';
 
@@ -686,6 +801,10 @@
     customBtn.setAttribute('aria-expanded', 'false');
     customBtn.textContent = 'Customize';
 
+    populateThumbs(modal.querySelector('#dpHeroThumbs'), activeState.photos, activeState.heroUrl, (url) => {
+      activeState.heroUrl = url;
+      modal._scheduleRender();
+    });
     populateThumbs(modal.querySelector('#dpSlot1Thumbs'), activeState.photos, activeState.h1.photoUrl, (url) => {
       activeState.h1.photoUrl = url;
       modal._scheduleRender();
@@ -704,7 +823,6 @@
     const modal = document.getElementById('dannyPosterModal');
     if (modal && modal._closeModal) modal._closeModal();
   }
-
 
   // === AUTO-MOUNT ON BUYER-SIDE DETAIL MODAL & STANDALONE VEHICLE PAGES ===
   let publishedVehiclesPromise = null;

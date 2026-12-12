@@ -504,7 +504,7 @@
 
     if (!document.querySelector('script[src*="poster-studio.js"]')) {
       var ps = document.createElement('script');
-      ps.src = '/poster-studio.js?v=poster-20261212a';
+      ps.src = '/poster-studio.js?v=poster-20261212b';
       document.body.appendChild(ps);
     }
 
