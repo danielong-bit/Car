@@ -76,6 +76,21 @@ for (const width of [1280, 390]) test(`homepage at ${width}px renders stock stat
   assert.match(address, /4, Jalan Para U8\/103/);
   assert.ok(new URL(doc.querySelector('#locMapsLink').href).searchParams.get('query').includes(address));
   assert.ok(new URL(doc.querySelector('#locWazeLink').href).searchParams.get('q').includes(address));
+  // Reading directions and changing showroom must not contact Google until explicitly previewed.
+  const frame = doc.querySelector('#googleMapFrame');
+  const panel = doc.querySelector('#showroomMapPanel');
+  assert.equal(frame.getAttribute('src'), 'about:blank');
+  doc.querySelector('[data-loc-id="zaman-motors"]').click();
+  assert.equal(frame.getAttribute('src'), 'about:blank');
+  assert.match(doc.querySelector('#locWazeLink').href, /Zaman/);
+  panel.open = true;
+  panel.dispatchEvent(new win.Event('toggle'));
+  assert.match(frame.src, /Zaman/);
+  doc.querySelector('[data-loc-id="mai-auto"]').click();
+  assert.match(frame.src, /Mai/);
+  panel.open = false;
+  doc.querySelector('[data-loc-id="zaman-motors"]').click();
+  assert.match(frame.src, /Mai/);
   assert.equal(doc.querySelectorAll('#deliveryRail img').length, 1);
   assert.equal(doc.querySelector('#deliveryRail img').alt, 'Approved delivery');
   assert.doesNotMatch(doc.querySelector('main').textContent, /Marcus Tan|Jason Lim|Kelvin Wong|Mont Kiara|Subang Jaya|Petaling Jaya|Verified Owner/);
@@ -89,5 +104,19 @@ for (const width of [1280, 390]) test(`homepage at ${width}px renders stock stat
   await new Promise(resolve => win.setTimeout(resolve, 125));
   assert.equal(cards().length, 1);
   assert.equal(cards()[0].querySelector('[data-open-detail]').dataset.openDetail, 'fixture-available');
+  // A stale search and status must not leak into the advertised monthly match count.
+  doc.querySelector('#showroom').scrollIntoView = () => {};
+  input.value = 'no matches';
+  input.dispatchEvent(new win.Event('input', {bubbles:true}));
+  const status = doc.querySelector('#statusFilter');
+  status.value = 'Sold';
+  status.dispatchEvent(new win.Event('change', {bubbles:true}));
+  assert.equal(cards().length, 0);
+  assert.equal(doc.querySelector('#bentoMatchCount').textContent, '1');
+  doc.querySelector('#bentoFilterJumpBtn').click();
+  assert.equal(input.value, '');
+  assert.equal(status.value, 'In Stock');
+  assert.equal(cards().length, 1);
+  assert.match(cards()[0].textContent, /#01507/);
   assert.deepEqual(errors, []);
 });

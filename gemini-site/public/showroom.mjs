@@ -1,3 +1,4 @@
+import {listingView,listingEnquiry} from './listing-focus.mjs';
 import {photoFrameStyle} from './photo-framing.mjs';
 import {displayPhoto,photoMeta} from './photo-sources.mjs';
 import {pickBestCoverPhoto} from './photo-layout.mjs';
@@ -508,7 +509,7 @@ function renderHome(){
   void openVehicleDetailModal(urlVehicleId||activeModalVehicleId,{pushHistory:false});
  }
 }
-let detailObserver,activeModalVehicleId=null,activeDetailVehicleId=null,lastDetailTrigger=null,defaultHomeTitle='',savedScrollY=0;
+let listingObserver,detailObserver,activeModalVehicleId=null,activeDetailVehicleId=null,lastDetailTrigger=null,defaultHomeTitle='',savedScrollY=0;
 function findVehicleInStore(vehicleId){
  if(!vehicleId)return null;
  const key=String(vehicleId).trim();
@@ -685,9 +686,15 @@ async function renderDetail(targetNode=$('#vehicleContent'),vehicleOverride=null
  detailObserver?.disconnect();
  if(!targetNode)return;
  const parts=location.pathname.split('/').filter(Boolean),id=vehicleOverride?.id||new URLSearchParams(location.search).get('vehicle')||decodeURIComponent(parts.at(-1)||''),v=vehicleOverride||d.vehicles.find(v=>v.id===id||v.stockId===id||((id==='audi'||id==='audi.html')&&v.id==='audi-s5')),tr=translator(lang);
- if(!v){activeDetailVehicleId=null;targetNode.innerHTML=`<div class="empty-state"><h1>${t('Vehicle not found')}</h1><p>${t('The car may no longer be listed. Browse current stock or contact Danny.')}</p><a class="button" href="${url('#inventory')}">${t('Back to stock')}</a></div>`;translate();return;}
+ if(!v){activeDetailVehicleId=null;targetNode.innerHTML=`<div class="empty-state"><h1>${t('Vehicle not found')}</h1><p>${t('The car may no longer be listed. Browse current stock or contact Danny.')}</p><a class="button" href="${url(inModal?'#inventory':'#showroom')}">${t('Back to stock')}</a></div>`;translate();return;}
  activeDetailVehicleId=v.id;
- const title=[v.year,v.make,v.model,v.variant].filter(Boolean).join(' '),photos=v.gallery.filter(m=>m.visible!==false&&!m.video),anchor=location.pathname+location.search,showroomAddress=d.profile?.location||v.location||'Shah Alam';
+ if(!inModal)listingObserver?.disconnect();
+ const listing=inModal?null:listingView(v,lang);
+ const title=[v.year,v.make,v.model,v.variant].filter(Boolean).join(' '),photos=listing?.photos||v.gallery.filter(m=>m.visible!==false&&!m.video),anchor=location.pathname+location.search,showroomAddress=listing?.location||d.profile?.location||v.location||'Shah Alam';
+ const here=new URL(location.href);
+ const targetUrl=/\/(?:stock|vehicle)\//.test(here.pathname)?new URL(here.pathname,here.origin):new URL(canonicalDetailsUrl(v),here.origin);
+ for(const [key,val] of here.searchParams)if(/^utm_(?:source|medium|campaign|term|content|id)$/i.test(key))targetUrl.searchParams.set(key,val);
+ const listingAsk=listing?wa(listingEnquiry(v,targetUrl.href,lang)):enquiry(v);
  const hasPrice=Number(v.priceRm)>0;
  const monthly=hasPrice?estimate(v,d.finance):null;
  const videoId=v.presenter?.url?.match(/tiktok\.com\/@[\w.-]+\/video\/(\d+)/)?.[1];
@@ -718,36 +725,36 @@ async function renderDetail(targetNode=$('#vehicleContent'),vehicleOverride=null
   ['car','Colour',v.exteriorColor||v.color||''],
   ['gear','Engine',v.engineCc?`${v.engineCc} cc`:(v.engine||'')]
  ];
- const glanceFacts=glanceCandidates.filter(([,,val])=>val&&!/^(?:not provided|尚未提供|belum diberikan|—|-)$/i.test(String(val).trim())).slice(0,4);
- if(glanceFacts.length<4){
+ const glanceFacts=listing?.facts||glanceCandidates.filter(([,,val])=>val&&!/^(?:not provided|尚未提供|belum diberikan|—|-)$/i.test(String(val).trim())).slice(0,4);
+ if(!listing&&glanceFacts.length<4){
   for(const item of glanceCandidates){
    if(glanceFacts.length>=4)break;
    if(!glanceFacts.some(([,k])=>k===item[1]))glanceFacts.push([item[0],item[1],'—']);
   }
  }
  const priceRowMarkup=v.status==='sold'
-  ? `<div class="purchase-price-row is-sold-row"><div class="purchase-price-head"><p class="stock-price is-sold">${t('SOLD')}</p><div class="purchase-stock-actions">${shareBtnMarkup}</div></div><a class="sold-similar-banner" data-wa-vehicle="${esc(v.id)}" href="${esc(enquiry(v))}" target="_blank" rel="noopener"><span aria-hidden="true">✅</span><span>${tr('Sold — looking for something similar? Ask me.','已售 — 想找同款或类似车型？直接问 Danny。','Terjual — mencari kereta serupa? Tanya Danny.')}</span></a></div>`
+  ? `<div class="purchase-price-row is-sold-row"><div class="purchase-price-head"><p class="stock-price is-sold">${t('SOLD')}</p><div class="purchase-stock-actions">${shareBtnMarkup}</div></div><a class="sold-similar-banner" data-wa-vehicle="${esc(v.id)}" href="${esc(listingAsk)}" target="_blank" rel="noopener"><span aria-hidden="true">✅</span><span>${tr('Sold — looking for something similar? Ask me.','已售 — 想找同款或类似车型？直接问 Danny。','Terjual — mencari kereta serupa? Tanya Danny.')}</span></a></div>`
   : `<div class="purchase-price-row"><div class="purchase-price-main"><p class="stock-price">${money(v.priceRm)}</p>${monthly!=null?`<p class="detail-monthly-est">≈ ${money(monthly)}${tr('/month est.','/月供估算','/bln anggaran')}</p>`:''}</div><div class="purchase-stock-actions">${shareBtnMarkup}</div></div>`;
  const specificationGroups=fullSpecificationRows(v);
  const modalCloseBtn=inModal?`<button type="button" class="vehicle-modal-close" data-modal-close aria-label="${tr('Close vehicle details','关闭车辆详情','Tutup butiran kereta')}"><span class="modal-close-esc">ESC</span><span aria-hidden="true">×</span></button>`:'';
  const stickySub=v.status!=='sold'&&monthly!=null?`≈ RM${Number(monthly).toLocaleString('en-MY')}/mo${v.stockId&&v.stockId.length<=8?' · #'+v.stockId:''}`:`#${v.stockId}`;
  targetNode.innerHTML=`
- <div class="detail-topline"><a class="detail-back-btn" href="${url('#inventory')}" id="detailBackBtn"><span class="back-arrow" aria-hidden="true">←</span><span>${tr('Back to Stock','返回展厅车库','Kembali ke Showroom')}</span></a><a class="mobile-detail-wordmark" href="${url()}" aria-label="Danny Recon Select"><span class="brand-logo full-brand" aria-hidden="true"><img class="brand-logo-img brand-wordmark logo-dark" src="${url('assets/brand-wordmark-black.png')}" alt="" width="28" height="20" decoding="async"><img class="brand-logo-img brand-wordmark logo-light" src="${url('assets/brand-wordmark-white.png')}" alt="" width="28" height="20" decoding="async"></span><span class="brand-wordmark-text"><span>DANNY</span><small>RECON SELECT</small></span></a><div class="breadcrumbs"><a href="${url()}">${tr('Home','首页','Utama')}</a><span>/</span><a href="${url('#inventory')}">${t('Inventory')}</a><span>/</span><span>${esc(v.stockId)}</span></div>${modalCloseBtn}</div>
+ <div class="detail-topline"><a class="detail-back-btn" href="${url(inModal?'#inventory':'#showroom')}" id="detailBackBtn"><span class="back-arrow" aria-hidden="true">←</span><span>${tr('Back to Stock','返回展厅车库','Kembali ke Showroom')}</span></a><a class="mobile-detail-wordmark" href="${url()}" aria-label="Danny Recon Select"><span class="brand-logo full-brand" aria-hidden="true"><img class="brand-logo-img brand-wordmark logo-dark" src="${url('assets/brand-wordmark-black.png')}" alt="" width="28" height="20" decoding="async"><img class="brand-logo-img brand-wordmark logo-light" src="${url('assets/brand-wordmark-white.png')}" alt="" width="28" height="20" decoding="async"></span><span class="brand-wordmark-text"><span>DANNY</span><small>RECON SELECT</small></span></a><div class="breadcrumbs"><a href="${url()}">${tr('Home','首页','Utama')}</a><span>/</span><a href="${url(inModal?'#inventory':'#showroom')}">${t('Inventory')}</a><span>/</span><span>${esc(v.stockId)}</span></div>${modalCloseBtn}</div>
  <nav class="detail-section-nav" aria-label="${tr('Vehicle sections','车辆详情导航','Bahagian kereta')}">${sections.map(([target,name],i)=>`<a href="${anchor}#${target}" data-detail-section="${target}" ${i===0?'aria-current="location"':''}>${name}</a>`).join('')}</nav>
  <div class="detail-grid">
  <div class="vehicle-reading-column">
- ${galleryMarkup(photos,title,lang)}
+ ${galleryMarkup(photos,title,lang)}${listing?.pdfMarkup||''}
 
  <section class="detail-info vehicle-specifications" id="vehicleSpecifications" aria-labelledby="vehicleSpecsTitle"><h2 class="spec-list-heading" id="vehicleSpecsTitle">${tr('Specifications','车辆规格','Spesifikasi')}</h2><dl class="full-spec-list">${specificationGroups.core.map(([name,value])=>`<div><dt>${esc(t(name))}</dt><dd>${esc(t(String(value)))}</dd></div>`).join('')}</dl>${specificationGroups.additional.length||specificationGroups.features.length?`<details class="more-equipment"><summary>${tr('Equipment','配备','Kelengkapan')} <span class="equipment-count">(${specificationGroups.additional.length+specificationGroups.features.length})</span></summary>${specificationGroups.additional.length?`<dl class="full-spec-list">${specificationGroups.additional.map(([name,value])=>`<div><dt>${esc(t(name))}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`:''}${specificationGroups.features.length?`<ul class="equipment-list">${specificationGroups.features.map(feature=>`<li>${esc(feature)}</li>`).join('')}</ul>`:''}</details>`:''}<a class="spec-report-link" data-wa-vehicle="${esc(v.id)}" href="${esc(conditionValues(v).report?.url||ask('Please share the original auction report and explain the vehicle grade.'))}" target="_blank" rel="noopener">${tr('Request original auction report','索取原始拍卖报告','Minta laporan lelong asal')}</a>${v.warrantyInfo?`<h3 class="spec-list-heading">${tr('Warranty','保修资料','Waranti')}</h3><p>${esc(v.warrantyInfo)}</p>`:''}${v.conditionNotes?`<p>${esc(v.conditionNotes)}</p>`:''}</section>
  </div>
  <aside class="detail-purchase" aria-label="${tr('Vehicle summary and enquiries','车辆概要与询问','Ringkasan dan pertanyaan kereta')}">
- <section class="purchase-heading" aria-labelledby="vehicleTitle"><div class="detail-status"><span class="detail-eyebrow-meta">${esc(v.year)} · ${esc(condEyebrow)}</span><span class="vehicle-availability" data-status="${esc(v.status)}">${esc(statusText)}</span></div><h1 id="vehicleTitle">${esc(v.make+' '+v.model)}</h1>${v.variant?`<p class="vehicle-variant">${esc(v.variant)}</p>`:''}${priceRowMarkup}<p class="vehicle-stock-ref">${tr('Stock reference','库存编号','Rujukan stok')} <code>${esc(v.stockId)}</code></p></section>
- <section class="purchase-summary" aria-labelledby="quickFactsTitle"><h2 class="detail-card-title" id="quickFactsTitle">${tr('At a glance','车辆概览','Sekilas pandang')}</h2><div class="purchase-facts">${glanceFacts.map(([ico,name,value])=>`<div>${icon(ico)}<span><small>${t(name)}</small><strong>${esc(value)}</strong></span></div>`).join('')}</div></section>
+ <section class="purchase-heading" aria-labelledby="vehicleTitle"><div class="detail-status"><span class="detail-eyebrow-meta">${listing?esc(listing.reference):esc(v.year)+' · '+esc(condEyebrow)}</span><span class="vehicle-availability" data-status="${esc(v.status)}">${esc(statusText)}</span></div><h1 id="vehicleTitle">${esc(listing?.name||v.make+' '+v.model)}</h1>${(listing?listing.variant:v.variant)?`<p class="vehicle-variant">${esc(listing?.variant||v.variant)}</p>`:''}${priceRowMarkup}${listing?'':`<p class="vehicle-stock-ref">${tr('Stock reference','库存编号','Rujukan stok')} <code>${esc(v.stockId)}</code></p>`}</section>
+ <section class="purchase-summary" aria-labelledby="quickFactsTitle"><h2 class="detail-card-title" id="quickFactsTitle">${tr('At a glance','车辆概览','Sekilas pandang')}</h2><div class="purchase-facts${listing?' danny-trust-strip':''}">${glanceFacts.map(([ico,name,value])=>`<div>${icon(ico)}<span><small>${t(name)}</small><strong>${esc(value)}</strong></span></div>`).join('')}</div></section>
  <section class="vehicle-contact" id="vehicleContact" aria-labelledby="vehicleContactTitle"><div class="contact-card-heading"><h2 class="detail-card-title" id="vehicleContactTitle">${tr('Talk to Danny','联系 Danny','Hubungi Danny')}</h2></div><p class="contact-card-copy">${tr('Ask a question or arrange to see this car.','询问车辆详情，或安排到店看车。','Tanya tentang kereta ini atau atur lawatan.')}</p>
- <a class="button vehicle-primary-enquiry" data-wa-vehicle="${esc(v.id)}" href="${esc(enquiry(v))}" target="_blank" rel="noopener">${whatsappMark()}<span>${['sold','reserved'].includes(v.status)?t('Enquire about similar stock'):t('Enquire')}</span>${icon('arrow')}</a>
- <div class="detail-quick-chips" aria-label="${tr('Quick questions','快捷提问','Soalan pantas')}">${quickChips.map(([chipLabel,prompt])=>`<a class="detail-quick-chip" data-wa-vehicle="${esc(v.id)}" href="${esc(ask(prompt))}" target="_blank" rel="noopener">${esc(chipLabel)}</a>`).join('')}</div>
- <div class="danny-trust-strip" aria-label="${tr('Danny Recon Select assurance','Danny 个人购车保障','Jaminan Danny Recon Select')}"><div class="danny-trust-item"><span class="danny-trust-dot" aria-hidden="true"></span><span><strong>${tr('Direct with Danny','Danny 本人接洽','Terus dengan Danny')}</strong><span>${tr('Shah Alam showroom','Shah Alam 展厅','Showroom Shah Alam')}</span></span></div><div class="danny-trust-item"><span class="danny-trust-dot" aria-hidden="true"></span><span><strong>${tr('Original Auction Sheet','原厂拍卖报告','Laporan Lelong Asal')}</strong><span>${tr('Inspection welcome','独立验车','Semakan bebas')}</span></span></div><div class="danny-trust-item"><span class="danny-trust-dot" aria-hidden="true"></span><a class="danny-trust-link" href="${url('services/')}"><strong>${tr('XPEL / 3M Tint Ready','XPEL / 3M 隔热膜','Tinted XPEL / 3M')}</strong><span>${tr('Tint packages ↗','查看配套 ↗','Lihat pakej ↗')}</span></a></div></div>
- <a class="finance-documents-link" id="financeDocumentsLink" href="${esc(anchor)}#financingDocuments">${tr('Planning to finance? View documents to prepare','准备申请贷款？查看所需文件','Merancang pembiayaan? Lihat dokumen yang perlu disediakan')} ↓</a>
+ <a class="button vehicle-primary-enquiry" data-wa-vehicle="${esc(v.id)}" href="${esc(listingAsk)}" target="_blank" rel="noopener">${whatsappMark()}<span>${['sold','reserved'].includes(v.status)?t('Enquire about similar stock'):listing?tr('Ask about this car','询问这辆车','Tanya kereta ini'):t('Enquire')}</span>${icon('arrow')}</a>
+ ${listing?`<details class="listing-questions"><summary>${tr('Quick questions','快捷提问','Soalan pantas')}</summary>`:''}<div class="detail-quick-chips" aria-label="${tr('Quick questions','快捷提问','Soalan pantas')}">${quickChips.map(([chipLabel,prompt])=>`<a class="detail-quick-chip" data-wa-vehicle="${esc(v.id)}" href="${esc(ask(prompt))}" target="_blank" rel="noopener">${esc(chipLabel)}</a>`).join('')}</div>
+ ${listing?'</details>':`<div class="danny-trust-strip"  aria-label="${tr('Danny Recon Select assurance','Danny 个人购车保障','Jaminan Danny Recon Select')}"><div class="danny-trust-item"><span class="danny-trust-dot" aria-hidden="true"></span><span><strong>${tr('Direct with Danny','Danny 本人接洽','Terus dengan Danny')}</strong><span>${tr('Shah Alam showroom','Shah Alam 展厅','Showroom Shah Alam')}</span></span></div><div class="danny-trust-item"><span class="danny-trust-dot" aria-hidden="true"></span><span><strong>${tr('Original Auction Sheet','原厂拍卖报告','Laporan Lelong Asal')}</strong><span>${tr('Inspection welcome','独立验车','Semakan bebas')}</span></span></div><div class="danny-trust-item"><span class="danny-trust-dot" aria-hidden="true"></span><a class="danny-trust-link" href="${url('services/')}"><strong>${tr('XPEL / 3M Tint Ready','XPEL / 3M 隔热膜','Tinted XPEL / 3M')}</strong><span>${tr('Tint packages ↗','查看配套 ↗','Lihat pakej ↗')}</span></a></div></div>`}
+ ${listing&&!hasPrice?'':`<a class="finance-documents-link" id="financeDocumentsLink" href="${esc(anchor)}#financingDocuments">${listing?tr('Financing documents','贷款文件','Dokumen pinjaman'):tr('Planning to finance? View documents to prepare','准备申请贷款？查看所需文件','Merancang pembiayaan? Lihat dokumen yang perlu disediakan')} ↓</a>`}
  <div class="vehicle-showroom"><span>${icon('pin')}<span><small>${tr('Showroom','看车地点','Showroom')}</small><strong>${esc(showroomAddress)}</strong></span></span><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(showroomAddress)}" target="_blank" rel="noopener">${tr('Directions','导航','Arah')} ↗</a></div>
  ${v.status==='available'?`<details class="viewing-disclosure"><summary>${icon('calendar')}${t('Book a showroom viewing')}<span aria-hidden="true">+</span></summary><form id="viewingForm" class="viewing-fields"><label class="field">${t('Your name')}<input name="name" required maxlength="100" autocomplete="name"></label><label class="field">${t('Phone / WhatsApp')}<input name="phone" type="tel" required pattern="[+0-9 ()-]{8,30}" autocomplete="tel"></label><label class="field">${t('Preferred date')}<input name="date" type="date" required min="${new Date().toLocaleDateString('en-CA')}"></label><label class="field">${t('Your question (optional)')}<textarea name="note" maxlength="2000"></textarea></label><button class="button">${t('Continue in WhatsApp')} ${icon('arrow')}</button></form></details>`:''}</section>
  ${hasPrice?calculatorMarkup(v,d.finance,lang):''}
@@ -755,9 +762,41 @@ async function renderDetail(targetNode=$('#vehicleContent'),vehicleOverride=null
  </div>
  <div id="presenterSlot"></div>
  <section class="detail-info other-stock" id="otherStockSection"><p class="eyebrow">${tr('OTHER CARS IN STOCK','其他在售现车','KERETA LAIN DALAM STOK')}</p><h2>${t('Explore other cars')}</h2><div class="other-stock-grid">${otherCars.map(x=>{const xTitle=[x.year,x.make,x.model,x.variant].filter(Boolean).join(' '),xSrc=staticImgSrc(x.coverImageUrl);return `<a class="other-car-card" href="${details(x)}" data-detail-id="${esc(x.id)}"><div class="other-car-photo">${x.coverImageUrl?`<img ${xSrc?`src="${esc(xSrc)}" `:''}data-source="${esc(x.coverImageUrl)}" class="is-loaded" alt="${esc(xTitle)}" loading="lazy" decoding="async" width="480" height="300">`:`<div class="photo-placeholder">${icon('photo')}</div>`}</div><div class="other-car-body"><h3>${esc(xTitle)}</h3><p class="other-car-price">${x.status==='sold'?t('SOLD'):money(x.priceRm)}</p></div></a>`;}).join('')}</div></section>
- <div class="mobile-detail-sticky" id="mobileDetailSticky" role="region" aria-label="${tr('Quick vehicle enquiry','快捷询价栏','Bar pertanyaan pantas')}">${v.coverImageUrl?`<img class="mobile-sticky-thumb" src="${esc(staticImgSrc(v.coverImageUrl))}" alt="" width="34" height="26" decoding="async" aria-hidden="true">`:''}<div class="mobile-sticky-meta"><div class="mobile-sticky-price">${v.status==='sold'?t('SOLD'):money(v.priceRm)}</div><div class="mobile-sticky-sub">${esc(stickySub)}</div></div><a class="button mobile-sticky-enquire" data-wa-vehicle="${esc(v.id)}" href="${esc(enquiry(v))}" target="_blank" rel="noopener">${whatsappMark()}<span>WhatsApp</span></a></div>`;
+ <div class="mobile-detail-sticky" id="mobileDetailSticky" role="region" aria-label="${tr('Quick vehicle enquiry','快捷询价栏','Bar pertanyaan pantas')}">${v.coverImageUrl?`<img class="mobile-sticky-thumb" src="${esc(staticImgSrc(v.coverImageUrl))}" alt="" width="34" height="26" decoding="async" aria-hidden="true">`:''}<div class="mobile-sticky-meta"><div class="mobile-sticky-price">${v.status==='sold'?t('SOLD'):money(v.priceRm)}</div><div class="mobile-sticky-sub">${esc(listing?'#'+(v.stockId||v.id):stickySub)}</div></div><a class="button mobile-sticky-enquire" data-wa-vehicle="${esc(v.id)}" href="${esc(listingAsk)}" target="_blank" rel="noopener">${whatsappMark()}<span>${listing&&unavailable?tr('Similar cars','询问同款','Kereta serupa'):'WhatsApp'}</span></a></div>`;
  const mobileBar=targetNode.querySelector('#mobileDetailSticky');
  if(inModal&&mobileBar){const dialog=targetNode.closest('dialog');dialog?.querySelector(':scope > #mobileDetailSticky')?.remove();dialog?.append(mobileBar);}
+ if(listing){
+  const top=targetNode.querySelector('.detail-topline');
+  const share=document.createElement('details');
+  share.className='listing-share';
+  share.innerHTML=`<summary>${icon('share')}${tr('Share','分享','Kongsi')}</summary>`;
+  share.append(targetNode.querySelector('.purchase-stock-actions'));
+  top.append(share);
+  share.addEventListener('keydown',event=>{if(event.key==='Escape'){share.open=false;share.querySelector('summary').focus();}});
+  share.addEventListener('focusout',event=>{if(event.relatedTarget&&!share.contains(event.relatedTarget))share.open=false;});
+  share.addEventListener('click',event=>{if(event.target.closest('button'))share.open=false;});
+  const address=targetNode.querySelector('.purchase-facts>div:last-child strong');
+  const directions=targetNode.querySelector('.vehicle-showroom a');
+  if(address&&directions&&listing.location){
+   directions.className='listing-address';
+   directions.setAttribute('aria-label',directions.textContent+' '+listing.location);
+   directions.textContent=listing.location+' ↗';
+   address.replaceChildren(directions);
+  }
+  const switcher=targetNode.querySelector('#galleryViewToggle');
+  if(switcher){
+   switcher.querySelector('[data-gallery-view="bento"]').textContent=tr('Grid','图集','Grid');
+   switcher.querySelector('[data-gallery-view="stage"]').textContent=tr('Photo','单张','Foto');
+   switcher.addEventListener('click',event=>{
+    if(event.detail===0)requestAnimationFrame(()=>switcher.querySelector('[aria-pressed=false]')?.focus({preventScroll:true}));
+   });
+  }
+  const primary=targetNode.querySelector('.vehicle-primary-enquiry');
+  if(mobileBar&&primary&&'IntersectionObserver' in window){
+   listingObserver=new IntersectionObserver(([entry])=>mobileBar.toggleAttribute('data-past',entry.boundingClientRect.bottom<=0));
+   listingObserver.observe(primary);
+  }
+ }
  bindGallery(photos,title,lang,base,openPhoto);
  $('#financeDocumentsLink')?.addEventListener('click',event=>{
   const details=$('#financingDocuments');

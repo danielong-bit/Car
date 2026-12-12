@@ -70,11 +70,11 @@ test('invariant: finance monthly payments obey monotonicity and principal conser
 
 test('invariant: zero-fabrication and draft isolation across vehicle states', () => {
   const doc = {
-    profile: {name: 'Danny Ong', phone: '60125686528', privateNote: 'secret-margin'},
+    profile: {name: 'Danny Ong', phone: '12025550123', privateNote: 'example-fixture-omit-from-public'},
     finance: {rate: 3.0, tenure: 7, downPayment: 10, method: 'reducing'},
     stories: [
       {id: 'pub-approved', title: 'Approved handover', published: true, consent: 'approved', image: '/assets/story.webp'},
-      {id: 'pending-story', title: 'Pending handover', published: true, consent: 'pending', customerPhone: '0190000000'},
+      {id: 'pending-story', title: 'Pending handover', published: true, consent: 'pending', customerPhone: '12025550124'},
     ],
     vehicles: [
       {
@@ -164,7 +164,7 @@ test('invariant: editorial Facebook tone across all 4 languages never fabricates
   };
 
   for (const lang of FB_COPY_LANGUAGES) {
-    const copy = generateFacebookPost(minimalCar, {name: 'Danny Ong', phone: '60125686528'}, 'https://danny.stocklist.workers.dev', {
+    const copy = generateFacebookPost(minimalCar, {name: 'Danny Ong', phone: '12025550123'}, 'https://danny.stocklist.workers.dev', {
       lang: lang.id,
       tone: 'editorial',
       includeMonthly: true,
@@ -174,14 +174,14 @@ test('invariant: editorial Facebook tone across all 4 languages never fabricates
   }
 
   const fullCar = {...minimalCar, year: 2024, priceRm: 368000, mileageKm: 11200, auctionGrade: '4.5', interiorGrade: 'A'};
-  const pack = buildMetaAdsManagerPack(fullCar, {name: 'Danny Ong', phone: '60125686528'}, 'https://danny.stocklist.workers.dev', {
+  const pack = buildMetaAdsManagerPack(fullCar, {name: 'Danny Ong', phone: '12025550123'}, 'https://danny.stocklist.workers.dev', {
     campaign: 'fb_feed_ad',
     tone: 'editorial',
     lang: 'en',
   });
   assert.match(pack.formattedPack, /Headline:/);
   assert.match(pack.formattedPack, /Destination URL: https:\/\/danny\.stocklist\.workers\.dev\/\?vehicle=minimal-1/);
-  assert.match(pack.formattedPack, /Click-to-WhatsApp URL: https:\/\/wa\.me\/60125686528/);
+  assert.match(pack.formattedPack, /Click-to-WhatsApp URL: https:\/\/wa\.me\/12025550123/);
 });
 
 test('invariant: gallery photo cache respects LRU maxEntries bound and evicts errors', async () => {
@@ -294,7 +294,7 @@ test('invariant: storefront bundle keeps the desktop header, inventory and tint 
       assert.equal(d, 0, `bundle line ${lineIdx + 1} must end at brace depth 0`);
     }
     // Check that each critical desktop rule appears outside any @media block (brace depth 0)
-    for (const marker of ['.drs-header{', '.drs-brand{', '.showroom-card{', '.showroom-card-actions{', '.vt-header{', 'footer{', '--apple-ease:']) {
+    for (const marker of ['.drs-header{', '.drs-brand{', '.showroom-card{', '.showroom-card-actions{', '.vt-tile{', 'footer{', '--apple-ease:']) {
       const idx = bundle.indexOf(marker);
       assert.ok(idx !== -1, `bundle must contain ${marker}`);
       let d = 0;
@@ -393,7 +393,7 @@ test('invariant: facebook-poster enforces exact Retina poster dims and strict ze
 
   const sparse = buildPosterPayload(
     {id: 'sp-1', make: 'Lexus', model: 'LM350h', status: 'available', priceRm: null, mileageKm: null, auctionGrade: ''},
-    {name: 'Danny Ong', phone: '60125686528'},
+    {name: 'Danny Ong', phone: '12025550123'},
     {format: '9:16', theme: 'dark'},
   );
   assert.equal(sparse.priceText, 'Enquire for Price');
@@ -476,7 +476,7 @@ test('invariant: buying-tools renders Sport Chrono gauges, LKM notice, and UTM-a
   renderBuyingTools(
     host,
     {
-      profile: {phone: '60125686528'},
+      profile: {phone: '12025550123'},
       finance: {rate: 3.0, tenure: 7, downPayment: 10, method: 'reducing'},
       vehicles: [{id: 'crown-1', stockId: 'CRW-1', make: 'Toyota', model: 'Crown', year: 2022, status: 'available', priceRm: 278000}],
     },
@@ -570,7 +570,7 @@ test('invariant: vehicleContact in showroom.mjs and vehicle-initial.mjs omits le
       priceRm: 438000,
       gallery: [{id: 'g1', url: '/assets/car.webp', visible: true}],
     },
-    {profile: {name: 'Danny Ong', phone: '60125686528'}, finance: {rate: 3.0, tenure: 7, downPayment: 10, method: 'reducing'}},
+    {profile: {name: 'Danny Ong', phone: '12025550123'}, finance: {rate: 3.0, tenure: 7, downPayment: 10, method: 'reducing'}},
     {base: '/', pathname: '/vehicle/bmw-m2/'},
   );
   assert.doesNotMatch(html, /Not provided/);

@@ -26,6 +26,7 @@ import {buildUiIslands} from './build-ui-islands.mjs';
 import {ownerSidebarMarkup} from '../public/workbench-navigation.mjs';
 import {initialVehicleMarkup} from '../public/vehicle-initial.mjs';
 import {injectUnifiedHeader} from './header-inject.mjs';
+import {showroomIcons} from './build-showroom-icons.mjs';
 import {welcomeHeadMarkup,welcomeInitialMarkup} from '../public/dashboard-welcome-boot.mjs';
 import {buildFacebookCatalogFeed} from '../public/facebook-catalog.mjs';
 const publicDataPath = path.resolve(projectRoot, process.env.PAGES_SNAPSHOT_PATH || 'data/public-site.json');
@@ -257,8 +258,8 @@ const VISUAL_TINT_MARKUP = `        <div id="bentoTintTile" class="bento-tile no
           <div id="tintSizeToggle" class="hidden" aria-hidden="true"></div>
           <div class="vt-header">
             <div>
-              <span class="vt-eyebrow">XPEL · 3M WINDOW FILM</span>
-              <h3 class="vt-title">Which one looks like your car?</h3>
+              <h3 class="vt-title" data-i18n="tintTitle">Window tint</h3>
+              <span class="vt-eyebrow">XPEL · 3M</span>
             </div>
             <div id="vtMatchedChip" class="vt-matched-chip hidden">
               <span id="vtMatchedText"></span>
@@ -267,28 +268,7 @@ const VISUAL_TINT_MARKUP = `        <div id="bentoTintTile" class="bento-tile no
           </div>
 
           <div class="vt-root">
-            <div class="vt-controls-col">
-              <div id="vtCarPicker" class="vt-picker-grid" role="group" aria-label="Select vehicle body type"></div>
-
-              <div class="vt-pkg-section">
-                <div class="vt-pkg-header">
-                  <span class="vt-pkg-kicker">Film Package</span>
-                  <button type="button" id="vtUnsureBtn" aria-controls="vtUnsureWrap" aria-expanded="false" class="vt-unsure-toggle">Not sure? Tell us your car model.</button>
-                </div>
-                <div id="vtUnsureWrap" class="hidden">
-                  <input id="vtUnsureInput" type="text" maxlength="80" placeholder="e.g. Toyota Sienta" class="vt-unsure-input" aria-label="Your car model" />
-                </div>
-                <div id="tintPackageGrid" class="vt-pkg-grid"></div>
-              </div>
-
-              <div class="vt-quote-bar">
-                <div style="min-width:0;">
-                  <div id="tintSelectedName" class="vt-quote-name">XPEL Titan · Sedan</div>
-                  <div id="tintSelectedPrice" class="vt-quote-price" role="status">RM 3,000</div>
-                </div>
-                <a id="tintWhatsappBtn" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="vt-wa-btn"><span>Ask on WhatsApp</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
-              </div>
-            </div>
+            <div id="vtCarPicker" class="vt-picker-grid" role="group" aria-label="Which one looks like your car?"></div>
 
             <div class="vt-stage-card">
               <div class="vt-stage-top">
@@ -296,19 +276,37 @@ const VISUAL_TINT_MARKUP = `        <div id="bentoTintTile" class="bento-tile no
                   <button type="button" id="vtModeClear" class="vt-mode-btn" aria-pressed="false">Clear</button>
                   <button type="button" id="vtModeTinted" class="vt-mode-btn" aria-pressed="true">Tinted</button>
                 </div>
-                <span class="vt-badge-illus">Illustration only</span>
               </div>
 
               <div id="vtPreviewViewport" class="vt-stage-viewport"></div>
 
               <div class="vt-stage-footer">
                 <div class="vt-stage-caption-row">
-                  <span id="vtStageCaption" class="vt-stage-caption-strong">Sedan · Tinted glass</span>
-                  <span class="vt-drag-hint">Drag to compare (optional)</span>
+                  <span id="vtStageCaption" class="vt-stage-caption-strong" aria-live="polite">Sedan · Tinted glass</span>
+                  <span class="vt-drag-hint">Drag to compare</span>
                 </div>
                 <input id="vtSplitSlider" type="range" min="0" max="100" value="100" class="vt-split-range" aria-label="Compare Clear and Tinted windows" />
-                <p class="vt-stage-disclaimer">Illustration only — window shade preview does not represent heat rejection or JPJ legal compliance.</p>
+                <p class="vt-stage-disclaimer" data-i18n="tintNotice">Illustration only. Shade does not indicate heat rejection or JPJ compliance.</p>
               </div>
+            </div>
+
+            <div class="vt-pkg-section">
+              <div class="vt-pkg-header">
+                <span class="vt-pkg-kicker" data-i18n="tintFilm">Film</span>
+                <button type="button" id="vtUnsureBtn" aria-controls="vtUnsureWrap" aria-expanded="false" class="vt-unsure-toggle" title="Not sure? Tell us your car model.">Not sure?</button>
+              </div>
+              <div id="vtUnsureWrap" class="hidden">
+                <input id="vtUnsureInput" type="text" maxlength="80" placeholder="e.g. Toyota Sienta" class="vt-unsure-input" aria-label="Your car model" />
+              </div>
+              <div id="tintPackageGrid" class="vt-pkg-grid"></div>
+            </div>
+
+            <div class="vt-quote-bar">
+              <div style="min-width:0;">
+                <div id="tintSelectedName" class="vt-quote-name">XPEL Titan · Sedan</div>
+                <div id="tintSelectedPrice" class="vt-quote-price" role="status">RM 3,000</div>
+              </div>
+              <a id="tintWhatsappBtn" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="vt-wa-btn"><span>Ask on WhatsApp</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
             </div>
           </div>
         </div>
@@ -321,7 +319,7 @@ function injectVisualTintMarkup(html) {
     VISUAL_TINT_MARKUP + '\n',
   );
   if (!out.includes('visual-tint.css')) {
-    out = out.replace('</head>', '  <link rel="stylesheet" href="/visual-tint.css?v=vt-20261212b" />\n</head>');
+    out = out.replace('</head>', '  <link rel="stylesheet" href="/visual-tint.css?v=buyer-20261212" />\n</head>');
   }
   if (!out.includes('visual-tint.js')) {
     out = out.replace('</body>', '  <script defer src="/visual-tint.js?v=vt-20261212b"></script>\n</body>');
@@ -333,6 +331,7 @@ async function renderTemplate(templateName, {route = '', title, bundleCss = true
   let html = await readFile(path.join(templatesPath, templateName), 'utf8');
   if (templateName === 'index.html') html = injectVisualTintMarkup(html);
   html = injectUnifiedHeader(html, templateName);
+  if (templateName === 'index.html') html = await showroomIcons(html, publicAssetsPath, outputDirectory);
   if (title) html = html.replace(/<title>[^<]*<\/title>/i, `<title>${String(title).replaceAll('&','&amp;').replaceAll('<','&lt;')}</title>`);
 
   const canonicalPath = route ? `${basePath}${route.replace(/^\/+|\/+$/g, '')}/` : basePath;

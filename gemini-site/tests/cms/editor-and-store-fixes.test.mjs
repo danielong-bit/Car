@@ -610,6 +610,7 @@ test('end-to-end: selecting photo #2 as cover, publishing, and refreshing update
           },
           setAttribute(k, v) { this[k] = v; },
           getAttribute(k) { return this[k] ?? null; },
+          removeAttribute(k) { delete this[k]; },
           addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
           async dispatchEvent(ev) {
             const event = { target: el, currentTarget: el, preventDefault() {}, stopPropagation() {}, ...ev };
@@ -2149,7 +2150,14 @@ test('Detail modal ArrowRight/ArrowLeft steps photos and never switches cars (ca
     (winListeners[type] ||= []).push(fn);
     if (origWinAdd) origWinAdd(type, fn);
   };
-  sandbox.document.activeElement = { tagName: 'BODY' };
+  const focus = { tagName: 'BUTTON', closest: sel => sel === '#detailModal' ? getEl('detailModal') : null };
+  sandbox.document.activeElement = focus;
+  sandbox.Image = class {
+    set src(value) {
+      this.url = value;
+      queueMicrotask(() => { this.complete = true; this.naturalWidth = 640; this.onload?.(); });
+    }
+  };
 
   vm.runInNewContext(scriptSrc, sandbox);
   await new Promise((r) => setImmediate(r));
@@ -2160,8 +2168,9 @@ test('Detail modal ArrowRight/ArrowLeft steps photos and never switches cars (ca
 
   // Press ArrowRight: must advance photo to 2 / 2 and STAY on 911 Carrera (never switch to M2)
   for (const fn of winListeners.keydown || []) {
-    fn({ key: 'ArrowRight', metaKey: false, ctrlKey: false, shiftKey: false, preventDefault() {} });
+    fn({ target: focus, key: 'ArrowRight', metaKey: false, ctrlKey: false, shiftKey: false, preventDefault() {} });
   }
+  await new Promise((r) => setImmediate(r));
   assert.equal(getEl('detailTitle').textContent, '911 Carrera', 'ArrowRight in detail view must not switch cars');
   assert.equal(getEl('detailPhotoCounter').textContent, '2 / 2', 'ArrowRight in detail view must advance photo');
   const waAfterKey = decodeURIComponent(getEl('detailWhatsappLink').href);
@@ -3000,7 +3009,7 @@ test('Batch 3: Phone buyer flow — 3-car Compare (Differences only/Show all, RM
       const el = {
         id, value: '', checked: false, disabled: false, textContent: '', innerHTML: '', href: '', src: '',
         style: { setProperty() {}, removeProperty() {} }, dataset: {}, classList: makeClassList(),
-        setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k] ?? null; },
+        setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k] ?? null; }, removeAttribute(k) { delete this[k]; },
         addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
         async dispatchEvent(ev) {
           const event = { target: el, currentTarget: el, preventDefault() {}, stopPropagation() {}, ...ev };

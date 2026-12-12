@@ -85,9 +85,9 @@
   ];
 
   const I18N = {
-    en: { featuredStock: 'Featured stock · Shah Alam', stockNumber: 'Stock no.', viewCar: 'View car', browseStock: 'Browse stock', searchStock: 'Search stock', searchHint: 'Model or stock number', available: 'available', estimate: 'est.', saveCar: 'Save', navStock: 'Stock', navExperience: 'Experience', navShowroom: 'Location', adminBtn: 'Admin', explore: 'Explore', adjust: 'Adjust', specMileage: 'Mileage', specEngine: 'Engine', specMonthly: 'Est. / mo', showroomHeading: 'Current stock', addCar: 'Add Car', import: 'Import', reset: 'Reset', noMatch: 'No matching units', monthlyBudget: 'Monthly Budget', unitsFit: 'Units Fit', viewMatches: 'View', handovers: 'Handovers.', bookTint: 'Book', copy: 'Copy', compare: 'Compare', inspect: 'Inspect', carsHere: 'Cars Here' },
-    zh: { featuredStock: '精选现车 · 莎阿南', stockNumber: '库存编号', viewCar: '查看车辆', browseStock: '浏览现车', searchStock: '搜索现车', searchHint: '车型或库存编号', available: '辆现车', estimate: '预估', saveCar: '收藏', navStock: '现车', navExperience: '体验', navShowroom: '展厅', adminBtn: '后台', explore: '探索', adjust: '调车', specMileage: '里程', specEngine: '引擎', specMonthly: '预计月供', showroomHeading: '现车', addCar: '新增车辆', import: '导入', reset: '重置', noMatch: '无匹配车源', monthlyBudget: '月供预算', unitsFit: '辆符合', viewMatches: '查看', handovers: '交车实拍。', bookTint: '预约', copy: '复制', compare: '对比', inspect: '详情', carsHere: '查看此展厅车源' },
-    ms: { featuredStock: 'Stok pilihan · Shah Alam', stockNumber: 'No. stok', viewCar: 'Lihat kereta', browseStock: 'Lihat stok', searchStock: 'Cari stok', searchHint: 'Model atau nombor stok', available: 'tersedia', estimate: 'anggaran', saveCar: 'Simpan', navStock: 'Stok', navExperience: 'Pengalaman', navShowroom: 'Lokasi', adminBtn: 'Admin', explore: 'Terokai', adjust: 'Ubah', specMileage: 'Perbatuan', specEngine: 'Enjin', specMonthly: 'Angg. / bln', showroomHeading: 'Stok semasa', addCar: 'Tambah', import: 'Import', reset: 'Reset', noMatch: 'Tiada unit sepadan', monthlyBudget: 'Bajet Bulanan', unitsFit: 'Unit Sesuai', viewMatches: 'Lihat', handovers: 'Serahan.', bookTint: 'Tempah', copy: 'Salin', compare: 'Banding', inspect: 'Lihat', carsHere: 'Kereta Di Sini' },
+    en: { filters: 'Filters', prevCar: 'Previous car', nextCar: 'Next car', featuredStock: 'Featured stock · Shah Alam', stockNumber: 'Stock no.', viewCar: 'View car', browseStock: 'Browse stock', searchStock: 'Search stock', searchHint: 'Model or stock number', available: 'available', estimate: 'est.', saveCar: 'Save', navStock: 'Stock', navExperience: 'Experience', navShowroom: 'Location', adminBtn: 'Admin', explore: 'Explore', adjust: 'Adjust', specMileage: 'Mileage', specEngine: 'Engine', specMonthly: 'Est. / mo', showroomHeading: 'Current stock', addCar: 'Add Car', import: 'Import', reset: 'Reset', noMatch: 'No matching units', monthlyBudget: 'Monthly Budget', unitsFit: 'Units Fit', viewMatches: 'View', handovers: 'Handovers.', bookTint: 'Book', copy: 'Copy', compare: 'Compare', inspect: 'Inspect', carsHere: 'Cars Here' },
+    zh: { filters: '筛选', prevCar: '上一辆', nextCar: '下一辆', featuredStock: '精选现车 · 莎阿南', stockNumber: '库存编号', viewCar: '查看车辆', browseStock: '浏览现车', searchStock: '搜索现车', searchHint: '车型或库存编号', available: '辆现车', estimate: '预估', saveCar: '收藏', navStock: '现车', navExperience: '体验', navShowroom: '展厅', adminBtn: '后台', explore: '探索', adjust: '调车', specMileage: '里程', specEngine: '引擎', specMonthly: '预计月供', showroomHeading: '现车', addCar: '新增车辆', import: '导入', reset: '重置', noMatch: '无匹配车源', monthlyBudget: '月供预算', unitsFit: '辆符合', viewMatches: '查看', handovers: '交车实拍。', bookTint: '预约', copy: '复制', compare: '对比', inspect: '详情', carsHere: '查看此展厅车源' },
+    ms: { filters: 'Tapis', prevCar: 'Kereta sebelumnya', nextCar: 'Kereta seterusnya', featuredStock: 'Stok pilihan · Shah Alam', stockNumber: 'No. stok', viewCar: 'Lihat kereta', browseStock: 'Lihat stok', searchStock: 'Cari stok', searchHint: 'Model atau nombor stok', available: 'tersedia', estimate: 'anggaran', saveCar: 'Simpan', navStock: 'Stok', navExperience: 'Pengalaman', navShowroom: 'Lokasi', adminBtn: 'Admin', explore: 'Terokai', adjust: 'Ubah', specMileage: 'Perbatuan', specEngine: 'Enjin', specMonthly: 'Angg. / bln', showroomHeading: 'Stok semasa', addCar: 'Tambah', import: 'Import', reset: 'Reset', noMatch: 'Tiada unit sepadan', monthlyBudget: 'Bajet Bulanan', unitsFit: 'Unit Sesuai', viewMatches: 'Lihat', handovers: 'Serahan.', bookTint: 'Tempah', copy: 'Salin', compare: 'Banding', inspect: 'Lihat', carsHere: 'Kereta Di Sini' },
   };
 
   // Labels only: the values used for filtering, sorting and stock-return remain stable.
@@ -817,7 +817,12 @@
     if (cc <= 3000) return Math.round(880 + (cc - 2500) * 2.5);
     return Math.round(2130 + (cc - 3000) * 4.5);
   };
-  const t = (k) => (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;
+  const SERVICE_COPY = {
+    en: { tintTitle: 'Window tint', tintFilm: 'Film', tintNotice: 'Illustration only. Shade does not indicate heat rejection or JPJ compliance.', budgetView: 'View matching cars', deliveriesTitle: 'Handovers', previewMap: 'Preview map', downLabel: 'down', yearsLabel: 'yr' },
+    zh: { tintTitle: '汽车隔热膜', tintFilm: '隔热膜配套', tintNotice: '仅供示意。深浅不代表隔热性能或是否符合 JPJ 规定。', budgetView: '查看符合预算的现车', deliveriesTitle: '交车实拍', previewMap: '预览地图', downLabel: '首付', yearsLabel: '年' },
+    ms: { tintTitle: 'Tint cermin', tintFilm: 'Pakej', tintNotice: 'Ilustrasi sahaja. Warna bukan ukuran penolakan haba atau pematuhan JPJ.', budgetView: 'Lihat kereta sepadan', deliveriesTitle: 'Serahan', previewMap: 'Pratonton peta', downLabel: 'deposit', yearsLabel: 'thn' },
+  };
+  const t = (k) => I18N[state.lang]?.[k] || SERVICE_COPY[state.lang]?.[k] || I18N.en[k] || SERVICE_COPY.en[k] || k;
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const statusPillClass = (st) => st === 'In Stock' ? 'status-pill-stock' : st === 'Booked' ? 'status-pill-booked' : 'status-pill-sold';
   const statusDotColor = (st) => st === 'In Stock' ? 'bg-emerald-400' : st === 'Booked' ? 'bg-amber-400' : 'bg-rose-400';
@@ -960,6 +965,8 @@
     document.getElementById('siteHoursText').textContent = c.hours;
     if (c.portrait) document.getElementById('dannyPortraitImg').src = c.portrait;
     document.getElementById('navPublicWhatsapp').href = `https://wa.me/${c.whatsapp}`;
+    const contact = document.getElementById('dannyContactLink');
+    if (contact && c.whatsapp) contact.href = document.getElementById('navPublicWhatsapp').href;
     document.getElementById('bentoBudgetTile').classList.toggle('hidden', !c.showBudget);
     document.getElementById('bentoHandoversTile').classList.toggle('hidden', !c.showHandovers);
     document.getElementById('bentoTintTile').classList.toggle('hidden', !c.showTint);
@@ -1043,17 +1050,22 @@
     searchInput.placeholder = t('searchHint');
     searchInput.setAttribute('aria-label', t('searchStock'));
     document.getElementById('clearFiltersBtn').textContent = labels.clear;
+    renderCompareDock();
+    updateBudgetBento();
+    renderLocations();
     document.getElementById('mobileLangBtn').textContent = state.lang === 'zh' ? '中文' : state.lang.toUpperCase();
   }
 
+  const displayMake = (brand) => /^bmw$/i.test(brand) ? 'BMW' : brand;
   const displayTrim = (value) => String(value ?? '').split('·').map((part) => part.trim()).filter((part) => part && !/^(base|—|-)$/i.test(part)).join(' · ');
 
   function renderHero() {
     const car = state.vehicles.find((v) => v.id === state.heroId) || state.vehicles[0];
     const stage = document.getElementById('heroStageWrap');
     const dock = document.getElementById('heroSwitcherDock');
-    const focusedSwitch = document.activeElement?.parentElement === dock ? document.activeElement.dataset.heroSwitch : '';
+    const focusedSwitch = document.activeElement?.parentElement === dock ? document.activeElement.dataset.heroStep : '';
     stage.hidden = !car;
+    document.getElementById('heroPrice').hidden = !car;
     dock.hidden = !car || state.vehicles.length < 2;
     document.getElementById('heroVehicleInfo').hidden = !car;
     document.getElementById('heroFallback').hidden = Boolean(car);
@@ -1112,30 +1124,34 @@
     const badge = document.getElementById('heroStatusBadge');
     badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase backdrop-blur-md ' + statusPillClass(car.status);
     badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span><span>${esc(statusLabel(car.status))}</span>`;
-    document.getElementById('heroOriginBadge').textContent = `${car.year} · ${car.origin}`;
-    document.getElementById('heroBrand').textContent = car.brand;
-    const ht = document.getElementById('heroTitle'); ht.textContent = car.model; ht.classList.remove('morph-swap'); void ht.offsetWidth; ht.classList.add('morph-swap');
+    document.getElementById('heroOriginBadge').textContent = car.year || '';
+    document.getElementById('heroBrand').textContent = displayMake(car.brand);
+    document.getElementById('heroTitle').textContent = car.model;
     document.getElementById('heroSubtitle').textContent = displayTrim(car.variant);
     document.getElementById('heroPrice').textContent = formatPrice(car.price);
-    document.getElementById('heroSpecMileage').textContent = car.mileage || '—';
+    document.getElementById('heroSpecMileage').textContent = car.mileage === '—' ? '' : car.mileage || '';
     const stockNo = getVehicleStockId(car);
     document.getElementById('heroStockSpec').hidden = !stockNo;
     document.getElementById('heroSpecStock').textContent = stockNo ? '#' + stockNo : '';
-    document.getElementById('heroMonthlySpec').hidden = !(car.price > 0);
-    document.getElementById('heroSpecMonthly').textContent = car.price > 0 ? formatRM(calcMonthly(car.price)) : '';
-    document.getElementById('heroCounter').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(state.vehicles.length).padStart(2, '0')}`;
     document.getElementById('heroWhatsappLink').href = waUrl(buildVehicleWhatsappText(car));
     document.getElementById('heroQuickEditBtn').classList.toggle('hidden', !(state.ownerAuthed && state.ownerMode));
 
-    dock.innerHTML = state.vehicles.map((v) => {
-      const act = v.id === car.id;
-      return `<button type="button" data-hero-switch="${esc(v.id)}" aria-pressed="${act}" class="showroom-hero-choice">
-        <img src="${esc(displayMediaSrc(v.image))}" alt="" loading="lazy" decoding="async" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%" />
-        <span><strong>${esc(v.year)} ${esc(v.model)}</strong><small>${formatPrice(v.price)}</small></span>
-      </button>`;
-    }).join('');
-    if (focusedSwitch) Array.from(dock.children).find((node) => node.dataset.heroSwitch === focusedSwitch)?.focus({ preventScroll: true });
+    // Only two controls, regardless of inventory size. Keep the selected stock
+    // announcement available to a buyer navigating without seeing the photo.
+    dock.innerHTML = `<button type="button" data-hero-step="-1" aria-label="${t('prevCar')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span id="heroCounter"></span>
+      <span class="sr-only" aria-live="polite" aria-atomic="true">${esc(car.brand)} ${esc(car.model)} ${esc(stockNo)} · ${formatPrice(car.price)}</span>
+      <button type="button" data-hero-step="1" aria-label="${t('nextCar')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+    document.getElementById('heroCounter').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(state.vehicles.length).padStart(2, '0')}`;
+    if (focusedSwitch) dock.querySelector(`[data-hero-step="${focusedSwitch}"]`)?.focus({ preventScroll: true });
+  }
 
+  function stepHero(direction) {
+    const n = state.vehicles.length;
+    if (n < 2) return;
+    const i = state.vehicles.findIndex((v) => v.id === state.heroId);
+    state.heroId = state.vehicles[(i + n + direction) % n].id;
+    renderHero();
   }
 
   function renderCategories() {
@@ -1176,6 +1192,8 @@
     const list = getFiltered();
     const grid = document.getElementById('vehicleGrid'), empty = document.getElementById('emptyGridState');
     const filtered = state.category !== 'All' || state.statusFilter !== 'all' || state.search.trim() || state.maxBudgetFilter || state.showroomFilter || state.savedOnly;
+    const filtersActive = state.category !== 'All' || state.statusFilter !== 'all' || state.sort !== 'featured' || state.maxBudgetFilter || state.showroomFilter || state.savedOnly;
+    document.getElementById('stockFilterToggle').classList.toggle('has-filters', Boolean(filtersActive));
     const pill = document.getElementById('liveStockPill');
     pill.setAttribute('aria-live', 'polite');
     pill.textContent = filtered ? stockCopy().results(list.length) : `${state.vehicles.filter((v) => v.status === 'In Stock').length} ${t('available')}`;
@@ -1188,10 +1206,11 @@
       return;
     }
     empty.classList.add('hidden');
+    const order = state.ownerAuthed && state.ownerMode ? new Map(state.vehicles.map((car, i) => [car.id, i])) : null;
     grid.innerHTML = list.map((car) => {
       const isComp = state.compareIds.includes(car.id), isSaved = state.savedIds.includes(car.id);
       const photoClass = car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable';
-      const idx = state.vehicles.findIndex((v) => v.id === car.id);
+      const idx = order?.get(car.id);
       const stockNo = getVehicleStockId(car);
       const locationName = SHOWROOMS.find((showroom) => showroom.id === car.showroomId)?.name;
       return `<article class="showroom-card showroom-stock-card overflow-hidden flex flex-col">
@@ -1204,10 +1223,8 @@
         </div>
         <div class="showroom-card-body flex-1 flex flex-col">
           <div>
-            <p class="showroom-card-year">${esc(car.year)} · ${esc(car.brand)}</p>
-            <h3 class="showroom-card-title">${esc(car.model)}</h3>
-            <p class="showroom-card-spec">${[car.mileage, car.color].filter((value) => value && value !== '—').map(esc).join(' · ')}</p>
-            ${locationName ? `<p class="showroom-card-location">${esc(locationName)}</p>` : ''}
+            <h3 class="showroom-card-title">${esc(displayMake(car.brand))} ${esc(car.model)}</h3>
+            <p class="showroom-card-spec">${[car.year, car.mileage, locationName].filter((value) => value && value !== '—').map(esc).join(' · ')}</p>
           </div>
           <div class="showroom-card-asking">
             <strong>${formatPrice(car.price)}</strong>
@@ -1238,10 +1255,15 @@
 
   function updateBudgetBento() {
     const budget = Number(document.getElementById('bentoBudgetSlider').value) || 4500;
-    document.getElementById('bentoBudgetValue').innerHTML = `${formatRM(budget)}<span class="text-sm font-normal text-[var(--text-secondary)]">/mo</span>`;
+    document.getElementById('bentoBudgetValue').textContent = formatRM(budget);
     const matches = state.vehicles.filter((v) => v.status === 'In Stock' && v.price > 0 && calcMonthly(v.price) <= budget);
     document.getElementById('bentoMatchCount').textContent = matches.length;
-    document.getElementById('bentoMatchChips').innerHTML = matches.slice(0, 4).map((v) => `<span class="shrink-0 px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[11px] font-semibold">${esc(v.model)}</span>`).join('') || `<span class="text-xs text-[var(--text-secondary)]">—</span>`;
+    const fin = state.cmsDocument?.finance || {};
+    const num = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
+    const basis = document.getElementById('budgetBasis');
+    if (basis) basis.textContent = `${t('estimate')} · ${num(fin.downPayment, 10)}% ${t('downLabel')} · ${num(fin.tenure, 9)} ${t('yearsLabel')} · ${num(fin.rate, 2.5)}%`;
+    document.getElementById('bentoBudgetSlider').setAttribute('aria-valuetext', formatRM(budget));
+    document.getElementById('bentoFilterJumpBtn').disabled = !matches.length;
   }
 
   function getDeliveries() {
@@ -1266,10 +1288,8 @@
 
   function renderDeliveries() {
     const list = getDeliveries();
-    const vCnt = document.getElementById('handoversVerifiedCount');
-    if (vCnt) vCnt.textContent = `${list.length} Verified`;
     document.getElementById('deliveryRail').innerHTML = list.map((d, i) => `
-      <button type="button" data-lightbox-idx="${i}" class="handover-acc-item ${i === 0 ? 'is-expanded' : ''} text-left">
+      <button type="button" data-lightbox-idx="${i}" class="handover-acc-item text-left">
         <img src="${d.img}" alt="${esc(d.title)}" loading="lazy" decoding="async" />
         <div class="handover-acc-meta text-white"><div class="text-xs font-bold truncate">${esc(d.title)}</div><div class="text-[10px] text-zinc-300">${esc(d.sub)}${d.video ? ' · TikTok' : ''}</div></div>
       </button>`).join('');
@@ -1303,18 +1323,16 @@
     if (!txt || !state.userCoords) return;
     const sr = SHOWROOMS.find((x) => x.id === state.activeLocId) || SHOWROOMS[0];
     const km = haversineKm(state.userCoords.lat, state.userCoords.lng, sr.lat, sr.lng);
-    txt.textContent = `${km.toFixed(1)} km · ~${Math.max(3, Math.round(km * 2.1))} min`;
+    txt.textContent = `≈ ${km.toFixed(1)} km`;
   }
-  let mapActivated = false;
-  function updateGoogleMap(forceLoad = true) {
+  function updateGoogleMap() {
     const frame = document.getElementById('googleMapFrame');
     if (!frame) return;
     const sr = SHOWROOMS.find((x) => x.id === state.activeLocId) || SHOWROOMS[0];
     const mode = state.mapStyle || 'dark', zoom = state.mapZoom || 16, tParam = mode === 'satellite' ? 'k' : 'm';
     const nextSrc = `https://maps.google.com/maps?q=${sr.lat},${sr.lng}(${encodeURIComponent(sr.name)})&t=${tParam}&z=${zoom}&output=embed&iwloc=`;
     frame.setAttribute('data-deferred-src', nextSrc);
-    if ((forceLoad || mapActivated) && frame.getAttribute('data-current-src') !== nextSrc) {
-      mapActivated = true;
+    if (document.getElementById('showroomMapPanel')?.open && frame.getAttribute('data-current-src') !== nextSrc) {
       frame.src = nextSrc;
       frame.setAttribute('data-current-src', nextSrc);
     }
@@ -1330,19 +1348,59 @@
     document.querySelectorAll('.loc-tab').forEach((btn) => {
       const act = btn.dataset.locId === sr.id;
       btn.className = 'loc-tab flex-1 tap-target px-2.5 rounded-xl text-xs font-bold transition-colors ' + (act ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]');
-      btn.setAttribute('aria-selected', String(act));
-      if (act) { const pill = document.getElementById('showroomSlidingPill'); if (pill) { pill.style.width = btn.offsetWidth + 'px'; pill.style.transform = `translate3d(${btn.offsetLeft}px, 0, 0)`; } }
+      btn.setAttribute('aria-pressed', String(act));
     });
     document.getElementById('locTitle').textContent = sr.label;
     document.getElementById('locAddress').textContent = sr.address;
     document.getElementById('locMapsLink').href = 'https://www.google.com/maps/search/?api=1&query=' + q;
     document.getElementById('locWazeLink').href = 'https://waze.com/ul?q=' + q + '&navigate=yes';
-    document.getElementById('locUnitsBadge').textContent = `${count} ${count === 1 ? 'Unit' : 'Units'}`;
-    updateGoogleMap(mapActivated);
+    document.getElementById('locUnitsBadge').textContent = `${count} ${t('available')}`;
+    document.getElementById('locCarsHereBtn').disabled = !count;
+    updateGoogleMap();
   }
+  const COMPARE_COPY = {
+    en: {
+      diff: 'Differences only', all: 'Show all', share: 'Share', shortlist: 'Share shortlist', copied: 'Shortlist link copied',
+      close: 'Close comparison', clear: 'Clear comparison', stock: 'Stock', selected: n => `${n} Selected`,
+      first: 'Pick one more car to compare', max: 'Max 3 cars', added: 'Added ✓', same: 'All compared specs match.',
+      unknown: 'Not listed', enquire: 'Enquire', lowest: 'Lowest',
+      price: 'Price', mileage: 'Mileage', year: 'Year', grade: 'Auction Grade', options: 'Verified Options',
+      showroom: 'Showroom', status: 'Status', monthly: 'Est. / mo', roadtax: 'Road Tax', color: 'Color', engine: 'Engine',
+    },
+    zh: {
+      diff: '只看差异', all: '显示全部', share: '分享', shortlist: '分享对比清单', copied: '已复制对比链接',
+      close: '关闭对比', clear: '清空对比', stock: '编号', selected: n => `已选 ${n} 辆`,
+      first: '再选一辆即可对比', max: '最多可对比 3 辆车', added: '已加入 ✓', same: '所列规格相同。',
+      unknown: '未列明', enquire: '询价', lowest: '最低价',
+      price: '售价', mileage: '里程', year: '年份', grade: '拍卖评级', options: '已确认配置',
+      showroom: '展厅', status: '车辆状态', monthly: '预估月供', roadtax: '路税', color: '颜色', engine: '引擎',
+    },
+    ms: {
+      diff: 'Perbezaan sahaja', all: 'Semua', share: 'Kongsi', shortlist: 'Kongsi senarai', copied: 'Pautan disalin',
+      close: 'Tutup perbandingan', clear: 'Kosongkan perbandingan', stock: 'Stok', selected: n => `${n} dipilih`,
+      first: 'Pilih satu lagi untuk dibandingkan', max: 'Maksimum 3 kereta', added: 'Ditambah ✓', same: 'Semua spesifikasi sama.',
+      unknown: 'Tiada maklumat', enquire: 'Tanya harga', lowest: 'Terendah',
+      price: 'Harga', mileage: 'Perbatuan', year: 'Tahun', grade: 'Gred lelongan', options: 'Ciri disahkan',
+      showroom: 'Bilik pameran', status: 'Status', monthly: 'Anggaran / bln', roadtax: 'Cukai jalan', color: 'Warna', engine: 'Enjin',
+    },
+  };
+  const compareCopy = () => COMPARE_COPY[state.lang] || COMPARE_COPY.en;
   function renderCompareDock() {
+    const copy = compareCopy();
     document.getElementById('compareDock').classList.toggle('hidden', state.compareIds.length < 2);
-    document.getElementById('compareCountText').textContent = `${state.compareIds.length} Selected`;
+    document.getElementById('compareCountText').textContent = copy.selected(state.compareIds.length);
+    document.getElementById('clearCompareBtn').setAttribute?.('aria-label', copy.clear);
+    document.getElementById('closeCompareBtn').setAttribute?.('aria-label', copy.close);
+    // Keep photographs, focus and the current scroll position intact while selecting.
+    document.querySelectorAll('[data-toggle-compare]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(state.compareIds.includes(btn.dataset.toggleCompare)));
+    });
+  }
+  function toggleCompareCar(id) {
+    const adding = !state.compareIds.includes(id);
+    if (adding && state.compareIds.length >= 3) { showToast(compareCopy().max); return; }
+    state.compareIds = adding ? [...state.compareIds, id] : state.compareIds.filter(x => x !== id);
+    renderCompareDock();
   }
 
   const MODAL_IDS = ['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal', 'deleteConfirmModal', 'publishConfirmModal', 'restoreStatusModal'];
@@ -1381,10 +1439,17 @@
     syncBodyScrollLock();
   }
   let detailReturnScrollY = null;
+  let detailReturnFocus = null;
   function closeAllModals(fromPop = false, keepHistory = false) {
     const wasDetailOpen = Boolean(document.getElementById('detailModal')?.classList.contains('open'));
+    const returnToCompare = !wasDetailOpen && !keepHistory && document.getElementById('compareModal')?.classList.contains('open');
     const restoreScrollY = wasDetailOpen && detailReturnScrollY != null ? detailReturnScrollY : null;
-    if (wasDetailOpen) detailReturnScrollY = null;
+    const restoreFocus = wasDetailOpen ? detailReturnFocus : null;
+    if (wasDetailOpen) {
+      detailReturnScrollY = null;
+      detailReturnFocus = null;
+      activeImgSwapSeq += 1;
+    }
     lightboxFromDetail = false;
     closeAppleSelectMenu();
     if (document.getElementById('ownerDrawer')?.classList.contains('open') && (state.editSnapshot || state.editIsNew)) {
@@ -1394,6 +1459,7 @@
     MODAL_IDS.forEach((id) => {
       const el = document.getElementById(id); if (el) el.classList.remove('open');
     });
+    if (returnToCompare) document.getElementById('openCompareModalBtn')?.focus?.({ preventScroll: true });
     suppressHashCheck = true;
     if (!keepHistory) {
       modalHistoryPushed = false;
@@ -1409,6 +1475,8 @@
     if (restoreScrollY != null && typeof window.scrollTo === 'function') {
       try { window.scrollTo(0, restoreScrollY); } catch (e) {}
     }
+    if (restoreFocus?.isConnected) restoreFocus.focus({ preventScroll: true });
+    else if (returnToCompare) document.getElementById('openCompareModalBtn')?.focus?.({ preventScroll: true });
     setTimeout(() => { suppressHashCheck = false; }, 120);
   }
   document.addEventListener('click', (e) => { const btn = e.target.closest('[data-close-modal]'); if (btn) { e.preventDefault(); e.stopPropagation(); if (btn.id === 'closeLightboxBtn' && lightboxFromDetail) closeLightboxOnly(); else closeAllModals(); } }, true);
@@ -1447,21 +1515,22 @@
     return list;
   }
   const preloadedImgs = new Map();
+  const lowDataGallery = () => Boolean(navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType || ''));
+  function rememberDetailPhoto(src, image) {
+    preloadedImgs.delete(src);
+    preloadedImgs.set(src, image);
+    if (preloadedImgs.size > 24) preloadedImgs.delete(preloadedImgs.keys().next().value);
+  }
   function warmImage(src) {
-    if (!src || preloadedImgs.has(src)) return;
+    if (!src || preloadedImgs.has(src) || lowDataGallery()) return;
     const im = new Image();
     im.decoding = 'async';
+    im.fetchPriority = 'low';
+    im.onerror = () => { if (preloadedImgs.get(src) === im) preloadedImgs.delete(src); };
+    rememberDetailPhoto(src, im);
     im.src = src;
-    preloadedImgs.set(src, im);
-    if (typeof im.decode === 'function') im.decode().catch(() => {});
   }
-  function preloadNeighbors(list, idx) {
-    if (!list || !list.length) return;
-    [idx + 1, idx - 1, idx + 2].forEach((n) => {
-      const item = list[(n + list.length) % list.length];
-      if (item && item.src) warmImage(item.src);
-    });
-  }
+  const taggedInterior = (photos) => photos.find((photo) => photo.cat === 'Interior' && !photo.isDoc);
   let activeImgSwapSeq = 0;
   let lastGalleryKey = '';
   let lastDetailSrc = '';
@@ -1491,9 +1560,9 @@
       zoom: item && item.focalZoom != null ? Number(item.focalZoom) : Number(fallbackZ),
     };
   }
-  function setDetailMainImage(src, car, dir = 0) {
+  function setDetailMainImage(src, car, dir = 0, onCommit, retry = false) {
+    const loadSrc = retry ? `${src}${src.includes('?') ? '&' : '?'}_retry=${Date.now()}` : src;
     const img = document.getElementById('detailImage');
-    const ambient = document.getElementById('detailAmbientBg');
     const frame = document.getElementById('detailStageFrame');
     const shimmer = document.getElementById('detailStageShimmer');
     const seq = ++activeImgSwapSeq;
@@ -1504,101 +1573,73 @@
     const fitCls = 'object-cover';
     const baseCls = `relative z-[2] w-full h-full ${fitCls} ` + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
     if (frame) frame.classList.remove('is-fit-mode');
-    if (ambient) {
-      ambient.src = src;
-      ambient.classList.toggle('is-unavail', car.status !== 'In Stock');
-    }
+    const errOv = document.getElementById('detailImgErrorOverlay');
+    if (errOv) errOv.classList.add('hidden');
     const commitSwap = () => {
       if (seq !== activeImgSwapSeq) return;
       if (shimmer) shimmer.classList.add('hidden');
-      const prevSrc = lastDetailSrc;
-      const shouldAnimate = Boolean(prevSrc && prevSrc !== src && frame);
-      frame?.querySelectorAll('.detail-stage-underlay').forEach((n) => n.remove());
-      if (shouldAnimate) {
-        const under = document.createElement('img');
-        under.src = prevSrc;
-        under.alt = '';
-        under.className = `detail-stage-underlay absolute inset-0 z-[1] w-full h-full ${fitCls} pointer-events-none ` + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
-        under.style.objectPosition = img.style.objectPosition || pos;
-        under.style.transformOrigin = img.style.transformOrigin || origin;
-        under.style.transform = img.style.transform || `scale(${zoom})`;
-        frame.insertBefore(under, img);
-        const shift = dir > 0 ? 22 : dir < 0 ? -22 : 0;
-        under.style.transition = 'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 340ms cubic-bezier(0.22, 1, 0.36, 1)';
-        under.style.opacity = '1';
-        img.style.transition = 'none';
-        img.style.opacity = '0';
-        img.style.objectPosition = pos;
-        img.style.transformOrigin = origin;
-        img.style.transform = `translate3d(${shift}px, 0, 0) scale(${zoom * 1.015})`;
-        img.className = baseCls;
-        img.src = src;
-        lastDetailSrc = src;
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          if (seq !== activeImgSwapSeq) return;
-          under.style.opacity = '0';
-          under.style.transform = `translate3d(${-shift * 0.45}px, 0, 0) scale(${zoom * 0.99})`;
-          img.style.transition = 'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 360ms cubic-bezier(0.22, 1, 0.36, 1)';
-          img.style.opacity = '1';
-          img.style.transform = `translate3d(0, 0, 0) scale(${zoom})`;
-          setTimeout(() => { if (under.parentNode) under.remove(); }, 370);
-        }));
-      } else {
-        img.style.transition = 'none';
-        img.style.opacity = '1';
-        img.style.objectPosition = pos;
-        img.style.transformOrigin = origin;
-        img.style.transform = `scale(${zoom})`;
-        img.className = baseCls;
-        img.src = src;
-        lastDetailSrc = src;
-      }
+      img.style.transition = 'none';
+      img.style.opacity = '1';
+      img.style.objectPosition = pos;
+      img.style.transformOrigin = origin;
+      img.style.transform = `scale(${zoom})`;
+      img.className = baseCls;
+      img.src = loadSrc;
+      lastDetailSrc = src;
+      onCommit?.();
     };
-    const cached = preloadedImgs.get(src);
+    const cached = retry ? null : preloadedImgs.get(src);
     if (cached && cached.complete && cached.naturalWidth > 0) { commitSwap(); return; }
     if (shimmer) shimmer.classList.remove('hidden');
-    const loader = new Image();
+    const loader = cached || new Image();
     loader.decoding = 'async';
-    const errOv = document.getElementById('detailImgErrorOverlay');
-    if (errOv) errOv.classList.add('hidden');
     loader.onload = () => {
-      preloadedImgs.set(src, loader);
+      if (seq !== activeImgSwapSeq) return;
+      rememberDetailPhoto(src, loader);
       if (errOv) errOv.classList.add('hidden');
       if (typeof loader.decode === 'function') loader.decode().catch(() => {}).finally(commitSwap);
       else commitSwap();
     };
     loader.onerror = () => {
-      commitSwap();
+      if (seq !== activeImgSwapSeq) return;
+      if (shimmer) shimmer.classList.add('hidden');
+      preloadedImgs.delete(src);
       if (errOv) {
         errOv.dataset.retrySrc = src;
         errOv.classList.remove('hidden');
       }
     };
-    loader.src = src;
+    if (!cached || cached.complete) loader.src = loadSrc;
   }
-  function renderDetailGallery(car, dir = 0) {
+  function renderDetailGallery(car, dir = 0, retry = false) {
     const full = getCarFullGallery(car), filtered = state.galleryCat === 'All' ? full : full.filter((g) => g.cat === state.galleryCat);
     const activeList = filtered.length ? filtered : full;
     if (state.galleryIdx >= activeList.length) state.galleryIdx = 0;
     const current = activeList[state.galleryIdx] || activeList[0];
-    if (current) setDetailMainImage(current.src, car, dir);
-    preloadNeighbors(activeList, state.galleryIdx);
     const multi = activeList.length > 1;
+    const count = state.galleryIdx + 1;
     const counter = document.getElementById('detailPhotoCounter');
-    counter.classList.toggle('hidden', !multi); counter.textContent = `${state.galleryIdx + 1} / ${activeList.length}`;
+    if (!multi || !lastDetailSrc) counter.classList.add('hidden');
+    if (current) setDetailMainImage(current.src, car, dir, () => {
+      counter.textContent = `${count} / ${activeList.length}`;
+      counter.classList.toggle('hidden', !multi);
+      document.getElementById('detailImage').alt = `${car.brand} ${car.model} · ${count} / ${activeList.length}`;
+      if (multi) warmImage(activeList[count % activeList.length]?.src);
+    }, retry);
     ['detailPrevPhotoBtn', 'detailNextPhotoBtn'].forEach((id) => { const b = document.getElementById(id); b.classList.toggle('hidden', !multi); b.classList.toggle('flex', multi); });
     const gKey = `${car.id}|${state.galleryCat}|${activeList.length}|${car.status}`;
     const thumbsEl = document.getElementById('detailGalleryThumbs');
     if (gKey !== lastGalleryKey) {
       lastGalleryKey = gKey;
       const tabsEl = document.getElementById('detailGalleryTabs');
-      const hasCockpit = full.length >= 2 && !full[1].isDoc;
-      if (full.length >= 4 || hasCockpit) {
-        const cats = full.length >= 4 ? ['All', ...new Set(full.map((g) => g.cat))] : [];
+      const hasCockpit = Boolean(taggedInterior(full));
+      const groups = [...new Set(full.map((g) => g.cat))];
+      if (groups.length > 1 || hasCockpit) {
+        const cats = groups.length > 1 ? ['All', ...groups] : [];
         tabsEl.classList.remove('hidden');
         const pillsHtml = cats.map((cat) => {
           const cnt = cat === 'All' ? full.length : full.filter((g) => g.cat === cat).length, act = state.galleryCat === cat;
-          return `<button type="button" data-gal-cat="${esc(cat)}" class="px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition-all ${act ? 'bg-[var(--text-primary)] text-[var(--bg-base)]' : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}">${esc(cat)} <span class="opacity-70">${cnt}</span></button>`;
+          return `<button type="button" data-gal-cat="${esc(cat)}" aria-pressed="${act}" class="tap-target px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition-all ${act ? 'bg-[var(--text-primary)] text-[var(--bg-base)]' : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}">${esc(cat)} <span class="opacity-70">${cnt}</span></button>`;
         }).join('');
         const splitBtn = hasCockpit ? `<button type="button" id="toggleSplitCompareBtn" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-[11px] font-bold hover:border-[var(--accent)] transition-colors"><i data-lucide="split-square-horizontal" class="w-3.5 h-3.5"></i><span>Split</span></button>` : '';
         tabsEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${pillsHtml}</div>${splitBtn}`;
@@ -1606,13 +1647,14 @@
       thumbsEl.innerHTML = full.length > 1
         ? activeList.map((g, gi) => {
             const tf = getPhotoFraming(car, g);
-            return `<button type="button" data-gallery-idx="${gi}" title="${esc(g.label)}" class="gal-thumb-btn relative aspect-[4/3] rounded-lg overflow-hidden bg-zinc-900 border-2 transition-all cursor-pointer ${gi === state.galleryIdx ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60 opacity-100 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'}"><img src="${g.src}" alt="${esc(g.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${tf.focalX}% ${tf.focalY}%;" /></button>`;
+            return `<button type="button" data-gallery-idx="${gi}" aria-label="Photo ${gi + 1}" aria-pressed="${gi === state.galleryIdx}" class="gal-thumb-btn relative aspect-[4/3] rounded-lg overflow-hidden bg-zinc-900 border-2 transition-all cursor-pointer ${gi === state.galleryIdx ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60 opacity-100 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'}"><img src="${esc(g.src)}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${tf.focalX}% ${tf.focalY}%;" /></button>`;
           }).join('')
         : '';
       scheduleIcons();
     } else {
       thumbsEl.querySelectorAll('.gal-thumb-btn').forEach((btn, gi) => {
         const act = gi === state.galleryIdx;
+        btn.setAttribute('aria-pressed', String(act));
         btn.classList.toggle('border-[var(--accent)]', act);
         btn.classList.toggle('ring-1', act);
         btn.classList.toggle('ring-[var(--accent)]/60', act);
@@ -1670,10 +1712,15 @@
     const isSwitching = switchDir !== 0 && document.getElementById('detailModal').classList.contains('open');
     if (!isSwitching && !document.getElementById('detailModal').classList.contains('open')) {
       detailReturnScrollY = typeof window.scrollY === 'number' ? window.scrollY : 0;
+      detailReturnFocus = document.activeElement;
     }
     state.activeDetailId = carId; state.galleryCat = 'All'; state.galleryIdx = 0; state.splitCompareActive = false; lastGalleryKey = '';
-    if (!isSwitching) lastDetailSrc = '';
+    lastDetailSrc = '';
+    const mainPhoto = document.getElementById('detailImage');
+    mainPhoto.removeAttribute('src');
+    mainPhoto.alt = '';
     document.getElementById('compareSplitOverlay').classList.add('hidden');
+    if (!isSwitching) document.getElementById('detailLoanCalcBox').open = false;
     syncDetailFitUI();
     const badge = document.getElementById('detailStatusBadge');
     badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span><span>${esc(statusLabel(car.status))}</span>`;
@@ -1722,7 +1769,8 @@
     const editBtn = document.getElementById('detailEditBtn');
     editBtn.classList.toggle('hidden', !(state.ownerAuthed && state.ownerMode));
     editBtn.classList.toggle('flex', state.ownerAuthed && state.ownerMode);
-    document.getElementById('detailCompareLabel').textContent = state.compareIds.includes(carId) ? 'Added ✓' : 'Compare';
+    document.getElementById('detailCompareLabel').textContent = state.compareIds.includes(carId) ? compareCopy().added : t('compare');
+    document.getElementById('detailCompareToggleBtn').setAttribute?.('aria-pressed', String(state.compareIds.includes(carId)));
     updateLoanCalc(isSwitching);
     renderDetailMoreRail(car);
     const detailModal = document.getElementById('detailModal');
@@ -1734,15 +1782,7 @@
     detailModal.classList.add('open');
     markModalOpened('#car/' + car.id);
     scheduleIcons();
-    // Prefetch adjacent cars' cover photos for instant arrow stepping
-    const curIdx = state.vehicles.findIndex((v) => v.id === carId);
-    if (curIdx >= 0 && state.vehicles.length > 1) {
-      [curIdx + 1, curIdx - 1].forEach((n) => {
-        const adj = state.vehicles[(n + state.vehicles.length) % state.vehicles.length];
-        if (adj && adj.image) warmImage(adj.image);
-      });
-    }
-    if (!isSwitching) setTimeout(() => document.getElementById('closeDetailBtn')?.focus?.(), 60);
+    if (!isSwitching) document.getElementById('closeDetailBtn')?.focus?.({ preventScroll: true });
   }
   function updateLoanCalc(animateNums = false) {
     const car = findCarForDetail(state.activeDetailId); if (!car) return;
@@ -2229,12 +2269,13 @@
     u.searchParams.set('compare', cars.map((c) => getVehicleStockId(c) || c.id).join(','));
     return u.toString();
   }
-  function renderCompareBody() {
+  function renderCompareBody(rowsOnly = false) {
+    const copy = compareCopy();
     const cars = state.compareIds.slice(0, 3).map((id) => state.vehicles.find((v) => v.id === id)).filter(Boolean);
     if (cars.length < 2) return false;
     const missing = (val) => {
       const s = String(val ?? '').trim();
-      return (!s || s === '—' || s === '-' || /^not provided$/i.test(s)) ? 'Not listed' : s;
+      return (!s || s === '—' || s === '-' || /^(not provided|not listed)$/i.test(s)) ? copy.unknown : s;
     };
     const norm = (val) => missing(val).toLowerCase().replace(/\s+/g, ' ');
     const validPrices = cars.map((c) => Number(c.price)).filter((n) => Number.isFinite(n) && n > 0);
@@ -2242,81 +2283,83 @@
     const hasPriceGap = validPrices.length >= 2 && new Set(validPrices.map((n) => Math.round(n))).size > 1;
     const renderPriceCell = (c) => {
       const p = Number(c.price);
-      if (!Number.isFinite(p) || p <= 0) return '<span class="font-bold">Enquire</span>';
+      if (!Number.isFinite(p) || p <= 0) return copy.enquire;
       const gap = hasPriceGap && minPrice != null
         ? (Math.round(p) === Math.round(minPrice)
-          ? '<div class="text-[10px] font-bold text-emerald-500 mt-0.5">Lowest</div>'
-          : `<div class="text-[10px] font-bold text-amber-500 mt-0.5">+RM ${Math.round(p - minPrice).toLocaleString('en-MY')}</div>`)
+          ? `<small class="compare-lowest">${copy.lowest}</small>`
+          : `<small>+RM ${Math.round(p - minPrice).toLocaleString('en-MY')}</small>`)
         : '';
-      return `<div class="font-bold tabular-nums">${formatPrice(p)}</div>${gap}`;
+      return `<strong>${formatPrice(p)}</strong>${gap}`;
     };
     const getVerifiedOptions = (c) => {
       const opts = Array.isArray(c.highlights) ? c.highlights.map((x) => String(x || '').trim()).filter(Boolean) : [];
-      return opts.length ? opts.join(' · ') : 'Not listed';
+      return opts.length ? opts.join(' · ') : copy.unknown;
     };
     const rows = [
-      { key: 'price', label: 'Price', raw: (c) => (Number(c.price) > 0 ? String(Math.round(Number(c.price))) : 'enquire'), render: renderPriceCell },
-      { key: 'mileage', label: 'Mileage', raw: (c) => norm(c.mileage), render: (c) => esc(missing(c.mileage)) },
-      { key: 'year', label: 'Year', raw: (c) => norm(c.year), render: (c) => esc(missing(c.year)) },
-      { key: 'grade', label: 'Auction Grade', raw: (c) => norm(getVehicleGradeLabel(c)), render: (c) => esc(missing(getVehicleGradeLabel(c))) },
-      { key: 'options', label: 'Verified Options', raw: (c) => norm(getVerifiedOptions(c)), render: (c) => esc(getVerifiedOptions(c)) },
-      { key: 'showroom', label: 'Showroom', raw: (c) => norm(getVehicleShowroomLabel(c)), render: (c) => esc(missing(getVehicleShowroomLabel(c))) },
-      { key: 'status', label: 'Status', raw: (c) => norm(c.status), render: (c) => `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${statusPillClass(c.status)}">${esc(statusLabel(missing(c.status)))}</span>` },
-      { key: 'monthly', label: 'Est. / mo', raw: (c) => (Number(c.price) > 0 ? String(calcMonthly(c.price)) : 'not listed'), render: (c) => (Number(c.price) > 0 ? formatRM(calcMonthly(c.price)) : 'Not listed') },
-      { key: 'roadtax', label: 'Road Tax', raw: (c) => { const rt = calcRoadTax(c); return rt != null ? String(rt) : 'not listed'; }, render: (c) => { const rt = calcRoadTax(c); return rt != null ? formatRM(rt) : 'Not listed'; } },
-      { key: 'color', label: 'Color', raw: (c) => norm(c.color), render: (c) => esc(missing(c.color)) },
-      { key: 'engine', label: 'Engine', raw: (c) => norm(c.engine), render: (c) => esc(missing(c.engine)) },
+      { key: 'price', raw: (c) => (Number(c.price) > 0 ? String(Math.round(Number(c.price))) : 'enquire'), render: renderPriceCell },
+      { key: 'mileage', raw: (c) => norm(c.mileage), render: (c) => esc(missing(c.mileage)) },
+      { key: 'year', raw: (c) => norm(c.year), render: (c) => esc(missing(c.year)) },
+      { key: 'grade', raw: (c) => norm(getVehicleGradeLabel(c)), render: (c) => esc(missing(getVehicleGradeLabel(c))) },
+      { key: 'options', raw: (c) => norm(getVerifiedOptions(c)), render: (c) => esc(getVerifiedOptions(c)) },
+      { key: 'showroom', raw: (c) => norm(getVehicleShowroomLabel(c)), render: (c) => esc(missing(getVehicleShowroomLabel(c))) },
+      { key: 'status', raw: (c) => norm(c.status), render: (c) => esc(statusLabel(missing(c.status))) },
+      { key: 'monthly', raw: (c) => (Number(c.price) > 0 ? String(calcMonthly(c.price)) : 'not listed'), render: (c) => (Number(c.price) > 0 ? formatRM(calcMonthly(c.price)) : copy.unknown) },
+      { key: 'roadtax', raw: (c) => { const rt = calcRoadTax(c); return rt != null ? String(rt) : 'not listed'; }, render: (c) => { const rt = calcRoadTax(c); return rt != null ? formatRM(rt) : copy.unknown; } },
+      { key: 'color', raw: (c) => norm(c.color), render: (c) => esc(missing(c.color)) },
+      { key: 'engine', raw: (c) => norm(c.engine), render: (c) => esc(missing(c.engine)) },
     ];
     const analyzed = rows.map((row) => {
       const distinct = new Set(cars.map((c) => row.raw(c)));
       return { ...row, isDiff: distinct.size > 1 };
     });
     const diffRows = analyzed.filter((r) => r.isDiff);
-    const diffLabels = diffRows.map((r) => r.label);
-    const visibleRows = (state.compareMode === 'diff' && diffRows.length) ? diffRows : analyzed;
-    const colsCls = cars.length === 3 ? 'compare-cols-3 grid-cols-3' : 'compare-cols-2 grid-cols-2';
-    const shortlistUrl = buildCompareShortlistUrl(cars);
-
-    const toolbar = `<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="inline-flex p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-bold" role="group" aria-label="Compare filter">
-        <button type="button" data-compare-mode="diff" class="px-3 py-1 rounded-full transition-colors ${state.compareMode === 'diff' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--text-secondary)]'}">Differences only</button>
-        <button type="button" data-compare-mode="all" class="px-3 py-1 rounded-full transition-colors ${state.compareMode === 'all' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--text-secondary)]'}">Show all</button>
-      </div>
-      <button type="button" id="shareCompareShortlistBtn" data-shortlist-url="${esc(shortlistUrl)}" class="px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[11px] font-bold text-[var(--text-primary)]">Share shortlist</button>
-    </div>`;
-
-    const diffBanner = diffLabels.length
-      ? `<div data-compare-diff-summary="true" class="mb-3 px-3 py-2 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/25 flex flex-wrap items-center gap-1.5 text-[11px]"><span class="font-bold uppercase tracking-wider text-[10px] text-[var(--accent)]">Key differences</span><span class="text-[var(--text-primary)] font-medium">${diffLabels.map((l) => esc(l)).join(' · ')}</span></div>`
-      : `<div data-compare-diff-summary="true" class="mb-3 px-3 py-2 rounded-2xl bg-[var(--bg-subtle)] text-[11px] text-[var(--text-secondary)]">All compared specs match.</div>`;
-
-    const headerCards = `<div class="grid ${colsCls} gap-2 sm:gap-3 mb-3">${cars.map((c) => {
-      const sid = getVehicleStockId(c) || c.id;
-      return `<div class="min-w-0 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] p-2 sm:p-3 flex flex-col">
-        <img src="${displayMediaSrc(c.image)}" alt="${esc(c.model)}" class="compare-card-img w-full aspect-[4/3] object-cover rounded-xl mb-1.5 ${c.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" />
-        <span data-compare-stock-id="${esc(sid)}" class="inline-block self-start px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[9px] sm:text-[10px] font-mono font-bold text-[var(--text-primary)] mb-1 truncate max-w-full">Stock #${esc(sid)}</span>
-        <div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] truncate">${esc(c.brand)}</div>
-        <div class="text-xs sm:text-sm font-bold leading-snug break-words">${esc(c.model)}</div>
-      </div>`;
-    }).join('')}</div>`;
-
-    const rowsHtml = visibleRows.map((row) => {
-      const rowCls = row.isDiff ? 'bg-[var(--accent)]/8 border-[var(--accent)]/20' : 'bg-[var(--bg-subtle)]/50 border-[var(--border-subtle)]';
-      const diffBadge = row.isDiff ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-[var(--accent)]/20 text-[var(--accent)] text-[9px] font-bold uppercase tracking-wider">Diff</span>` : '';
-      return `<div data-compare-row="${esc(row.key)}" data-compare-diff="${row.isDiff ? 'true' : 'false'}" class="rounded-2xl border p-2.5 sm:p-3 ${rowCls}">
-        <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">${esc(row.label)}${diffBadge}</div>
-        <div class="grid ${colsCls} gap-2 sm:gap-3 text-xs sm:text-sm">
-          ${cars.map((c) => `<div class="compare-cell min-w-0 break-words ${row.isDiff ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--text-primary)]'}">${row.render(c)}</div>`).join('')}
+    const visibleRows = state.compareMode === 'diff' ? diffRows : analyzed;
+    const cols = `compare-cols-${cars.length}`;
+    const body = document.getElementById('compareBody');
+    const rowsHtml = visibleRows.map(row => `
+      <section data-compare-row="${row.key}" data-compare-diff="${row.isDiff}">
+        <h3 id="compare-${row.key}">${copy[row.key]}</h3>
+        <div class="${cols}">${cars.map((car, i) => `
+          <div class="compare-cell" role="group" aria-labelledby="compare-${row.key} compare-stock-${i}">${row.render(car)}</div>`).join('')}
         </div>
-      </div>`;
-    }).join('');
-
-    document.getElementById('compareBody').innerHTML = `${toolbar}${diffBanner}${headerCards}<div class="space-y-2">${rowsHtml}</div>`;
+      </section>`).join('') || `<p class="compare-match">${copy.same}</p>`;
+    // Filter in place: no lost keyboard focus, scroll jump, or reloading three covers.
+    const specs = body.querySelector?.('.compare-specs');
+    if (rowsOnly && specs?.parentElement === body) {
+      specs.innerHTML = rowsHtml;
+      body.querySelectorAll('[data-compare-mode]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.compareMode === state.compareMode));
+      });
+      return true;
+    }
+    const toolbar = `<div class="compare-tools">
+      <div role="group" aria-label="${t('compare')}">
+        <button type="button" data-compare-mode="diff" aria-pressed="${state.compareMode === 'diff'}">${copy.diff}</button>
+        <button type="button" data-compare-mode="all" aria-pressed="${state.compareMode === 'all'}">${copy.all}</button>
+      </div>
+      <button type="button" id="shareCompareShortlistBtn" data-shortlist-url="${esc(buildCompareShortlistUrl(cars))}" aria-label="${copy.shortlist}">
+        <svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>
+        <span>${copy.share}</span>
+      </button>
+    </div>
+    <input id="compareShareUrl" hidden readonly aria-label="${copy.shortlist}">`;
+    const photos = `<div class="compare-photos ${cols}">${cars.map(car => `
+      <img class="compare-card-img" src="${esc(displayMediaSrc(car.image))}" alt="" decoding="async" style="object-position:${car.focalX ?? 50}% ${car.focalY ?? 50}%">`).join('')}</div>`;
+    const names = `<div class="compare-names ${cols}">${cars.map((car, i) => {
+      const sid = getVehicleStockId(car);
+      const model = [displayMake(car.brand), car.model].filter(Boolean).join(' ');
+      return `<div id="compare-stock-${i}"><strong>${esc(model)}</strong>
+        <span data-compare-stock-id="${esc(sid)}">${sid ? `${copy.stock} #${esc(sid)}` : copy.unknown}</span></div>`;
+    }).join('')}</div>`;
+    body.innerHTML = `${toolbar}${photos}${names}<div class="compare-specs">${rowsHtml}</div>`;
     return true;
   }
   function openCompareModal() {
     state.compareMode = 'diff';
     if (!renderCompareBody()) return;
     document.getElementById('compareModal').classList.add('open'); markModalOpened();
+    document.getElementById('compareBody').scrollTop = 0;
+    document.getElementById('closeCompareBtn')?.focus?.({ preventScroll: true });
   }
 
   function openCmdPalette() {
@@ -2344,7 +2387,23 @@
   document.getElementById('footerOwnerBtn').addEventListener('click', openAdminPanel);
   document.getElementById('heroInspectBtn').addEventListener('click', () => openDetailModal(state.heroId));
   document.getElementById('heroQuickEditBtn').addEventListener('click', () => openOwnerDrawer(state.heroId));
-  document.getElementById('heroSwitcherDock').addEventListener('click', (e) => { const b = e.target.closest('[data-hero-switch]'); if (b) { state.heroId = b.dataset.heroSwitch; renderHero(); renderGrid(); } });
+  document.getElementById('heroSwitcherDock').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-hero-step]');
+    if (button) stepHero(Number(button.dataset.heroStep));
+  });
+  const stockFilterToggle = document.getElementById('stockFilterToggle');
+  const stockFilterPanel = document.getElementById('stockFilterPanel');
+  stockFilterToggle.addEventListener('click', () => {
+    stockFilterPanel.hidden = !stockFilterPanel.hidden;
+    stockFilterToggle.setAttribute('aria-expanded', String(!stockFilterPanel.hidden));
+  });
+  stockFilterPanel.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || activeAppleSelect) return;
+    e.stopPropagation();
+    stockFilterPanel.hidden = true;
+    stockFilterToggle.setAttribute('aria-expanded', 'false');
+    stockFilterToggle.focus();
+  });
 
   document.getElementById('categoryPills').addEventListener('click', (e) => {
     if (e.target.id === 'clearBudgetChip') { state.maxBudgetFilter = null; renderCategories(); renderGrid(); return; }
@@ -2372,7 +2431,7 @@
     if (save) { const id = save.dataset.toggleSave; state.savedIds = state.savedIds.includes(id) ? state.savedIds.filter((x) => x !== id) : [...state.savedIds, id]; if (!state.savedIds.length) state.savedOnly = false; saveSavedIds(); renderCategories(); renderGrid(); return; }
     const open = e.target.closest('[data-open-detail]'); if (open) { openDetailModal(open.dataset.openDetail); return; }
     const comp = e.target.closest('[data-toggle-compare]');
-    if (comp) { const id = comp.dataset.toggleCompare; if (state.compareIds.includes(id)) state.compareIds = state.compareIds.filter((x) => x !== id); else if (state.compareIds.length < 3) state.compareIds.push(id); else { showToast('Max 3 cars'); return; } renderCompareDock(); renderGrid(); return; }
+    if (comp) { toggleCompareCar(comp.dataset.toggleCompare); return; }
     const edit = e.target.closest('[data-owner-edit]'); if (edit) { openOwnerDrawer(edit.dataset.ownerEdit); return; }
     const cyc = e.target.closest('[data-owner-cycle]');
     if (cyc) { const car = state.vehicles.find((v) => v.id === cyc.dataset.ownerCycle); if (!car) return; const prev = car.status; car.status = prev === 'In Stock' ? 'Booked' : prev === 'Booked' ? 'Sold' : 'In Stock'; saveVehicles({ vehicleId: car.id, editedFields: new Set(['status']), cmsFields: ['status'] }); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); showToast(`${car.model} → ${car.status}`, () => { car.status = prev; saveVehicles({ vehicleId: car.id, editedFields: new Set(['status']), cmsFields: ['status'] }); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); }); return; }
@@ -2407,6 +2466,17 @@
   document.getElementById('detailPrevPhotoBtn').addEventListener('click', (e) => { e.stopPropagation(); stepDetailPhoto(-1); });
   document.getElementById('detailNextPhotoBtn').addEventListener('click', (e) => { e.stopPropagation(); stepDetailPhoto(1); });
   document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') closeAllModals(); });
+  document.getElementById('detailModal').addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || !e.currentTarget.classList.contains('open')) return;
+    const tabbable = [...e.currentTarget.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),summary')]
+      .filter((el) => el.tabIndex >= 0 && el.getClientRects().length);
+    if (!tabbable.length) return;
+    const first = tabbable[0], last = tabbable.at(-1);
+    if ((e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  });
   document.getElementById('detailEditBtn').addEventListener('click', () => {
     const id = state.activeDetailId;
     const car = state.vehicles.find((v) => v.id === id);
@@ -2427,19 +2497,18 @@
   ['calcDownSlider', 'calcTenureSlider', 'calcRateSlider'].forEach((id) => document.getElementById(id).addEventListener('input', () => updateLoanCalc(false)));
   document.getElementById('detailCompareToggleBtn').addEventListener('click', () => {
     const id = state.activeDetailId; if (!id) return;
-    if (state.compareIds.includes(id)) state.compareIds = state.compareIds.filter((x) => x !== id);
-    else if (state.compareIds.length < 3) state.compareIds.push(id); else { showToast('Max 3 cars'); return; }
-    document.getElementById('detailCompareLabel').textContent = state.compareIds.includes(id) ? 'Added ✓' : 'Compare';
-    renderCompareDock(); renderGrid();
+    toggleCompareCar(id);
+    document.getElementById('detailCompareLabel').textContent = state.compareIds.includes(id) ? compareCopy().added : t('compare');
+    document.getElementById('detailCompareToggleBtn').setAttribute?.('aria-pressed', String(state.compareIds.includes(id)));
   });
   document.getElementById('detailGalleryTabs').addEventListener('click', (e) => {
     const car = findCarForDetail(state.activeDetailId);
     if (!car) return;
     if (e.target.closest('#toggleSplitCompareBtn')) {
-      const full = getCarFullGallery(car); if (full.length < 2) return;
+      const full = getCarFullGallery(car), interior = taggedInterior(full); if (!interior) return;
       state.splitCompareActive = !state.splitCompareActive;
       const ov = document.getElementById('compareSplitOverlay');
-      if (state.splitCompareActive) { setDetailMainImage(full[0].src, car); document.getElementById('compareSplitTopImg').src = full[1].src; ov.classList.remove('hidden'); document.getElementById('magnifierLoupe').classList.remove('active'); } else { ov.classList.add('hidden'); syncDetailFitUI(car); }
+      if (state.splitCompareActive) { setDetailMainImage(full[0].src, car); document.getElementById('compareSplitTopImg').src = interior.src; ov.classList.remove('hidden'); document.getElementById('magnifierLoupe').classList.remove('active'); } else { ov.classList.add('hidden'); syncDetailFitUI(car); }
       return;
     }
     const b = e.target.closest('[data-gal-cat]');
@@ -2447,13 +2516,6 @@
   });
   document.getElementById('detailGalleryThumbs').addEventListener('click', (e) => {
     const car = findCarForDetail(state.activeDetailId); if (!car) return;
-    if (e.target.closest('#toggleSplitCompareBtn')) {
-      const full = getCarFullGallery(car); if (full.length < 2) return;
-      state.splitCompareActive = !state.splitCompareActive;
-      const ov = document.getElementById('compareSplitOverlay');
-      if (state.splitCompareActive) { setDetailMainImage(full[0].src, car); document.getElementById('compareSplitTopImg').src = full[1].src; ov.classList.remove('hidden'); document.getElementById('magnifierLoupe').classList.remove('active'); } else { ov.classList.add('hidden'); syncDetailFitUI(car); }
-      return;
-    }
     const b = e.target.closest('[data-gallery-idx]');
     if (b) { state.splitCompareActive = false; document.getElementById('compareSplitOverlay').classList.add('hidden'); const nextIdx = Number(b.dataset.galleryIdx) || 0; const dir = nextIdx === state.galleryIdx ? 0 : (nextIdx > state.galleryIdx ? 1 : -1); state.galleryIdx = nextIdx; renderDetailGallery(car, dir); }
   });
@@ -2498,30 +2560,31 @@
     stageFrame.addEventListener('mouseleave', () => loupe.classList.remove('active'));
   }
 
-  // Hover/touch prefetch of car gallery photos for 0ms modal open
+  // Only warm a cover on intentional desktop hover; never on touch or Save-Data.
   document.getElementById('vehicleGrid').addEventListener('pointerenter', (e) => {
+    if (e.pointerType !== 'mouse') return;
     const card = e.target.closest('[data-open-detail]');
     if (!card) return;
     const car = state.vehicles.find((v) => v.id === card.dataset.openDetail);
     if (!car) return;
-    getCarFullGallery(car).slice(0, 4).forEach((g) => warmImage(g.src));
+    warmImage(getCarFullGallery(car)[0]?.src);
   }, true);
 
+  // The number in the service card is an in-stock count, independent of a previous search.
+  function openServiceStock({ budget = null, showroom = null }) {
+    Object.assign(state, { category: 'All', search: '', savedOnly: false, statusFilter: 'In Stock',
+      maxBudgetFilter: budget, showroomFilter: showroom });
+    document.getElementById('searchInput').value = '';
+    const status = document.getElementById('statusFilter');
+    status.value = state.statusFilter;
+    syncAppleSelect(status);
+    renderCategories();
+    renderGrid();
+    document.getElementById('showroom').scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'instant' : 'smooth' });
+  }
   document.getElementById('bentoBudgetSlider').addEventListener('input', updateBudgetBento);
-  document.getElementById('bentoFilterJumpBtn').addEventListener('click', () => { state.maxBudgetFilter = Number(document.getElementById('bentoBudgetSlider').value) || 4500; state.category = 'All'; renderCategories(); renderGrid(); document.getElementById('showroom').scrollIntoView({ behavior: 'smooth' }); });
-  let handoverHoverTimer = null;
+  document.getElementById('bentoFilterJumpBtn').addEventListener('click', () => openServiceStock({ budget: Number(document.getElementById('bentoBudgetSlider').value) }));
   const deliveryRailEl = document.getElementById('deliveryRail');
-  deliveryRailEl.addEventListener('pointerover', (e) => {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
-    const item = e.target.closest('.handover-acc-item');
-    if (!item || item.classList.contains('is-expanded')) return;
-    clearTimeout(handoverHoverTimer);
-    handoverHoverTimer = setTimeout(() => {
-      deliveryRailEl.querySelectorAll('.handover-acc-item.is-expanded').forEach((n) => n.classList.remove('is-expanded'));
-      item.classList.add('is-expanded');
-    }, 110);
-  });
-  deliveryRailEl.addEventListener('pointerleave', () => { clearTimeout(handoverHoverTimer); });
   deliveryRailEl.addEventListener('click', (e) => {
     const b = e.target.closest('[data-lightbox-idx]'); if (!b) return;
     const d = getDeliveries()[Number(b.dataset.lightboxIdx)];
@@ -2536,7 +2599,8 @@
   document.getElementById('tintPackageGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-tint-id]'); if (b) { state.tintId = b.dataset.tintId; renderTintBento(); } });
   document.getElementById('showroomTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-loc-id]'); if (b) { state.activeLocId = b.dataset.locId; renderLocations(); } });
   document.getElementById('copyAddressBtn').addEventListener('click', () => { const sr = SHOWROOMS.find((x) => x.id === state.activeLocId) || SHOWROOMS[0]; copyText(`${sr.label} — ${sr.address}`, `${sr.name} address copied`); });
-  document.getElementById('locCarsHereBtn').addEventListener('click', () => { state.showroomFilter = state.activeLocId; state.category = 'All'; renderCategories(); renderGrid(); document.getElementById('showroom').scrollIntoView({ behavior: 'smooth' }); });
+  document.getElementById('locCarsHereBtn').addEventListener('click', () => openServiceStock({ showroom: state.activeLocId }));
+  document.getElementById('showroomMapPanel')?.addEventListener('toggle', updateGoogleMap);
   document.querySelectorAll('.map-style-btn').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); state.mapStyle = b.dataset.mapStyle; updateGoogleMap(); }));
   document.querySelectorAll('.map-zoom-btn').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); state.mapZoom = Number(b.dataset.mapZoom); updateGoogleMap(); }));
   document.getElementById('locateMeBtn').addEventListener('click', () => {
@@ -3589,20 +3653,36 @@
     const modeBtn = e.target.closest?.('[data-compare-mode]');
     if (modeBtn) {
       state.compareMode = modeBtn.dataset.compareMode === 'all' ? 'all' : 'diff';
-      renderCompareBody();
+      renderCompareBody(true);
       return;
     }
     const shareBtn = e.target.closest?.('#shareCompareShortlistBtn');
     if (shareBtn) {
-      const url = shareBtn.dataset.shortlistUrl || location.href;
-      try {
-        if (navigator.share) await navigator.share({ title: 'Danny Recon Select — Compare Shortlist', url });
-        else if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
-        showToast('Shortlist link copied');
-      } catch {
-        try { await navigator.clipboard?.writeText(url); showToast('Shortlist link copied'); } catch {}
+      const url = shareBtn.dataset.shortlistUrl;
+      if (navigator.share) {
+        try { await navigator.share({ title: document.title, url }); return; }
+        catch (err) { if (err.name === 'AbortError') return; }
       }
+      if (navigator.clipboard?.writeText) {
+        try { await navigator.clipboard.writeText(url); showToast(compareCopy().copied); return; }
+        catch { /* Present a selectable link instead. */ }
+      }
+      const field = document.getElementById('compareShareUrl');
+      if (!field || !shareBtn.isConnected) return;
+      field.hidden = false;
+      field.value = url;
+      field.focus();
+      field.select();
     }
+  });
+  document.getElementById('compareModal').addEventListener('keydown', e => {
+    if (e.key === 'Escape') return;
+    e.stopPropagation(); // Do not move the hero behind the sheet.
+    if (e.key !== 'Tab') return;
+    const controls = e.currentTarget.querySelectorAll('button:not(:disabled), input:not([hidden])');
+    const first = controls[0], last = controls[controls.length - 1];
+    if (e.shiftKey && e.target === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && e.target === last) { e.preventDefault(); first.focus(); }
   });
   document.getElementById('detailImage')?.addEventListener('error', () => {
     const ov = document.getElementById('detailImgErrorOverlay');
@@ -3616,19 +3696,16 @@
     document.getElementById('detailImgErrorOverlay')?.classList.add('hidden');
   });
   document.getElementById('detailImgRetryBtn')?.addEventListener('click', () => {
-    const ov = document.getElementById('detailImgErrorOverlay');
-    const img = document.getElementById('detailImage');
-    if (!img) return;
-    if (ov) ov.classList.add('hidden');
-    const baseSrc = (ov?.dataset?.retrySrc || img.src || '').replace(/[?&]_retry=\d+/g, '');
-    if (baseSrc) {
-      preloadedImgs.delete(baseSrc);
-      const sep = baseSrc.includes('?') ? '&' : '?';
-      img.src = `${baseSrc}${sep}_retry=${Date.now()}`;
-    }
+    const car = findCarForDetail(state.activeDetailId);
+    if (car) renderDetailGallery(car, 0, true);
   });
   document.getElementById('compareModal').addEventListener('click', (e) => { if (e.target.id === 'compareModal') closeAllModals(); });
-  document.getElementById('clearCompareBtn').addEventListener('click', () => { state.compareIds = []; renderCompareDock(); renderGrid(); });
+  document.getElementById('clearCompareBtn').addEventListener('click', () => {
+    const selected = document.querySelector('[data-toggle-compare][aria-pressed="true"]');
+    state.compareIds = [];
+    renderCompareDock();
+    selected?.focus?.({ preventScroll: true });
+  });
   document.getElementById('navQuickSearchBtn').addEventListener('click', openCmdPalette);
   document.getElementById('cmdInput').addEventListener('input', (e) => renderCmdResults(e.target.value));
   document.getElementById('cmdPalette').addEventListener('click', (e) => { if (e.target.id === 'cmdPalette') closeAllModals(); });
@@ -3639,8 +3716,13 @@
     else if (e.shiftKey && e.key.toLowerCase() === 'e' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) openAdminPanel();
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
       const dir = e.key === 'ArrowRight' ? 1 : -1;
-      if (document.getElementById('detailModal').classList.contains('open')) stepDetailPhoto(dir);
-      else { const i = state.vehicles.findIndex((v) => v.id === state.heroId); state.heroId = state.vehicles[(i + dir + state.vehicles.length) % state.vehicles.length].id; renderHero(); renderGrid(); }
+      if (document.getElementById('detailModal').classList.contains('open') && e.target.closest?.('#detailModal') && !state.splitCompareActive) {
+        e.preventDefault();
+        stepDetailPhoto(dir);
+      } else if (!hasOpenModal() && e.target.closest?.('#heroSwitcherDock') && state.vehicles.length > 1) {
+        e.preventDefault();
+        stepHero(dir);
+      }
     }
   });
 
@@ -3649,31 +3731,11 @@
     el.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
     el.addEventListener('touchend', (e) => { if (!sx || state.splitCompareActive) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = 0; if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) { if (dx < 0) onLeft(); else onRight(); } }, { passive: true });
   }
-  bindSwipe(document.getElementById('hero'), () => { const i = state.vehicles.findIndex((v) => v.id === state.heroId); state.heroId = state.vehicles[(i + 1) % state.vehicles.length].id; renderHero(); renderGrid(); }, () => { const i = state.vehicles.findIndex((v) => v.id === state.heroId); state.heroId = state.vehicles[(i - 1 + state.vehicles.length) % state.vehicles.length].id; renderHero(); renderGrid(); });
+  bindSwipe(document.getElementById('heroStageWrap'), () => stepHero(1), () => stepHero(-1));
   bindSwipe(document.getElementById('detailStageFrame'), () => { stepDetailPhoto(1); }, () => { stepDetailPhoto(-1); });
-
-  const prog = document.getElementById('scrollProgress'); let sRaf = false;
-  window.addEventListener('scroll', () => {
-    if (sRaf) return; sRaf = true;
-    requestAnimationFrame(() => {
-      const sy = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
-      prog.style.transform = `scaleX(${max > 0 ? Math.min(1, sy / max) : 0})`;
-      // Hero stays locked in place on scroll (prevents mobile address-bar jitter)
-      sRaf = false;
-    });
-  }, { passive: true });
-
-  if (window.matchMedia('(pointer: fine)').matches) {
-    const spot = document.getElementById('spotlight'); let pRaf = false;
-    window.addEventListener('pointermove', (e) => { if (pRaf) return; pRaf = true; requestAnimationFrame(() => { spot.style.setProperty('--mx', e.clientX + 'px'); spot.style.setProperty('--my', e.clientY + 'px'); spot.classList.add('active'); pRaf = false; }); }, { passive: true });
-    document.querySelectorAll('.bento-tile:not(.no-tilt):not(#location)').forEach((tile) => {
-      tile.addEventListener('mousemove', (e) => { const r = tile.getBoundingClientRect(); tile.style.setProperty('--tx', (e.clientX - r.left) + 'px'); tile.style.setProperty('--ty', (e.clientY - r.top) + 'px'); }, { passive: true });
-    });
-  }
 
   const obs = new IntersectionObserver((entries) => entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('is-visible'); obs.unobserve(en.target); } }), { threshold: 0.1 });
   document.querySelectorAll('.reveal').forEach((el) => obs.observe(el));
-  window.addEventListener('resize', renderLocations);
 
   // === CUSTOM APPLE-STYLE DROPDOWN PORTAL ===
   let activeAppleSelect = null;
@@ -3834,18 +3896,6 @@
       renderLocations();
       renderCompareDock();
       scheduleIcons();
-      const locEl = document.getElementById('location');
-      if (locEl && 'IntersectionObserver' in window) {
-        const mapObs = new IntersectionObserver((entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            mapObs.disconnect();
-            updateGoogleMap(true);
-          }
-        }, { rootMargin: '500px 0px' });
-        mapObs.observe(locEl);
-      } else {
-        updateGoogleMap(true);
-      }
     });
   });
 
@@ -3875,7 +3925,6 @@
       if (uniq.length >= 2) {
         state.compareIds = uniq;
         renderCompareDock();
-        renderGrid();
         openCompareModal();
         return;
       }

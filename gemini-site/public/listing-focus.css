@@ -1,0 +1,133 @@
+/* The direct car page only. The homepage's dialog and inventory own their layout. */
+body.exhibition-detail #navPublicWhatsapp {display:none!important}
+body.exhibition-detail #vehicleContent {
+  --focus-line:var(--line, #8884);
+  --focus-green:#087447;
+  width:min(1200px, 94%)!important;
+  margin-inline:auto!important;
+  padding:8px 0 48px!important;
+}
+#vehicleContent :is(.mobile-detail-wordmark,.breadcrumbs,.detail-section-nav,.gallery-enlarge,.contact-card-copy,.contact-card-heading,.sold-similar-banner,.purchase-summary .detail-card-title,#vehicleContact>.detail-card-title,.vehicle-showroom,.detail-quick-chips:empty) {display:none!important}
+#vehicleContent .detail-topline {
+  display:flex!important; align-items:center; justify-content:space-between;
+  position:relative!important; top:auto!important;
+  margin:0 0 8px!important; padding:0!important; min-height:44px!important;
+  background:none!important; border:none!important; z-index:9;
+}
+#vehicleContent #detailBackBtn, #vehicleContent .listing-share>summary {
+  display:inline-flex!important; align-items:center; gap:8px; height:auto!important; min-height:44px;
+  border:none!important; padding:0 4px!important; background:none!important;
+  color:var(--ink)!important; font-size:14px; font-weight:600; text-decoration:none;
+}
+#vehicleContent .listing-share {position:relative; margin-left:auto}
+#vehicleContent .listing-share svg {width:18px;height:18px}
+#vehicleContent .listing-share .purchase-stock-actions {
+  position:absolute; right:0; top:100%; z-index:3; width:max-content; max-width:80vw;
+  display:grid!important; padding:8px; gap:4px;
+  border:1px solid var(--focus-line); border-radius:14px;
+  background:var(--drs-hdr-drawer-bg,var(--surface)); box-shadow:0 10px 28px #0003;
+}
+#vehicleContent .listing-share .purchase-stock-actions button {margin:0; justify-content:flex-start; padding:10px 14px; min-height:44px; font-size:14px}
+#vehicleContent :is(.listing-share,.listing-questions) summary {cursor:pointer;list-style:none}
+#vehicleContent :is(.listing-share,.listing-questions) summary::-webkit-details-marker {display:none}
+#vehicleContent .detail-grid {display:grid!important; grid-template-columns:minmax(0,1.48fr) minmax(340px,1fr)!important; align-items:start; gap:clamp(24px,3vw,44px)!important}
+#vehicleContent :is(.vehicle-reading-column,.detail-purchase) {min-width:0; display:grid!important; grid-template-columns:minmax(0,1fr)!important; gap:18px!important; margin:0!important; padding:0!important; position:static!important}
+#vehicleContent :is(.detail-purchase,.purchase-heading,.purchase-summary,.vehicle-contact,.vehicle-specifications) {
+  margin:0!important; padding:0!important; background:none!important;
+  border:none!important; box-shadow:none!important; border-radius:0!important; min-width:0;
+}
+#vehicleContent .vehicle-gallery {position:relative!important; top:auto!important; min-width:0; gap:10px!important; margin:0!important; padding:0!important; border:0!important; box-shadow:none!important}
+#vehicleContent #vehicleGallery .gallery-stage {width:100%!important; aspect-ratio:1.52!important; height:auto!important; border-radius:16px!important; box-shadow:none!important; touch-action:pan-y pinch-zoom}
+#vehicleContent #vehicleGallery .gallery-arrow {min-width:44px; min-height:44px}
+#vehicleContent #vehicleGallery .gallery-stage-counter {font-size:13px;bottom:12px;right:12px; background:#0b111bcc; color:white}
+#vehicleContent #vehicleGallery :is(#galleryCount,#galleryCaption:not([role=alert])) {position:absolute!important; padding:0!important; width:1px!important; height:1px!important; clip-path:inset(50%); overflow:hidden}
+#vehicleContent #vehicleGallery .gallery-caption {display:block; margin:0!important; min-height:0!important; padding:0!important}
+#vehicleContent #vehicleGallery[data-gallery-view=stage] .gallery-caption {position:absolute; z-index:4; top:10px; left:10px}
+#vehicleContent #galleryViewToggle {margin:0; border:0!important; background:none!important; padding:0!important}
+#vehicleContent #galleryViewToggle button {display:inline-flex; align-items:center; gap:6px; padding:0 12px; border:0; min-height:44px; font-size:13px; color:white!important; background:#0b111bcc!important; border-radius:12px}
+#vehicleContent #galleryViewToggle button[aria-pressed=true] {display:none}
+#vehicleContent #vehicleGallery .gallery-categories {display:flex; flex-wrap:nowrap; gap:4px; margin:0!important; padding:0!important; max-width:100%; overflow-x:auto; scrollbar-width:thin}
+#vehicleContent #vehicleGallery .gallery-categories button {flex:none; min-height:44px!important; border:0; padding-inline:10px; font-size:14px}
+#vehicleContent #vehicleGallery .gallery-categories button span {display:none}
+#vehicleContent #galleryThumbnails {margin:0!important; padding:0!important; gap:8px!important; scrollbar-width:thin}
+#vehicleContent #galleryThumbnails button {height:60px!important; width:80px!important; flex:0 0 80px!important; border-radius:9px!important}
+#vehicleContent #galleryThumbnails button[aria-pressed=false] {opacity:.86}
+#vehicleContent .detail-status {display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0!important; padding:0!important}
+#vehicleContent .detail-eyebrow-meta {font-size:14px!important; font-weight:500!important; text-transform:none!important; letter-spacing:0!important; color:var(--muted); font-variant-numeric:tabular-nums}
+#vehicleContent .vehicle-availability {font-size:13px!important; line-height:1.3!important; padding:5px 10px!important; border-radius:999px!important}
+#vehicleContent #vehicleTitle {margin:10px 0 0!important; font-size:clamp(29px,3.2vw,42px)!important; line-height:1.08!important; font-weight:650!important; letter-spacing:-.04em!important; overflow-wrap:anywhere}
+#vehicleContent .vehicle-variant {margin:5px 0 0!important; line-height:1.35!important; font-size:16px!important}
+#vehicleContent .purchase-price-row {margin:14px 0 0!important; padding:0!important; display:block!important}
+#vehicleContent .purchase-price-main {display:flex!important; align-items:baseline!important; gap:4px 12px!important; flex-wrap:wrap; flex-direction:row!important}
+#vehicleContent .purchase-heading .stock-price {margin:0!important; font-size:clamp(24px,2.4vw,32px)!important; line-height:1.18!important; letter-spacing:-.03em; font-weight:650!important; font-variant-numeric:tabular-nums}
+#vehicleContent .detail-monthly-est {font-size:14px!important; margin:0!important; color:var(--muted)!important}
+#vehicleContent .purchase-facts {display:grid!important; grid-template-columns:auto auto minmax(0,1.5fr)!important; gap:16px!important; margin:0!important; padding:16px 0!important; border-block:1px solid var(--focus-line)}
+#vehicleContent .purchase-facts>div {display:block!important; padding:0!important; margin:0!important; border:0!important; background:none!important; min-width:0}
+#vehicleContent .purchase-facts svg {display:none}
+#vehicleContent .purchase-facts :is(small,strong) {display:block!important; font-size:14px!important; letter-spacing:0!important; text-transform:none!important; line-height:1.3!important; white-space:normal!important; overflow-wrap:anywhere}
+#vehicleContent .purchase-facts strong {color:var(--ink)!important; margin-top:4px; font-size:15px!important; font-weight:600!important}
+#vehicleContent .listing-address {text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--muted)}
+#vehicleContent #vehicleContact {display:flex!important; gap:0!important; flex-direction:column!important}
+#vehicleContent :is(.vehicle-primary-enquiry,.mobile-sticky-enquire) {display:flex; gap:10px; align-items:center; justify-content:center; min-height:50px!important; font-size:16px!important; background:var(--focus-green)!important; color:white!important; border-radius:14px!important; margin:0!important; padding:10px 14px!important; text-decoration:none; border:none!important; font-weight:650!important}
+#vehicleContent .vehicle-primary-enquiry {width:100%!important; margin-bottom:12px!important}
+#vehicleContent .vehicle-primary-enquiry svg:last-child {display:none!important}
+#vehicleContent .listing-questions summary, #vehicleContent #financeDocumentsLink, #vehicleContent .viewing-disclosure summary {display:flex!important; align-items:center; justify-content:space-between; font-size:15px!important; color:var(--ink)!important; font-weight:500!important; min-height:48px!important; margin:0!important; padding:6px 0!important; text-decoration:none!important; border-bottom:1px solid var(--focus-line)!important}
+#vehicleContent .listing-questions summary::after {content:"+"; font-size:19px}
+#vehicleContent .listing-questions[open] summary::after {content:"−"}
+#vehicleContent .listing-questions .detail-quick-chips {padding:10px 0}
+#vehicleContent #vehicleContact .viewing-disclosure {margin:0!important; padding:0!important; border:none!important; background:none!important}
+#vehicleContent #vehicleContact .viewing-disclosure summary>svg {display:none}
+#vehicleContent .vehicle-specifications {margin-top:8px!important}
+#vehicleContent .spec-list-heading {font-size:20px!important; text-transform:none!important; color:var(--ink)!important; letter-spacing:-.025em!important}
+#vehicleContent :is(.full-spec-list,.listing-questions,.spec-list-heading) {overflow-wrap:anywhere}
+#vehicleContent #mobileDetailSticky:not([data-past]) {display:none!important}
+#vehicleContent :is(a,button,summary):focus-visible {outline:3px solid var(--champagne);outline-offset:2px}
+@media(max-width:850px){
+  body.exhibition-detail #vehicleContent {width:calc(100% - 32px)!important; padding:0 0 16px!important}
+  #vehicleContent .detail-topline {margin:0 0 4px!important}
+  #vehicleContent .detail-grid {grid-template-columns:minmax(0,1fr)!important; gap:16px!important}
+  #vehicleContent :is(.vehicle-reading-column,.detail-purchase) {display:contents!important}
+  #vehicleContent .purchase-heading {order:1}
+  #vehicleContent .purchase-summary {order:2}
+  #vehicleContent #vehicleContact {order:3}
+  #vehicleContent .vehicle-documents {order:4}
+  #vehicleContent .vehicle-specifications {order:5}
+  #vehicleContent #vehicleCalculator {order:6}
+  #vehicleContent .purchase-facts {padding:12px 0!important; gap:12px!important}
+  #vehicleContent .purchase-facts small {font-size:13px!important}
+  #vehicleContent .purchase-facts strong {font-size:14px!important}
+  #vehicleContent .purchase-price-row {margin-top:10px!important}
+  #vehicleContent #vehicleGallery .gallery-stage {aspect-ratio:4/3!important; max-height:51svh!important}
+  #vehicleContent #galleryThumbnails button {height:50px!important; width:68px!important; flex-basis:68px!important}
+  #vehicleContent #vehicleGallery .gallery-categories button {font-size:13px; padding-inline:8px}
+  #vehicleContent #mobileDetailSticky .mobile-sticky-thumb {display:none}
+  #vehicleContent #mobileDetailSticky .mobile-sticky-enquire {min-height:44px!important; border-radius:12px!important; font-size:15px!important}
+  #vehicleContent #mobileDetailSticky .mobile-sticky-sub {font-size:13px!important}
+}
+@media(max-width:365px){
+  #vehicleContent .purchase-facts {grid-template-columns:1fr 1fr!important}
+  #vehicleContent .purchase-facts>div:last-child {grid-column:1/-1}
+  #vehicleContent .purchase-facts>div:last-child>span {display:flex!important; gap:6px; align-items:baseline}
+}
+@media(prefers-reduced-motion:reduce){
+  #vehicleContent *,#vehicleContent *::before,#vehicleContent *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+#vehicleContent .detail-grid .purchase-stock-actions {display:none!important}
+#vehicleContent .purchase-summary .purchase-facts {
+  border-inline:0!important; border-radius:0!important; background:none!important;
+  border-block:1px solid var(--focus-line)!important; min-height:0!important;
+}
+#vehicleContent .purchase-summary .purchase-facts>div {
+  min-height:0!important; height:auto!important; grid-row:auto!important; grid-column:auto!important;
+}
+#vehicleContent .purchase-summary .purchase-facts>div>span {display:block!important}
+#vehicleContent .purchase-summary .purchase-facts strong {overflow-wrap:normal!important; word-break:normal}
+#vehicleContent .purchase-summary .purchase-facts .listing-address {overflow-wrap:anywhere; color:inherit}
+#vehicleContent #vehicleGallery #galleryThumbnails button {min-height:44px!important}
+#vehicleContent #vehicleGallery #galleryThumbnails button img {height:100%!important}
+#vehicleContent #vehicleGallery[data-gallery-view=bento] .gallery-caption {order:-1}
+#vehicleContent .purchase-heading .vehicle-variant {display:inline; font-size:15px!important}
+@media(max-width:365px){
+  #vehicleContent .purchase-summary .purchase-facts>div:last-child {grid-column:1/-1!important}
+  #vehicleContent .purchase-summary .purchase-facts>div:last-child>span {display:flex!important; gap:6px; align-items:baseline}
+}
