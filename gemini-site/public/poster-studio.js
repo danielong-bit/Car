@@ -1,4 +1,4 @@
-/* Danny Recon Select — Buyer-Side Apple Obsidian Poster Studio
+/* Danny Recond Select — Buyer-Side Apple Obsidian Poster Studio
  * Pure HTML5 Canvas poster generator (1:1 Feed/Profile & 4:5 Facebook Ads)
  * Pulls live vehicle data, existing gallery photos, and Danny's fixed branding.
  */
@@ -8,7 +8,7 @@
   const BRAND = {
     name: 'Danny Ong',
     phone: '012-568 6528',
-    brandTitle: 'DANNY RECON SELECT',
+    brandTitle: 'DANNY RECOND SELECT',
     avatarSrc: '/assets/danny-recon-profile.png',
     logoWhiteSrc: '/assets/brand-symbol-white.png',
     cta: 'WhatsApp Danny for quotation, monthly instalments & viewing.',
@@ -129,7 +129,7 @@
     const [h1, h2] = pickDefaultHighlights(vehicle || {}, photos);
     const year = vehicle?.year ? String(vehicle.year).trim() : '';
     const brand = vehicle?.brand || vehicle?.make || '';
-    const model = vehicle?.model || vehicle?.title || 'Recon Vehicle';
+    const model = vehicle?.model || vehicle?.title || 'Recond Vehicle';
     const fullTitle = [year, brand, model].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
     const origin = (vehicle?.origin || 'Japan Spec').toUpperCase();
     const portraitEl = typeof document !== 'undefined' ? document.getElementById('dannyPortraitImg') : null;
@@ -451,7 +451,7 @@
         <div class="dp-head">
           <div>
             <h2 id="dpModalTitle" class="dp-title">Share Poster</h2>
-            <p class="dp-sub">Danny Recon Select · Ready for Facebook &amp; WhatsApp</p>
+            <p class="dp-sub">Danny Recond Select · Ready for Facebook &amp; WhatsApp</p>
           </div>
           <button type="button" id="dpCloseBtn" class="dp-close" aria-label="Close poster studio">×</button>
         </div>
@@ -716,9 +716,9 @@
     });
 
     const getFilename = () => {
-      const slug = (activeState?.title || 'danny-recon').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const slug = (activeState?.title || 'danny-recond').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       const ratioTag = activeState?.ratio === '4:5' ? '4x5' : '1x1';
-      return `danny-recon-${slug}-${ratioTag}.png`;
+      return `danny-recond-${slug}-${ratioTag}.png`;
     };
 
     const triggerDownload = () => {
@@ -740,7 +740,7 @@
           if (!navigator.canShare || navigator.canShare({ files: [file] })) {
             await navigator.share({
               files: [file],
-              title: activeState?.title || 'Danny Recon Select',
+              title: activeState?.title || 'Danny Recond Select',
               text: `${activeState?.title || 'Vehicle'} — ${BRAND.name} (${BRAND.phone})`,
             });
             return;
@@ -840,7 +840,7 @@
   }
 
   function scrapeModalVehicleFromDom() {
-    const title = document.getElementById('detailTitle')?.textContent?.trim() || 'Recon Vehicle';
+    const title = document.getElementById('detailTitle')?.textContent?.trim() || 'Recond Vehicle';
     const brandTop = document.getElementById('detailBrandTop')?.textContent?.trim() || '';
     const brandParts = brandTop.split('·').map((s) => s.trim()).filter(Boolean);
     const priceText = document.getElementById('detailPrice')?.textContent?.trim() || '';
@@ -888,7 +888,7 @@
           gallery: Array.isArray(hit.photos) ? hit.photos : (Array.isArray(hit.gallery) ? hit.gallery : []),
         };
       }
-      const h1 = document.querySelector('#vehicleContent h1')?.textContent?.trim() || 'Recon Vehicle';
+      const h1 = document.querySelector('#vehicleContent h1')?.textContent?.trim() || 'Recond Vehicle';
       const priceEl = document.querySelector('#vehicleContent .stock-price')?.textContent || '';
       const imgs = [...document.querySelectorAll('#vehicleContent img')].map((i) => i.getAttribute('src')).filter((s) => s && !s.includes('brand-') && !s.includes('whatsapp'));
       return { id: id || 'vehicle', model: h1, price: Number(priceEl.replace(/[^0-9]/g, '')) || 0, image: imgs[0] || '', gallery: imgs.map((u) => ({ url: u })) };

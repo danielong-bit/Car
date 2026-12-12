@@ -1,4 +1,4 @@
-const HEADER_VER = 'unified-20261212c';
+const HEADER_VER = 'unified-20261212d';
 
 export function buildUnifiedHeaderMarkup(isHome = false) {
   const prefix = isHome ? '' : '/';
@@ -12,11 +12,11 @@ export function buildUnifiedHeaderMarkup(isHome = false) {
 
   return `<header id="top" class="drs-header">
     <div class="drs-header-inner">
-      <a id="brandHomeBtn" href="/" class="drs-brand" aria-label="Danny Recon Select">
+      <a id="brandHomeBtn" href="/" class="drs-brand" aria-label="Danny Recond Select">
         <img src="/assets/brand-symbol-white.png" alt="" aria-hidden="true" width="26" height="20" class="drs-brand-mark drs-brand-mark--dark" />
         <img src="/assets/brand-symbol-black.png" alt="" aria-hidden="true" width="26" height="20" class="drs-brand-mark drs-brand-mark--light" />
         <span class="drs-brand-text">
-          <span id="siteBrandTitle" class="drs-brand-title">DANNY RECON</span>
+          <span id="siteBrandTitle" class="drs-brand-title">DANNY RECOND</span>
           <span id="siteBrandSub" class="drs-brand-sub">SELECT</span>
         </span>
       </a>
@@ -107,5 +107,10 @@ export function injectUnifiedHeader(html, templateName) {
       `  <link rel="stylesheet" href="/site-header.css?v=${HEADER_VER}" />\n  <script defer src="/site-header.js?v=${HEADER_VER}"></script>\n</head>`
     );
   }
+  const PROTECT = '__DRS_PROFILE_ASSET__';
+  out = out
+    .replaceAll('danny-recon-profile', PROTECT)
+    .replace(/(?<![A-Za-z])recon(?![A-Za-z])/gi, (w) => (w === w.toUpperCase() ? 'RECOND' : w[0] === w[0].toUpperCase() ? 'Recond' : 'recond'))
+    .replaceAll(PROTECT, 'danny-recon-profile');
   return out;
 }

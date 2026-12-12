@@ -1,4 +1,17 @@
 (function () {
+  // Migrate any cached localStorage brand title from DANNY RECON -> DANNY RECOND
+  try {
+    for (var k = 0; k < localStorage.length; k++) {
+      var lk = localStorage.key(k);
+      if (lk && /site|cfg|config|brand/i.test(lk)) {
+        var lv = localStorage.getItem(lk);
+        if (lv && lv.indexOf('DANNY RECON"') !== -1) {
+          localStorage.setItem(lk, lv.replace(/DANNY RECON(?=")/g, 'DANNY RECOND'));
+        }
+      }
+    }
+  } catch (e) {}
+
   var STOCK_RETURN_KEY = 'danny-stock-return';
   var COPY = {
     en: {
@@ -504,7 +517,7 @@
 
     if (!document.querySelector('script[src*="poster-studio.js"]')) {
       var ps = document.createElement('script');
-      ps.src = '/poster-studio.js?v=poster-20261212b';
+      ps.src = '/poster-studio.js?v=poster-20261212c';
       document.body.appendChild(ps);
     }
 
