@@ -502,6 +502,12 @@
       restoreHomepageStockIfPending();
     }
 
+    if (!document.querySelector('script[src*="poster-studio.js"]')) {
+      var ps = document.createElement('script');
+      ps.src = '/poster-studio.js?v=poster-20261212a';
+      document.body.appendChild(ps);
+    }
+
     window.DannyHeader = {
       open: openMenu,
       close: closeMenu,
