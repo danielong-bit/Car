@@ -308,13 +308,8 @@
           '#detailGalleryThumbs button{min-height:56px !important;border-radius:10px !important;transition:transform .16s ease,opacity .16s ease;}',
           '#detailGalleryThumbs button:hover{opacity:1;transform:translateY(-1px);}',
 
-          /* 6. Desktop (>=960px ONLY): Full-bleed cinema Hero (mobile <960px untouched) + expanded panels */
+          /* 6. Expanded desktop panels. Hero composition lives in apple-showroom.css. */
           '@media (min-width: 960px){',
-          '  #hero .showroom-hero-inner{max-width:none !important;width:100% !important;}',
-          '  #hero .showroom-hero-photo{inset:0 !important;border-radius:0 !important;box-shadow:none !important;}',
-          '  #hero .showroom-hero-photo::after{background:linear-gradient(96deg,rgba(6,8,12,.86) 0%,rgba(6,8,12,.58) 28%,rgba(6,8,12,.14) 55%,rgba(6,8,12,0) 80%),linear-gradient(180deg,rgba(6,8,12,.22) 0%,transparent 28%,transparent 74%,rgba(6,8,12,.65) 100%) !important;}',
-          '  #hero .showroom-hero-info{width:min(44rem,52%) !important;padding:3rem 0 3rem clamp(2.5rem,6vw,7rem) !important;z-index:2;}',
-          '  #hero .showroom-hero-photo:not([hidden]) ~ .showroom-hero-info{min-height:clamp(32rem,74vh,46rem) !important;}',
           '  #detailMonthlyQuickBadge{display:none !important;}',
           '  #stockFilterToggle{display:none !important;}',
           '  #stockFilterPanel{display:flex !important;flex-wrap:wrap;align-items:center;gap:10px;}',
@@ -532,7 +527,7 @@
           }
         });
       };
-      const spawnCrossfadeGhost = (targetImg, prevSrc, prevPos, prevTransform, prevOrigin) => {
+      const spawnCrossfadeGhost = (targetImg, prevSrc, prevPos, prevTransform, prevOrigin, prevLandscape) => {
         if (!canReveal || !targetImg || !prevSrc || !targetImg.parentElement) return;
         const host = targetImg.parentElement;
         host.querySelectorAll('.danny-xfade-ghost').forEach((n) => n.remove());
@@ -541,6 +536,7 @@
         ghost.alt = '';
         ghost.setAttribute('aria-hidden', 'true');
         ghost.className = 'danny-xfade-ghost';
+        if (prevLandscape) ghost.dataset.heroLandscape = prevLandscape;
         if (prevPos) ghost.style.objectPosition = prevPos;
         if (prevOrigin) ghost.style.transformOrigin = prevOrigin;
         if (prevTransform) ghost.style.transform = prevTransform;
@@ -553,25 +549,32 @@
         let lastHeroPos = heroImg.style.objectPosition || '';
         let lastHeroTf = heroImg.style.transform || '';
         let lastHeroOrigin = heroImg.style.transformOrigin || '';
+        let lastHeroLandscape = heroImg.dataset.heroLandscape;
         new MutationObserver(() => {
           const nextSrc = heroImg.getAttribute('src') || '';
-          if (!nextSrc || nextSrc === lastHeroSrc) return;
+          if (!nextSrc) return;
+          if (nextSrc === lastHeroSrc) {
+            if (heroImg.dataset.heroLandscape !== undefined) lastHeroLandscape = heroImg.dataset.heroLandscape;
+            return;
+          }
           const prevSrc = lastHeroSrc;
           const pPos = lastHeroPos;
           const pTf = lastHeroTf;
           const pOr = lastHeroOrigin;
+          const pLandscape = lastHeroLandscape;
           lastHeroSrc = nextSrc;
           lastHeroPos = heroImg.style.objectPosition || '';
           lastHeroTf = heroImg.style.transform || '';
           lastHeroOrigin = heroImg.style.transformOrigin || '';
+          lastHeroLandscape = heroImg.dataset.heroLandscape;
           if (prevSrc) {
-            spawnCrossfadeGhost(heroImg, prevSrc, pPos, pTf, pOr);
+            spawnCrossfadeGhost(heroImg, prevSrc, pPos, pTf, pOr, pLandscape);
             replayAnim(heroImg, heroDir < 0 ? 'danny-glide-prev' : 'danny-glide-next');
             replayAnim(document.getElementById('heroVehicleInfo'), 'danny-text-in');
             replayAnim(document.getElementById('heroPrice'), 'danny-text-in');
           }
           warmHeroNeighbors();
-        }).observe(heroImg, { attributes: true, attributeFilter: ['src'] });
+        }).observe(heroImg, { attributes: true, attributeFilter: ['src', 'data-hero-landscape'] });
         document.addEventListener('danny:vehicles-ready', warmHeroNeighbors);
         ensureVehicles().then(warmHeroNeighbors).catch(() => {});
       }

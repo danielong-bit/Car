@@ -1106,11 +1106,13 @@
       const settle = () => {
         if (img.getAttribute('src') !== heroSrc || !img.complete) return;
         note.hidden = img.naturalWidth > 0;
+        img.dataset.heroLandscape = String(img.naturalWidth > 0 && img.naturalWidth / img.naturalHeight >= 1.25);
         img.removeAttribute('aria-busy');
         if (!note.hidden) img.dataset.missing = '';
       };
       note.hidden = Boolean(heroSrc);
       delete img.dataset.missing;
+      delete img.dataset.heroLandscape;
       img.onload = img.onerror = settle;
       if (heroSrc) {
         img.setAttribute('aria-busy', 'true');

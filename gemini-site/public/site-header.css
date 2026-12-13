@@ -774,3 +774,25 @@ body.exhibition-detail .mobile-wa-fab {
 /* The detail page body already reserves room for the sticky enquiry.
    Keep the existing floating-chat clearance on Tools and Services only. */
 body.exhibition-detail #siteFooter[data-dr-footer] { padding-bottom: 0 !important; }
+
+/* On desktop, keep material colours independent of the photo underneath. */
+@media (min-width: 960px) {
+  :root {
+    --drs-hdr-bg: #faf9f6;
+    --drs-hdr-wa-bg: transparent;
+    --drs-hdr-wa-bg-hover: var(--drs-hdr-surface);
+    --drs-hdr-wa-border: var(--drs-hdr-border);
+    --drs-hdr-wa-fg: var(--drs-hdr-fg);
+  }
+  html.dark, html[data-theme="dark"] {
+    --drs-hdr-bg: #101115;
+    --drs-hdr-wa-bg: transparent;
+    --drs-hdr-wa-bg-hover: var(--drs-hdr-surface);
+    --drs-hdr-wa-border: var(--drs-hdr-border);
+    --drs-hdr-wa-fg: var(--drs-hdr-fg);
+  }
+  html body header#top.drs-header {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

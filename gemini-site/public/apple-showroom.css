@@ -1074,6 +1074,46 @@ html:not(.dark) #appleSelectMenu {
   .showroom-hero-specs > span:not(:empty) ~ span::before { width: 1.2em; }
   #heroInspectBtn { padding-inline: .9rem; gap: .5rem; }
 }
+/* Desktop only: one visual masthead, not separate photo and copy cards.
+   The raw cover supplies the composition; saved zoom is retained on mobile
+   and in the rest of the showroom. Narrow source photos use the safe fit. */
+@media (min-width: 960px) {
+  #hero {
+    --hero-edge: clamp(2.5rem, 6vw, 7rem);
+    --hero-ink: #0b0e12;
+  }
+  #hero .showroom-hero-inner { max-width: none; }
+  /* Keep the copy aligned to the desktop grid without boxing in the photo. */
+  #hero .showroom-hero-photo {
+    inset: 0 0 0 max(26%, calc(50% - 26.88rem));
+    background: var(--hero-ink);
+  }
+  #hero .showroom-hero-photo img {
+    transform: none !important;
+    object-fit: contain !important;
+  }
+  #hero .showroom-hero-photo img[data-hero-landscape="true"] {
+    object-fit: cover !important;
+    object-position: 50% 68% !important;
+  }
+  #hero .showroom-hero-photo::before { content: none; }
+  #hero .showroom-hero-photo::after {
+    background: linear-gradient(90deg, var(--hero-ink), rgba(11,14,18,.76) 12%, rgba(11,14,18,.20) 27%, transparent 46%),
+                linear-gradient(0deg, rgba(11,14,18,.66), transparent 27%);
+  }
+  #hero .showroom-hero-info {
+    width: min(43%, 48.16rem);
+    margin-inline-start: max(0px, calc(50% - 56rem));
+    padding: 2.5rem 1.25rem 2.5rem var(--hero-edge);
+    z-index: 2;
+  }
+  #hero .showroom-hero-photo:not([hidden]) ~ .showroom-hero-info {
+    min-height: clamp(29rem, 34vw, 38rem);
+  }
+  #hero h1 { font-size: clamp(2.85rem, 4.6vw, 5.2rem); }
+  #hero .showroom-hero-nav { right: calc(var(--hero-edge) + max(0px, 50% - 56rem)); }
+}
+
 .showroom-card-stock {
   color: #fff;
   background: #151821e8;
