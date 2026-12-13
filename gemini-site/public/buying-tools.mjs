@@ -10,14 +10,7 @@ function inferEngineCc(v){
  const raw=String(v?.engine||'');
  const ccMatch=raw.match(/(\d[\d,]{2,4})\s*cc/i);
  if(ccMatch)return Number(ccMatch[1].replace(/,/g,''));
- const litreMatch=raw.match(/(\d\.\d)\s*l/i);
- if(litreMatch)return Math.round(Number(litreMatch[1])*1000);
- return 1998;
-}
-
-function inferJpjClass(v){
- const body=String(v?.body||'').toUpperCase();
- return /SUV|MPV|4X4|PICKUP/.test(body)?'AD':'AB';
+ return '';
 }
 
 export function lkmBandSummary(cc,code){
@@ -48,12 +41,11 @@ export function renderBuyingTools(host,doc={},lang='en'){
  const wholeMoney=n=>'RM '+Math.round(Number(n)).toLocaleString('en-MY');
  const phone=String(doc.profile?.phone||'60125686528').replace(/\D/g,'')||'60125686528';
  const base=(typeof window!=='undefined'&&window.SITE_BASE)||'/';
- const cars=(doc.vehicles||[]).filter(v=>['available','reserved'].includes(v.status)&&v.priceRm!=null);
+ const cars=(doc.vehicles||[]).filter(v=>['available','reserved'].includes(v.status)&&Number(v.priceRm)>0);
  const requestedId=new URLSearchParams(location.search).get('vehicle')||'';
  const presetCar=cars.find(v=>v.id===requestedId||v.stockId===requestedId)||null;
  const initialPrice=presetCar?.priceRm??200000;
- const initialCc=presetCar?inferEngineCc(presetCar):1998;
- const initialCode=presetCar?inferJpjClass(presetCar):'AB';
+ const initialCc=presetCar?inferEngineCc(presetCar):'';
  const waWithAttr=msg=>`https://wa.me/${esc(phone)}?text=${encodeURIComponent(appendAttributionToMessage(msg))}`;
 
  host.innerHTML=`<p class="eyebrow">${tr('PLAN YOUR PURCHASE','规划购车预算','RANCANG PEMBELIAN')}</p>
@@ -95,7 +87,7 @@ export function renderBuyingTools(host,doc={},lang='en'){
        ${cars.map(v=>`<option value="${esc(v.id)}" ${presetCar?.id===v.id?'selected':''}>${esc([v.year,v.make,v.model,v.variant].filter(Boolean).join(' '))} · ${esc(v.stockId||'')} — RM ${Number(v.priceRm).toLocaleString('en-MY')}${v.status==='reserved'?' · '+tr('Booked','已预订','Ditempah'):''}</option>`).join('')}
       </select>
      </label>
-     <a class="tool-car-link" id="buyingPresetLink" href="${presetCar?`${base}vehicle/${encodeURIComponent(presetCar.id)}/`:`${base}#inventory`}">${presetCar?tr('View selected car →','查看该车辆 →','Lihat kereta dipilih →'):tr('Browse showroom →','浏览现车 →','Lihat showroom →')}</a>
+     <a class="tool-car-link" id="buyingPresetLink" href="${presetCar?`${base}vehicle/${encodeURIComponent(presetCar.id)}/`:`${base}#showroom`}">${presetCar?tr('View selected car →','查看该车辆 →','Lihat kereta dipilih →'):tr('Browse showroom →','浏览现车 →','Lihat showroom →')}</a>
     </div>
 
     <div class="chrono-field">
@@ -175,11 +167,12 @@ export function renderBuyingTools(host,doc={},lang='en'){
    <form id="buyingTax" class="chrono-form" novalidate>
     <label>${tr('Exact engine capacity (cc)','准确引擎排量（cc）','Kapasiti enjin tepat (cc)')}<input name="cc" type="number" min="1" max="10000" step="1" value="${initialCc}" required></label>
     <label>${tr('JPJ registration class','JPJ 注册类别','Kelas pendaftaran JPJ')}
-     <select name="code">
-      <option value="AB" ${initialCode==='AB'?'selected':''}>AB — ${tr('Private saloon / individual','私人轿车／个人','Saloon persendirian / individu')}</option>
-      <option value="AC" ${initialCode==='AC'?'selected':''}>AC — ${tr('Private saloon / company','私人轿车／公司','Saloon persendirian / syarikat')}</option>
-      <option value="AD" ${initialCode==='AD'?'selected':''}>AD — ${tr('Private non-saloon (SUV/MPV) / individual','私人非轿车（SUV/MPV）／个人','Bukan saloon (SUV/MPV) / individu')}</option>
-      <option value="AE" ${initialCode==='AE'?'selected':''}>AE — ${tr('Private non-saloon (SUV/MPV) / company','私人非轿车（SUV/MPV）／公司','Bukan saloon (SUV/MPV) / syarikat')}</option>
+     <select name="code" required>
+      <option value="">${tr('Choose the class on your registration','请选择注册证上的类别','Pilih kelas pada dokumen pendaftaran')}</option>
+      <option value="AB">AB — ${tr('Private saloon / individual','私人轿车／个人','Saloon persendirian / individu')}</option>
+      <option value="AC">AC — ${tr('Private saloon / company','私人轿车／公司','Saloon persendirian / syarikat')}</option>
+      <option value="AD">AD — ${tr('Private non-saloon (SUV/MPV) / individual','私人非轿车（SUV/MPV）／个人','Bukan saloon (SUV/MPV) / individu')}</option>
+      <option value="AE">AE — ${tr('Private non-saloon (SUV/MPV) / company','私人非轿车（SUV/MPV）／公司','Bukan saloon (SUV/MPV) / syarikat')}</option>
      </select>
     </label>
     <p>${tr('Peninsular Malaysia · petrol/diesel only. Choose the class on the registration document; body style alone does not confirm the class.','仅适用于马来半岛汽油／柴油车。请按注册文件选择类别，不能只凭车身外形判断。','Semenanjung Malaysia · petrol/diesel sahaja. Pilih kelas pada dokumen pendaftaran, bukan berdasarkan bentuk badan sahaja.')}</p>
@@ -368,7 +361,10 @@ export function renderBuyingTools(host,doc={},lang='en'){
   const values=Object.fromEntries(new FormData(tax));
   const breakdownEl=host.querySelector('#buyingTaxBreakdown');
   try{
-   const cc=Math.round(Number(values.cc)),code=values.code;
+   const cc=Number(values.cc),code=values.code;
+   if(!Number.isInteger(cc)||cc<1||cc>10000||!['AB','AC','AD','AE'].includes(code)){
+    throw new Error(tr('Enter the exact cc and choose a registration class to see an estimate.','输入准确排量并选择注册类别，才会显示估算。','Masukkan cc tepat dan pilih kelas pendaftaran untuk melihat anggaran.'));
+   }
    const lkm=lkmBandSummary(cc,code);
    latestTaxInfo={cc,code,annual:lkm.annual};
    host.querySelector('#buyingTaxResult').textContent=money(lkm.annual)+' / '+tr('year','年','tahun');
@@ -392,6 +388,8 @@ export function renderBuyingTools(host,doc={},lang='en'){
    host.querySelector('#buyingTaxError').textContent=err.message;
    host.querySelector('#buyingTaxResult').textContent='—';
    if(breakdownEl)breakdownEl.innerHTML='';
+   host.querySelectorAll('[data-quick-cc]').forEach(btn=>btn.classList.remove('is-active'));
+   if(latestLoanInfo)refreshWaBudgetCard(latestLoanInfo);
   }
  };
 
@@ -399,7 +397,7 @@ export function renderBuyingTools(host,doc={},lang='en'){
  const clearCarSelection=()=>{
   if(presetSelect)presetSelect.value='';
   if(presetLink){
-   presetLink.href=`${base}#inventory`;
+   presetLink.href=`${base}#showroom`;
    presetLink.textContent=tr('Browse showroom →','浏览现车 →','Lihat showroom →');
   }
  };
@@ -457,14 +455,18 @@ export function renderBuyingTools(host,doc={},lang='en'){
    if(picked){
     loan.elements.price.value=String(picked.priceRm);
     tax.elements.cc.value=String(inferEngineCc(picked));
-    tax.elements.code.value=inferJpjClass(picked);
+    tax.elements.code.value='';
     if(presetLink){
      presetLink.href=`${base}vehicle/${encodeURIComponent(picked.id)}/`;
      presetLink.textContent=tr('View selected car →','查看该车辆 →','Lihat kereta dipilih →');
     }
-   }else if(presetLink){
-    presetLink.href=`${base}#inventory`;
+   }else {
+    tax.elements.cc.value='';
+    tax.elements.code.value='';
+    if(presetLink){
+    presetLink.href=`${base}#showroom`;
     presetLink.textContent=tr('Browse showroom →','浏览现车 →','Lihat showroom →');
+    }
    }
    runTax();
    runLoan();

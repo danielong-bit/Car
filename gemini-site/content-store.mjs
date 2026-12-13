@@ -97,6 +97,8 @@ export class ShowroomContent{
     const store=Object.create(this);store.storage=txn;
     const old=await store.read('draft'),published=await store.read('published'),prevBefore=await store.read('previous');
     if(body.baseRevision!==(old?.revision||0))return json({error:'A newer draft exists. Reload before saving to avoid overwriting it.'},409);
+    const facebookSettings=body.scope?.section==='facebookSettings';
+    if(facebookSettings&&path!=='/api/owner/publish')return json({error:'Choose the Facebook settings action.'},400);
     const applyFieldPatch=(target,source,allowedFields)=>{
      const merged=structuredClone(target);
      for(const key of allowedFields){
@@ -142,11 +144,26 @@ export class ShowroomContent{
     if(body.scope&&path==='/api/owner/publish'){
      try{
       let baseline=published?.document;
+      if(facebookSettings&&!baseline)throw Error('Publish the website in Website Admin before changing Facebook settings.');
       if(!baseline){const response=await this.env.ASSETS.fetch(new URL('/published-baseline.json',request.url));if(!response.ok)throw Error('The live baseline is unavailable. Review the full website before publishing.');baseline=(await response.json()).document;baseline.stories=(baseline.stories||[]).map(s=>({...s,consent:'approved',published:true}));validateContent(baseline,true);}
       input=structuredClone(baseline);
       const {collection,id,section,fields}=body.scope;
       const isFieldPatch=['vehicles','stories','tintPackages'].includes(collection)&&typeof id==='string'&&Array.isArray(fields)&&fields.length>0;
-      if(isFieldPatch){
+      if(facebookSettings){
+       // Use separate server snapshots; Studio may not publish the rest of a website draft.
+       const patch=body.patch;
+       const keys=patch&&typeof patch==='object'&&!Array.isArray(patch)?Object.keys(patch):[];
+       if(Object.keys(body.scope).length!==1||Object.hasOwn(body,'document')||Object.hasOwn(body,'item')||
+          !keys.length||keys.some(k=>!['facebookPixelId','facebookPageId'].includes(k)||typeof patch[k]!=='string')){
+        throw Error('Provide only the Meta Pixel ID and/or Facebook Page ID.');
+       }
+       draftInput=structuredClone(old?.document||baseline);
+       for(const doc of [input,draftInput]){
+        doc.profile??={};
+        for(const key of keys)doc.profile[key]=patch[key].trim();
+       }
+       validateContent(draftInput,false);
+      }else if(isFieldPatch){
        const allowedFields=fields.filter(f=>typeof f==='string'&&f&&!['id','__proto__','constructor','prototype'].includes(f));
        if(!allowedFields.length)throw Error('Choose a valid field to publish.');
        const patchSource=(body.patch&&typeof body.patch==='object'&&!Array.isArray(body.patch))
@@ -225,7 +242,9 @@ export class ShowroomContent{
      const keep=new Set([...referencedMedia(input),...referencedMedia(published?.document),...referencedMedia(keptDraftDoc)]);
      removedMedia=referencedMedia(prevBefore.document).filter(f=>!keep.has(f));
     }
-    const pendingChanges=path==='/api/owner/content'?true:(draftOnlyQuickEdit?true:((isRollback||body.scope)?JSON.stringify(publicContent(keptDraftDoc,'',{includeWebsiteHidden:true}))!==JSON.stringify(publicContent(input,'',{includeWebsiteHidden:true})):false));
+    // A draft-only car disappears from publicContent, but must not disappear from the owner's pending state.
+    const pendingChanges=facebookSettings?JSON.stringify(keptDraftDoc)!==JSON.stringify(input):
+     path==='/api/owner/content'?true:(draftOnlyQuickEdit?true:((isRollback||body.scope)?JSON.stringify(publicContent(keptDraftDoc,'',{includeWebsiteHidden:true}))!==JSON.stringify(publicContent(input,'',{includeWebsiteHidden:true})):false));
     await store.write('draft',{...snapshot,document:keptDraftDoc,pendingChanges});return json({ok:true,revision:snapshot.revision,updatedAt:snapshot.updatedAt,pendingChanges,published:effectivePublish,draftOnly:draftOnlyQuickEdit});
    });
    if(result.ok&&removedMedia.length){

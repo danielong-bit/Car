@@ -15,6 +15,7 @@
   var STOCK_RETURN_KEY = 'danny-stock-return';
   var COPY = {
     en: {
+      browseStock: 'Browse stock', loanTool: 'Loan calculator', staff: 'Staff access', admin: 'Website Admin', goUp: 'Back to top',
       stock: 'Stock',
       searchStock: 'Search stock',
       tintServices: 'Tint & Services',
@@ -33,6 +34,7 @@
       askCar: 'Ask about this car'
     },
     ms: {
+      browseStock: 'Lihat stok', loanTool: 'Kira ansuran', staff: 'Akses staf', admin: 'Pentadbir laman', goUp: 'Ke atas',
       stock: 'Stok',
       searchStock: 'Cari stok',
       tintServices: 'Tinted & Servis',
@@ -51,6 +53,7 @@
       askCar: 'Tanya kereta ini'
     },
     zh: {
+      browseStock: '浏览现车', loanTool: '月供计算器', staff: '员工入口', admin: '网站管理', goUp: '回到顶部',
       stock: '现车',
       searchStock: '搜索现车',
       tintServices: '隔热膜与服务',
@@ -222,7 +225,10 @@
       var statusEl = document.getElementById('statusFilter');
       var sortEl = document.getElementById('sortSelect');
       var activeCatBtn = document.querySelector('#categoryPills [data-cat][aria-pressed="true"], #categoryPills .bg-zinc-900[data-cat], #categoryPills .dark\\:bg-white[data-cat]');
+      var extraFilters = {};
+      document.dispatchEvent(new CustomEvent('danny:read-stock-preferences', {detail:extraFilters}));
       sessionStorage.setItem(STOCK_RETURN_KEY, JSON.stringify({
+        extraFilters: extraFilters,
         fromStock: true,
         awaitingLanding: true,
         verifiedStockOrigin: false,
@@ -294,6 +300,7 @@
               sortEl.value = ctx.sort;
               sortEl.dispatchEvent(new Event('change', { bubbles: true }));
             }
+            if (ctx.extraFilters) document.dispatchEvent(new CustomEvent('danny:restore-stock-preferences', {detail:ctx.extraFilters}));
             if (typeof ctx.scrollY === 'number' && ctx.scrollY > 0) {
               try { window.scrollTo({ top: ctx.scrollY, behavior: 'instant' }); } catch (e) { window.scrollTo(0, ctx.scrollY); }
             }
@@ -333,6 +340,12 @@
       return;
     }
     header.dataset.drsHeaderBound = '1';
+    var topLink = document.getElementById('drfTop');
+    if (topLink) topLink.addEventListener('click', function () {
+      var brand = document.getElementById('brandHomeBtn');
+      if (brand) brand.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    });
 
     var isOpen = false;
 
@@ -452,7 +465,7 @@
     // Overrides legacy document.referrer -> history.back() so direct FB/WA links
     // never get trapped by a same-origin referrer, while stock-origin visits restore filters & scroll.
     document.addEventListener('click', function (e) {
-      var backBtn = e.target && e.target.closest ? e.target.closest('#detailBackBtn') : null;
+      var backBtn = e.target && e.target.closest ? e.target.closest('#detailBackBtn, [data-footer-stock]') : null;
       if (backBtn && isDetailPage() && !backBtn.closest('dialog')) {
         e.preventDefault();
         e.stopImmediatePropagation();

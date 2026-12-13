@@ -95,19 +95,13 @@ export function bindGallery(photos,title,lang,base,openPhoto){
  const activeImgEl=document.getElementById('activePhoto');
  const errOverlay=document.getElementById('galleryImgErrorOverlay');
  const retryBtn=document.getElementById('galleryImgRetryBtn');
- if(activeImgEl&&errOverlay){
-  activeImgEl.addEventListener('error',()=>{errOverlay.hidden=false;});
-  activeImgEl.addEventListener('load',()=>{errOverlay.hidden=true;});
- }
- if(retryBtn&&activeImgEl&&errOverlay){
-  retryBtn.addEventListener('click',()=>{
-   errOverlay.hidden=true;
-   const cur=activeImgEl.getAttribute('src')||'';
-   if(cur){
-    const sep=cur.includes('?')?'&':'?';
-    activeImgEl.src=cur.replace(/[?&]_retry=\d+/g,'')+sep+'_retry='+Date.now();
-   }
-  });
+ if(activeImgEl&&errOverlay&&retryBtn){
+  errOverlay.setAttribute('role','alert');
+  errOverlay.querySelector('span').textContent=tr('Photo unavailable','照片暂不可用','Foto tidak tersedia');
+  retryBtn.textContent=tr('Retry','重试','Cuba lagi');
+  activeImgEl.addEventListener('error',()=>{if(stage.dataset.photoLoading!=='true')errOverlay.hidden=false;});
+  // The displayed image can still be the last good photo. Retry the selected one, not img.src.
+  retryBtn.addEventListener('click',()=>select(position,true));
  }
 
  function resolveLazyImages(container){
@@ -202,7 +196,8 @@ export function bindGallery(photos,title,lang,base,openPhoto){
   document.getElementById('lightboxCount').textContent=`${displayedPosition+1} / ${filtered.length}`;
   ['lightboxPrevious','lightboxNext'].forEach(id=>{const el=document.getElementById(id);el.disabled=filtered.length<2;el.hidden=filtered.length<2;});
  }
- async function select(index){
+ async function select(index,retry=false){
+  if(errOverlay)errOverlay.hidden=true;
   const token=++request;position=wrapIndex(index,filtered.length);const selectedPosition=position,photo=current();
   stage.querySelectorAll('[data-photo]').forEach(button=>{
    const active=Number(button.dataset.photo)===position;
@@ -215,7 +210,9 @@ export function bindGallery(photos,title,lang,base,openPhoto){
   }
   ['galleryPrevious','galleryNext'].forEach(id=>{const el=document.getElementById(id);el.disabled=filtered.length<2;el.hidden=filtered.length<2;});
   if(!photo)return;
-  const img=document.getElementById('activePhoto'),detail=staticSrc(photo.url,base),preview=staticSrc(photo.url,base,'card');
+  const img=document.getElementById('activePhoto'),path=staticSrc(photo.url,base),preview=staticSrc(photo.url,base,'card');
+  const detail=retry&&path&&!/^(?:data|blob):/.test(path)
+   ?path.replace(/^[^#]*/,part=>part+(part.includes('?')?'&':'?')+'_retry='+Date.now()):path;
   const dims=resolvePhotoDimensions(photo,base,'detail');
   stage.dataset.aspect=dims.aspect;
   if(stageBox)stageBox.dataset.aspect=dims.aspect;
@@ -230,6 +227,7 @@ export function bindGallery(photos,title,lang,base,openPhoto){
   const commit=(source,full=false)=>{
    if(token!==request||!stage.isConnected||(!full&&detailShown))return;
    if(full)detailShown=true;previewShown=true;displayedPosition=selectedPosition;
+   if(errOverlay)errOverlay.hidden=true;
    img.src=source;img.alt=title+' · '+(photo.category||tr('Photo','照片','Foto'));
    const actualAspect=img.naturalWidth&&img.naturalHeight?classifyPhotoAspect(img.naturalWidth,img.naturalHeight):dims.aspect;
    stage.dataset.aspect=actualAspect;
@@ -257,7 +255,7 @@ export function bindGallery(photos,title,lang,base,openPhoto){
   const thumbnail=stage.querySelector(`[data-photo="${selectedPosition}"] img`);
   if(img.complete&&img.naturalWidth&&img.getAttribute('src')===detail)commit(detail,true);
   else if(thumbnail?.complete&&thumbnail.naturalWidth)commit(thumbnail.currentSrc||thumbnail.src);
-  else if(preview!==detail)void cache.load(preview).then(source=>commit(source)).catch(()=>{});
+  else if(!retry&&preview!==detail)void cache.load(preview).then(source=>commit(source)).catch(()=>{});
   try{
    const source=await cache.load(detail);commit(source,true);
    if(token!==request||!stage.isConnected)return;
@@ -269,6 +267,8 @@ export function bindGallery(photos,title,lang,base,openPhoto){
   }catch{
    if(token!==request||!stage.isConnected||previewShown)return;
    stage.dataset.photoLoading='false';stage.setAttribute('aria-busy','false');
+   if(errOverlay)errOverlay.hidden=false;
+   if(dialog?.open&&dialog.dataset.gallery==='true')dialog.close();
    document.getElementById('galleryCaption').textContent=tr('Photo unavailable. Try another photo.','照片暂不可用，请试试其他照片。','Foto tidak tersedia. Cuba foto lain.');
   }
  }
@@ -283,7 +283,7 @@ export function bindGallery(photos,title,lang,base,openPhoto){
   renderBento();thumbs();select(0);
   stage.querySelectorAll('[data-photo-category-filter]').forEach(node=>node.setAttribute('aria-pressed',String(node===button)));
  });
- document.getElementById('mainPhoto').onclick=()=>{if(swiped){swiped=false;return;}if(stage.dataset.photoLoading==='true')return;const photo=current();if(!photo)return;openPhoto(document.getElementById('activePhoto').src,title,{previous:()=>move(-1),next:()=>move(1),count:`${displayedPosition+1} / ${filtered.length}`,disabled:filtered.length<2});};
+ document.getElementById('mainPhoto').onclick=()=>{if(swiped){swiped=false;return;}if(stage.dataset.photoLoading==='true'||errOverlay?.hidden===false)return;const photo=current();if(!photo)return;openPhoto(document.getElementById('activePhoto').src,title,{previous:()=>move(-1),next:()=>move(1),count:`${displayedPosition+1} / ${filtered.length}`,disabled:filtered.length<2});};
  const onKey=event=>{if(!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();move(event.key==='ArrowLeft'?-1:1);};
  stage.onkeydown=onKey;dialog.onkeydown=event=>{if(dialog.dataset.gallery==='true')onKey(event);};
  dialog.onclose=()=>{touch=null;swiped=false;};

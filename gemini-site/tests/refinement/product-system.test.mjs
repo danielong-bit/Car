@@ -21,9 +21,48 @@ test('anonymous writes, unsafe cross-origin writes and non-image uploads are blo
 test('uploaded media is private until publication and survives a content-store instance restart',async()=>{const env=createEnv(),cookie=await signIn(env),png=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jY1sAAAAASUVORK5CYII=','base64'));const upload=await worker.fetch(new Request(origin+'/api/owner/media',{method:'POST',headers:{Origin:origin,Cookie:cookie,'Content-Type':'image/png'},body:png}),env);assert.equal(upload.status,200);const {url}=await upload.json();assert.equal((await worker.fetch(new Request(origin+url),env)).status,200); /* asset fallback remains public; no uploaded bytes are exposed */ const publicBefore=await worker.fetch(new Request(origin+url),env);assert.equal(await publicBefore.text(),'asset:'+url);const ownerImage=await worker.fetch(new Request(origin+url,{headers:{Cookie:cookie}}),env);assert.equal(ownerImage.headers.get('Content-Type'),'image/png');const d=documentFixture();d.vehicles[0].gallery=[{id:'photo',url,visible:true,cropX:25,cropY:75}];const publish=await worker.fetch(post('/api/owner/publish',{document:d,baseRevision:0},cookie),env);assert.equal(publish.status,200);const restarted=new ShowroomContent({storage:env.fixtureStorage},env);env.CONTENT_STORE.get=()=>restarted;const publicImage=await worker.fetch(new Request(origin+url),env);assert.equal(publicImage.headers.get('Content-Type'),'image/png');assert.equal((await publicImage.arrayBuffer()).byteLength,png.length);const live=await(await worker.fetch(new Request(origin+'/api/content/published'),env)).json();assert.equal(live.document.vehicles[0].gallery[0].cropX,25);});
 test('loan calculations and official JPJ boundary examples',()=>{const flat=loanSchedule(180000,9,2.7,'flat');assert.equal(flat.monthly,(180000+180000*.027*9)/108);assert.equal(loanSchedule(12000,1,0).monthly,1000);assert.equal(roadTax(1600,'AB'),90);assert.equal(roadTax(1601,'AB'),200.4);assert.equal(roadTax(1998,'AB'),379);assert.equal(roadTax(2500,'AD'),840);assert.equal(roadTax(3000,'AC'),6010);assert.throws(()=>roadTax(2000,'AB','sabah'));assert.throws(()=>roadTax(1.5,'AB'));});
 import vm from 'node:vm';
+import {JSDOM} from 'jsdom';
 import {readFileSync} from 'node:fs';
 const themeSource=readFileSync(new URL('../../public/site-theme-init.js',import.meta.url),'utf8');
-test('shared theme follows system by default and persistent manual selection wins',()=>{const values=new Map(),listeners={};let systemDark=true;const document={documentElement:{dataset:{}},querySelector:()=>null,dispatchEvent:()=>{}};const media={get matches(){return systemDark},addEventListener:(k,f)=>listeners.system=f};const window={matchMedia:()=>media,addEventListener:(k,f)=>listeners[k]=f};const context={window,document,CustomEvent:class{constructor(type,data){this.type=type;this.detail=data.detail}},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)}};vm.runInNewContext(themeSource,context);assert.equal(document.documentElement.dataset.theme,'dark');window.DannyTheme.set('light');assert.equal(values.get('danny-theme'),'light');systemDark=false;listeners.system();assert.equal(document.documentElement.dataset.theme,'light');systemDark=true;listeners.system();assert.equal(document.documentElement.dataset.theme,'light');window.DannyTheme.set('system');assert.equal(document.documentElement.dataset.theme,'dark');});
+test('shared theme follows system by default and persistent manual selection wins', t => {
+  const dom = new JSDOM('<meta name="theme-color">', {
+    url: 'https://preview.test/', runScripts: 'outside-only',
+  });
+  t.after(() => dom.window.close());
+  const {window} = dom;
+  const {document, localStorage} = window;
+  const root = document.documentElement;
+  let systemDark = true;
+  const media = new window.EventTarget();
+  Object.defineProperty(media, 'matches', {get: () => systemDark});
+  window.matchMedia = () => media;
+  vm.runInContext(themeSource, dom.getInternalVMContext());
+  function check(mode, theme) {
+    assert.equal(root.dataset.themeMode, mode);
+    assert.equal(root.dataset.theme, theme);
+    assert.equal(root.classList.contains('dark'), theme === 'dark');
+  }
+  function systemChange(dark) {
+    systemDark = dark;
+    media.dispatchEvent(new window.Event('change'));
+  }
+  check('system', 'dark');
+  window.DannyTheme.set('light');
+  assert.equal(localStorage.getItem('danny-theme'), 'light');
+  assert.equal(localStorage.getItem('danny-theme-mode'), 'light');
+  systemChange(false);
+  check('light', 'light');
+  systemChange(true);
+  check('light', 'light');
+  window.DannyTheme.set('system');
+  check('system', 'dark');
+  assert.equal(localStorage.getItem('danny-theme'), null);
+  systemChange(false);
+  check('system', 'light');
+  window.DannyTheme.set('dark');
+  check('dark', 'dark');
+  assert.equal(localStorage.getItem('danny-theme-mode'), 'dark');
+});
 test('mobile comparison is enabled and protected snapshot has private response headers',async()=>{const source=readFileSync(new URL('../../public/showroom.mjs',import.meta.url),'utf8');assert.doesNotMatch(source,/if\(isMobileViewport\(\)\)\{el.checked=false/);const env=createEnv(),cookie=await signIn(env);const response=await worker.fetch(new Request(origin+'/inventory-workbench.json',{headers:{Cookie:cookie}}),env);assert.match(response.headers.get('Cache-Control'),/no-store/);});
 
 test('publication blocks missing public vehicle identity or cover without blocking private drafts',async()=>{const env=createEnv(),cookie=await signIn(env),d=documentFixture();d.vehicles[0].gallery=[];assert.equal((await worker.fetch(post('/api/owner/content',{document:d,baseRevision:0},cookie),env)).status,200);assert.equal((await worker.fetch(post('/api/owner/publish',{document:d,baseRevision:1},cookie),env)).status,400);});

@@ -6,10 +6,7 @@
   <meta name="theme-color" content="#050507" />
   <title>DANNY RECON SELECT — Shah Alam</title>
   <meta name="description" content="Curated Japanese and UK reconditioned cars in Shah Alam by Danny Ong. Explore true-color inventory, compare models, estimate monthly financing, and visit our three Shah Alam showrooms." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
-  <link rel="preconnect" href="https://unpkg.com" crossorigin />
   <script>
     (function(){
       var r=document.documentElement;
@@ -24,18 +21,16 @@
       setTimeout(function(){r.classList.remove('app-booting');},450);
     })();
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script defer src="/showroom-icons.js"></script>
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'system-ui', 'sans-serif'] } } } };
   </script>
-  <link rel="stylesheet" href="/apple-showroom.css?v=apple-20261211k" />
+  <link rel="stylesheet" href="/apple-showroom.css?v=buyer-v4-20261213" />
+  <link rel="stylesheet" href="/danny-type.css?v=20261213a">
+  <link rel="stylesheet" href="/owner-workspace.css?v=workspace-20261213" />
 </head>
 <body class="selection:bg-[#38bdf8]/30 selection:text-white">
-  <div id="scrollProgress" aria-hidden="true"></div>
-  <div id="spotlight" class="spotlight-layer" aria-hidden="true"></div>
-
   <header class="safe-top fixed top-0 inset-x-0 z-40 px-3 sm:px-6">
     <nav class="max-w-7xl mx-auto liquid-glass rounded-2xl px-3 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-2">
       <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left tap-target px-1 rounded-xl focus:outline-none">
@@ -82,126 +77,114 @@
     </nav>
   </header>
 
-  <section id="hero" class="relative min-h-[100svh] w-full flex flex-col justify-end overflow-hidden bg-[#050507] text-white">
-    <div class="absolute inset-0 z-0 overflow-hidden">
-      <div id="heroStageWrap" class="absolute inset-0 z-[1] overflow-hidden">
-        <img id="heroImage" src="" alt="Featured Vehicle" fetchpriority="high" decoding="sync" class="w-full h-full object-cover opacity-0 transition-opacity duration-300" />
+  <section id="hero" class="showroom-hero" aria-label="Featured stock">
+    <div class="showroom-hero-inner">
+      <div id="heroStageWrap" class="showroom-hero-photo" hidden>
+        <img id="heroImage" alt="" fetchpriority="high" decoding="async" class="w-full h-full object-cover" />
+        <span id="heroPhotoNote" hidden></span>
       </div>
-      <div class="hero-top-veil pointer-events-none"></div>
-      <div class="hero-glass-veil pointer-events-none"></div>
-      <div class="hero-spotlight-scrim pointer-events-none"></div>
-    </div>
-
-    <div class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-28 pb-8 sm:pb-12 flex flex-col justify-end gap-8">
-      <div class="max-w-2xl">
-        <div class="flex flex-wrap items-center gap-2 mb-3">
-          <span id="heroStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase backdrop-blur-md"></span>
-          <span id="heroOriginBadge" class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium tracking-wider uppercase bg-black/35 text-zinc-100 border border-white/20 backdrop-blur-md"></span>
+      <div id="heroSwitcherDock" class="showroom-hero-nav" role="group" aria-label="Choose featured vehicle" hidden></div>
+      <div class="showroom-hero-info">
+        <div id="heroVehicleInfo" hidden>
+          <h1><span id="heroBrand"></span> <span id="heroTitle"></span></h1>
+          <p id="heroSubtitle" class="showroom-hero-subtitle"></p>
+          <div class="showroom-hero-specs">
+            <span id="heroStatusBadge"></span>
+            <span id="heroOriginBadge"></span>
+            <span id="heroSpecMileage"></span>
+            <span id="heroStockSpec" hidden><span id="heroSpecStock"></span></span>
+          </div>
         </div>
-        <p id="heroBrand" class="hero-text-shadow text-xs sm:text-sm font-semibold tracking-[0.24em] uppercase text-zinc-100 mb-1.5"></p>
-        <h1 id="heroTitle" class="hero-text-shadow text-4xl sm:text-6xl lg:text-7xl font-bold tracking-[-0.038em] leading-[1.01] text-white"></h1>
-        <p id="heroSubtitle" class="hero-text-shadow mt-2.5 text-sm sm:text-base text-zinc-100/90 font-medium tracking-wide"></p>
-        <div class="mt-6 flex flex-wrap items-center gap-3">
-          <div id="heroPrice" class="hero-text-shadow text-2xl sm:text-3xl font-bold tracking-tight text-white mr-2 tabular-nums"></div>
-          <button id="heroInspectBtn" type="button" class="magnetic-btn tactile-btn tap-target px-6 py-3 rounded-full bg-white text-zinc-950 font-semibold text-sm hover:bg-zinc-200 flex items-center gap-2">
-            <span data-i18n="explore">Explore</span><i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+        <h1 id="heroFallback">Danny Recond Select</h1>
+        <div class="showroom-hero-actions">
+          <div id="heroPrice" class="showroom-hero-price" hidden></div>
+          <button id="heroInspectBtn" type="button" class="showroom-primary" hidden>
+            <span data-i18n="viewCar">View car</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
           </button>
-          <a id="heroWhatsappLink" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="magnetic-btn tap-target px-5 py-3 rounded-full glass-obsidian text-white font-medium text-sm hover:bg-white/15 flex items-center gap-2">
-            <i data-lucide="message-circle" class="w-4 h-4 text-emerald-400"></i><span>WhatsApp</span>
+          <a id="heroWhatsappLink" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="showroom-hero-contact" hidden>
+            <span>WhatsApp</span><svg class="danny-diagonal-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M6 4h6v6"/></svg>
           </a>
-          <button id="heroQuickEditBtn" type="button" class="hidden tap-target px-5 py-3 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] font-semibold text-sm flex items-center gap-2 shadow-lg">
-            <i data-lucide="sliders" class="w-4 h-4"></i><span data-i18n="adjust">Adjust</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-        <div class="lg:col-span-5 glass-obsidian border-beam rounded-2xl p-4 grid grid-cols-3 gap-3">
-          <div><div class="text-[10px] uppercase tracking-widest text-zinc-400" data-i18n="specMileage">Mileage</div><div id="heroSpecMileage" class="text-sm sm:text-base font-semibold text-white mt-0.5 truncate"></div></div>
-          <div class="border-l border-white/10 pl-3"><div class="text-[10px] uppercase tracking-widest text-zinc-400" data-i18n="specEngine">Engine</div><div id="heroSpecEngine" class="text-sm sm:text-base font-semibold text-white mt-0.5 truncate"></div></div>
-          <div class="border-l border-white/10 pl-3"><div class="text-[10px] uppercase tracking-widest text-zinc-400" data-i18n="specMonthly">Est. / mo</div><div id="heroSpecMonthly" class="text-sm sm:text-base font-semibold text-zinc-100 mt-0.5"></div></div>
-        </div>
-        <div class="lg:col-span-7 flex flex-col gap-2">
-          <div class="flex items-center justify-end text-[11px] font-mono text-zinc-200/90 hero-text-shadow px-1"><span id="heroCounter">01 / 06</span></div>
-          <div id="heroSwitcherDock" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"></div>
+          <button id="heroQuickEditBtn" type="button" class="hidden showroom-browse"><span data-i18n="adjust">Adjust</span></button>
         </div>
       </div>
     </div>
   </section>
 
   <main class="relative z-10">
-    <section id="showroom" class="max-w-7xl mx-auto px-4 sm:px-6 pt-16 sm:pt-24 pb-12">
-      <div class="flex flex-wrap items-end justify-between gap-4 mb-7 reveal">
-        <div>
-          <span class="block text-[10px] font-mono tracking-[0.24em] uppercase text-[var(--text-secondary)] mb-1.5">01 / COLLECTION</span>
-          <div class="flex items-center gap-3.5">
-            <h2 class="text-3xl sm:text-5xl font-bold tracking-[-0.035em] leading-none" data-i18n="showroomHeading">Showroom.</h2>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)]">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span id="liveStockPill"></span>
-            </span>
-          </div>
-        </div>
-
+    <section id="showroom" class="max-w-7xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-12">
+      <div class="showroom-stock-heading">
+        <h2 data-i18n="showroomHeading">Current stock</h2>
+        <span id="liveStockPill" aria-live="polite"></span>
         <div id="ownerBar" class="hidden flex flex-wrap items-center gap-2">
           <button id="addCarBtn" type="button" class="tap-target px-4 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i><span data-i18n="addCar">Add Car</span></button>
           <a id="ownerFacebookStudioLink" href="/studio/" class="tap-target px-3.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--accent)] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"><i data-lucide="megaphone" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span>Facebook Studio</span></a>
-          <button id="exportJsonBtn" type="button" class="tap-target px-3.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs font-semibold flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i><span>JSON</span></button>
-          <label class="tap-target px-3.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"><i data-lucide="upload" class="w-3.5 h-3.5"></i><span data-i18n="import">Import</span><input id="importJsonInput" type="file" accept="application/json" class="hidden" /></label>
-          <button id="resetDemoBtn" type="button" class="tap-target px-3.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs font-semibold text-rose-500"><span data-i18n="reset">Reset</span></button>
+          <button id="ownerManageBtn" type="button" class="tap-target px-3.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs font-semibold">Manage stock</button>
         </div>
       </div>
 
-      <div class="rounded-2xl p-2.5 sm:p-3 mb-7 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-        <div id="categoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
-        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-          <div class="relative flex-1 sm:w-52">
+      <div class="showroom-filter-bar">
+        <div class="showroom-search-row">
+          <div class="showroom-search relative">
             <i data-lucide="search" class="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input id="searchInput" type="search" placeholder="Model, year..." class="w-full h-11 pl-10 pr-3 rounded-xl bg-[var(--bg-subtle)] border border-transparent focus:border-[var(--accent)] focus:outline-none text-sm" />
+            <input id="searchInput" type="search" enterkeyhint="search" aria-controls="vehicleGrid" aria-label="Search stock" placeholder="Model or stock number" class="w-full h-11 pl-10 pr-3 rounded-xl bg-[var(--bg-subtle)] border border-transparent focus:border-[var(--accent)] focus:outline-none text-sm" />
           </div>
-          <select id="statusFilter" data-apple-select="compact" aria-label="Status" class="h-11 px-3 rounded-xl bg-[var(--bg-subtle)] text-xs sm:text-sm font-medium focus:outline-none">
-            <option value="all">All Status</option><option value="In Stock">In Stock</option><option value="Booked">Booked</option><option value="Sold">Sold</option>
-          </select>
-          <select id="sortSelect" data-apple-select="compact" aria-label="Sort" class="h-11 px-3 rounded-xl bg-[var(--bg-subtle)] text-xs sm:text-sm font-medium focus:outline-none">
-            <option value="featured">Featured</option><option value="price-asc">Price: Low → High</option><option value="price-desc">Price: High → Low</option><option value="year-desc">Newest Year</option>
-          </select>
-          <button id="layoutMorphBtn" type="button" class="tap-target w-11 h-11 rounded-xl bg-[var(--bg-subtle)] flex items-center justify-center" title="Switch layout" aria-label="Switch layout"><i data-lucide="layout-list" class="w-4 h-4"></i></button>
+          <button id="stockFilterToggle" class="showroom-card-button" type="button" aria-expanded="false" aria-controls="stockFilterPanel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
+            <span data-i18n="filters">Filters</span>
+          </button>
+          <button id="layoutMorphBtn" type="button" class="tap-target w-11 h-11 rounded-xl bg-[var(--bg-subtle)] flex items-center justify-center" aria-pressed="false" aria-controls="vehicleGrid" title="Switch layout" aria-label="Switch layout"><i data-lucide="layout-list" class="w-4 h-4"></i></button>
         </div>
+        <div id="stockFilterPanel" hidden>
+          <div id="categoryPills" class="flex items-center gap-1.5"></div>
+          <div class="showroom-filter-controls">
+            <div class="stock-ceiling">
+              <input id="stockMaxPrice" aria-describedby="stockPriceHint" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="18" aria-controls="vehicleGrid" aria-label="Max price (RM)" placeholder="Max price (RM)" />
+              <span id="stockPriceHint" role="status"></span>
+            </div>
+            <select id="statusFilter" data-apple-select="compact" aria-label="Status" class="h-11 px-3 rounded-xl bg-[var(--bg-subtle)] text-xs sm:text-sm font-medium focus:outline-none">
+              <option value="all">All Status</option><option value="In Stock">In Stock</option><option value="Booked">Booked</option><option value="Sold">Sold</option>
+            </select>
+            <select id="sortSelect" data-apple-select="compact" aria-label="Sort" class="h-11 px-3 rounded-xl bg-[var(--bg-subtle)] text-xs sm:text-sm font-medium focus:outline-none">
+              <option value="featured">Featured</option><option value="price-asc">Price: Low → High</option><option value="price-desc">Price: High → Low</option><option value="year-desc">Newest Year</option><option value="mileage-asc">Lowest mileage</option>
+            </select>
+          </div>
+        </div>
+        <div id="activeStockFilters"></div>
       </div>
 
-      <div id="vehicleGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"></div>
-      <div id="emptyGridState" class="hidden py-16 text-center rounded-3xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-        <p class="text-base font-semibold" data-i18n="noMatch">No matching units</p>
-        <button id="clearFiltersBtn" type="button" class="mt-4 tap-target px-5 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold"><span data-i18n="reset">Reset</span></button>
+      <div id="vehicleGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6"></div>
+      <div id="emptyGridState" class="hidden stock-empty-panel">
+        <p class="text-base font-semibold" data-i18n="noMatch" role="status">No matching units</p>
+        <p id="stockEnquiryPrompt" class="stock-empty-prompt"></p>
+        <p id="stockEnquirySummary" class="stock-empty-summary" hidden></p>
+        <div class="stock-empty-actions">
+          <a id="stockEnquiryLink" class="showroom-primary" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
+          <button id="clearFiltersBtn" type="button" class="showroom-card-button">Clear filters</button>
+        </div>
       </div>
     </section>
 
-    <div class="brand-marquee-wrap border-y border-[var(--border-subtle)] py-4 my-4 select-none" aria-hidden="true">
-      <div class="brand-marquee-track gap-10 text-[11px] font-semibold tracking-[0.28em] uppercase text-[var(--text-secondary)] opacity-55">
-        <span>DANNY RECON SELECT</span><span>·</span><span>SHAH ALAM</span><span>·</span><span>MAI AUTO BUKIT JELUTONG</span><span>·</span><span>ZAMAN MOTORS GLENMARIE</span><span>·</span><span>V VENTURES GLENMARIE</span><span>·</span><span>JAPAN &amp; UK SPEC</span><span>·</span><span>100% TRUE-COLOR STOCK</span><span>·</span>
-        <span>DANNY RECON SELECT</span><span>·</span><span>SHAH ALAM</span><span>·</span><span>MAI AUTO BUKIT JELUTONG</span><span>·</span><span>ZAMAN MOTORS GLENMARIE</span><span>·</span><span>V VENTURES GLENMARIE</span><span>·</span><span>JAPAN &amp; UK SPEC</span><span>·</span><span>100% TRUE-COLOR STOCK</span><span>·</span>
-      </div>
-    </div>
 
-    <section id="bento" class="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
-      <div class="mb-7 reveal">
-        <span class="block text-[10px] font-mono tracking-[0.24em] uppercase text-[var(--text-secondary)] mb-1">02 / CONCIERGE &amp; TOOLS</span>
-        <h2 class="text-3xl sm:text-5xl font-bold tracking-[-0.035em]">Experience.</h2>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
-        <div class="bento-tile md:col-span-6 rounded-[2rem] p-6 sm:p-7 flex flex-col justify-between gap-6">
-          <div class="flex items-center gap-4 sm:gap-5">
-            <img id="dannyPortraitImg" src="/assets/danny-recon-profile.png" alt="Danny Ong" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top border border-[var(--border-subtle)] shrink-0" />
+
+    <section id="bento" class="max-w-7xl mx-auto px-4 sm:px-6 py-12" aria-label="Services">
+      <div class="services-layout">
+        <div id="dannyContact" class="bento-tile no-tilt md:col-span-6 rounded-[2rem] p-6 sm:p-7 flex flex-col justify-between gap-6">
+          <div class="contact-person">
+            <img id="dannyPortraitImg" loading="lazy" decoding="async" src="/assets/danny-recon-profile.png" alt="Danny Ong" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top border border-[var(--border-subtle)] shrink-0" />
             <div class="min-w-0">
-              <div class="flex items-center gap-2"><span id="liveOpenDot" class="w-2 h-2 rounded-full bg-emerald-400"></span><span id="liveOpenLabel" class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">Open Now</span></div>
-              <h3 class="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5">Danny Ong</h3>
+              <h3>Danny Ong</h3>
+              <div class="contact-status"><span id="liveOpenDot" aria-hidden="true"></span><span id="liveOpenLabel"></span></div>
               <p id="siteHoursText" class="text-xs text-[var(--text-secondary)] mt-1">Mon–Sat 10–5 · Sun 11–4</p>
             </div>
           </div>
           <div class="space-y-2.5">
-            <a href="https://wa.me/60125686528" target="_blank" rel="noopener" class="tap-target w-full rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition-colors">
-              <img src="/assets/icons/whatsapp-official.svg" alt="" class="w-4 h-4 shrink-0" /><span>+60 12-568 6528</span>
-            </a>
+            <div class="contact-actions">
+              <a id="dannyCallLink" href="tel:+60125686528"><i data-lucide="phone" class="w-4 h-4 shrink-0"></i><span>012-568 6528</span></a>
+              <a id="dannyContactLink" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="tap-target w-full rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition-colors">
+              <img src="/assets/icons/whatsapp-official.svg" alt="" class="w-4 h-4 shrink-0" /><span>WhatsApp</span>
+              </a>
+            </div>
             <div class="grid grid-cols-3 gap-2">
               <a href="https://tiktok.com/@dannyongg" target="_blank" rel="noopener" class="tap-target rounded-2xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 border border-[var(--border-subtle)] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors">
                 <img src="/assets/icons/tiktok.svg" alt="" class="w-4 h-4 shrink-0 dark:invert" /><span>TikTok</span>
@@ -216,23 +199,30 @@
           </div>
         </div>
 
-        <div id="bentoBudgetTile" class="bento-tile md:col-span-6 rounded-[2rem] p-6 sm:p-7 flex flex-col justify-between gap-5">
-          <div class="flex items-start justify-between gap-4">
-            <div><span class="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]" data-i18n="monthlyBudget">Monthly Budget</span><div id="bentoBudgetValue" class="text-3xl sm:text-4xl font-bold tracking-tight mt-1 text-[var(--text-primary)]">RM 4,500<span class="text-sm font-normal text-[var(--text-secondary)]">/mo</span></div></div>
-            <div class="text-right"><div id="bentoMatchCount" class="text-3xl sm:text-4xl font-bold tracking-tight">4</div><div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]" data-i18n="unitsFit">Units Fit</div></div>
+        <div id="bentoBudgetTile" class="bento-tile no-tilt">
+          <div class="budget-values">
+            <div>
+              <label for="bentoBudgetSlider" data-i18n="monthlyBudget">Monthly budget</label>
+              <div id="bentoBudgetValue">RM 4,500</div>
+            </div>
+            <div class="text-right">
+              <span data-i18n="unitsFit">Matches</span>
+              <div id="bentoMatchCount" aria-live="polite"></div>
+            </div>
           </div>
-          <div class="space-y-3">
-            <input id="bentoBudgetSlider" type="range" min="2500" max="8000" step="250" value="4500" class="w-full" aria-label="Monthly budget" />
-            <div class="flex items-center justify-between text-[11px] text-[var(--text-secondary)]"><span>RM 2,500</span><span>10% Down · 9 Yrs · 2.5%</span><span>RM 8,000+</span></div>
-          </div>
-          <div class="flex items-center justify-between gap-3 pt-1">
-            <div id="bentoMatchChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
-            <button id="bentoFilterJumpBtn" type="button" class="shrink-0 tap-target px-4 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 text-xs font-bold"><span data-i18n="viewMatches">View</span></button>
-          </div>
+          <input id="bentoBudgetSlider" type="range" min="2500" max="8000" step="250" value="4500" aria-describedby="budgetBasis" />
+          <p id="budgetBasis"></p>
+          <button id="bentoFilterJumpBtn" type="button" class="tap-target" data-i18n="budgetView">View matching cars</button>
         </div>
 
-        <div id="bentoHandoversTile" class="bento-tile no-tilt md:col-span-7 rounded-[2rem] p-6 sm:p-7 flex flex-col justify-between gap-4">
-          <div class="flex items-center justify-between"><div class="flex items-baseline gap-2.5"><h3 class="text-xl sm:text-2xl font-bold tracking-tight" data-i18n="handovers">Handovers.</h3><span class="text-xs font-semibold text-[var(--text-secondary)]">Glenmarie · Bukit Jelutong</span></div><span id="handoversVerifiedCount" class="text-xs font-mono text-[var(--text-secondary)]">Verified</span></div>
+        <div id="bentoHandoversTile" class="bento-tile no-tilt">
+          <div class="handover-heading">
+            <h3 data-i18n="deliveriesTitle">Handovers</h3>
+            <div id="deliveryControls" hidden>
+              <button id="deliveryPrev" type="button" aria-controls="deliveryRail" aria-label="Previous handover"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+              <button id="deliveryNext" type="button" aria-controls="deliveryRail" aria-label="Next handover"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+            </div>
+          </div>
           <div id="deliveryRail" class="handover-accordion"></div>
         </div>
 
@@ -253,47 +243,50 @@
         </div>
 
         <div id="location" class="bento-tile no-tilt md:col-span-12 rounded-[2rem] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div class="lg:col-span-5 flex flex-col justify-between gap-5">
+          <div class="location-info">
             <div class="space-y-3">
-              <div class="flex items-center justify-between gap-2"><span class="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--text-secondary)]">3 SHOWROOMS · SHAH ALAM</span><span id="locUnitsBadge" class="text-[11px] font-semibold text-[var(--text-secondary)]"></span></div>
-              <div id="showroomTabs" class="sliding-tabs flex p-1 rounded-2xl bg-[var(--bg-subtle)] gap-1" role="tablist">
-                <div id="showroomSlidingPill" class="sliding-pill"></div>
+              <div class="location-heading"><h3 data-i18n="visitTitle">Showrooms</h3><span>Shah Alam</span></div>
+              <div id="showroomTabs" class="sliding-tabs flex p-1 rounded-2xl bg-[var(--bg-subtle)] gap-1" role="group" aria-label="Shah Alam">
                 <button type="button" data-loc-id="mai-auto" class="loc-tab flex-1 tap-target px-2.5 rounded-xl text-xs font-bold">Mai Auto</button>
                 <button type="button" data-loc-id="zaman-motors" class="loc-tab flex-1 tap-target px-2.5 rounded-xl text-xs font-bold">Zaman Motors</button>
                 <button type="button" data-loc-id="v-ventures" class="loc-tab flex-1 tap-target px-2.5 rounded-xl text-xs font-bold">V Ventures</button>
               </div>
-              <div class="pt-1"><h3 id="locTitle" class="text-2xl sm:text-3xl font-bold tracking-tight">Mai Auto (Bukit Jelutong)</h3><p id="locAddress" class="text-sm text-[var(--text-secondary)] mt-1.5 leading-relaxed"></p></div>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <a id="locMapsLink" href="#" target="_blank" rel="noopener" class="tap-target px-5 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 text-xs font-bold flex items-center gap-1.5"><span>Google Maps</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
-              <a id="locWazeLink" href="#" target="_blank" rel="noopener" class="tap-target px-5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs font-bold flex items-center gap-1.5"><span>Waze</span><i data-lucide="navigation" class="w-3.5 h-3.5"></i></a>
-              <button id="copyAddressBtn" type="button" class="tap-target px-4 rounded-full bg-[var(--bg-subtle)] text-xs font-semibold flex items-center gap-1.5"><i data-lucide="copy" class="w-3.5 h-3.5"></i><span data-i18n="copy">Copy</span></button>
-              <button id="locCarsHereBtn" type="button" class="tap-target px-4 rounded-full border border-[var(--border-strong)] text-xs font-bold flex items-center gap-1.5"><i data-lucide="car-front" class="w-3.5 h-3.5"></i><span data-i18n="carsHere">Cars Here</span></button>
+              <div aria-live="polite">
+                <div class="location-heading"><h4 id="locTitle">Mai Auto (Bukit Jelutong)</h4><span id="locUnitsBadge"></span></div>
+                <p id="locAddress"></p>
+              </div>
             </div>
           </div>
+          <div class="location-actions">
+              <a id="locMapsLink" href="#" target="_blank" rel="noopener" class="tap-target px-5 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 text-xs font-bold flex items-center gap-1.5"><span>Google Maps</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
+              <a id="locWazeLink" href="#" target="_blank" rel="noopener" class="tap-target px-5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs font-bold flex items-center gap-1.5"><span>Waze</span><i data-lucide="navigation" class="w-3.5 h-3.5"></i></a>
+              <button id="copyAddressBtn" type="button" class="tap-target px-4 rounded-full bg-[var(--bg-subtle)] text-xs font-semibold flex items-center gap-1.5"><i data-lucide="copy" class="w-3.5 h-3.5"></i><span data-i18n="copyAddress">Copy address</span></button>
+              <button id="locCarsHereBtn" type="button" class="tap-target px-4 rounded-full border border-[var(--border-strong)] text-xs font-bold flex items-center gap-1.5"><i data-lucide="car-front" class="w-3.5 h-3.5"></i><span data-i18n="viewHere">View cars</span></button>
+            </div>
 
-          <div class="lg:col-span-7 flex flex-col gap-2.5">
+          <details id="showroomMapPanel">
+            <summary data-i18n="previewMap">Preview map</summary>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <button id="locateMeBtn" type="button" class="h-9 px-3.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 whitespace-nowrap transition-colors">
                 <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
-                <span id="locateMeText">Distance</span>
+                <span id="locateMeText">Find nearest</span>
               </button>
               <div class="flex items-center gap-1.5 flex-wrap">
                 <div class="flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-semibold">
-                  <button type="button" data-map-zoom="14" class="map-zoom-btn px-2.5 py-1 rounded-full transition-all">Area</button>
-                  <button type="button" data-map-zoom="16" class="map-zoom-btn px-2.5 py-1 rounded-full transition-all">Close</button>
+                  <button type="button" data-map-zoom="14" class="map-zoom-btn px-2.5 py-1 rounded-full transition-all" data-i18n="mapArea">Area</button>
+                  <button type="button" data-map-zoom="16" class="map-zoom-btn px-2.5 py-1 rounded-full transition-all" data-i18n="mapClose">Close-up</button>
                 </div>
                 <div class="flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-semibold">
-                  <button type="button" data-map-style="dark" class="map-style-btn px-2.5 py-1 rounded-full transition-all">Dark</button>
-                  <button type="button" data-map-style="street" class="map-style-btn px-2.5 py-1 rounded-full transition-all">Street</button>
-                  <button type="button" data-map-style="satellite" class="map-style-btn px-2.5 py-1 rounded-full transition-all">Sat</button>
+                  <button type="button" data-map-style="dark" class="map-style-btn px-2.5 py-1 rounded-full transition-all" data-i18n="mapDark">Dark</button>
+                  <button type="button" data-map-style="street" class="map-style-btn px-2.5 py-1 rounded-full transition-all" data-i18n="mapStreet">Street</button>
+                  <button type="button" data-map-style="satellite" class="map-style-btn px-2.5 py-1 rounded-full transition-all" data-i18n="mapSatellite">Satellite</button>
                 </div>
               </div>
             </div>
-            <div class="relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[#0c0d11] shadow-inner" style="height: 360px;">
+            <div class="relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[#0c0d11] shadow-inner" style="height:clamp(240px,42vh,380px)">
               <iframe id="googleMapFrame" title="Shah Alam Showroom Map" class="w-full h-full border-0 transition-all duration-500" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen src="about:blank" data-deferred-src="https://maps.google.com/maps?q=3.114111,101.553935&t=m&z=16&output=embed&iwloc="></iframe>
             </div>
-          </div>
+          </details>
         </div>
       </div>
     </section>
@@ -315,48 +308,46 @@
 
   <div id="compareDock" class="fixed left-1/2 -translate-x-1/2 z-40 hidden">
     <div class="glass-obsidian text-white rounded-full pl-4 pr-2 py-2 flex items-center gap-3">
-      <span id="compareCountText" class="text-xs font-bold">2 Selected</span>
+      <span id="compareCountText" role="status" class="text-xs font-bold">2 Selected</span>
       <button id="openCompareModalBtn" type="button" class="tap-target px-4 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold" data-i18n="compare">Compare</button>
       <button id="clearCompareBtn" type="button" class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center" aria-label="Clear"><i data-lucide="x" class="w-4 h-4"></i></button>
     </div>
   </div>
 
   <!-- VEHICLE DETAIL MODAL -->
-  <div id="detailModal" class="sheet-backdrop fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-2 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true">
-    <div class="sheet-panel relative w-full max-w-5xl rounded-[2rem] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
-      <div class="flex items-center justify-between gap-2 px-4 sm:px-7 py-3.5 sm:py-4 border-b border-[var(--border-subtle)] shrink-0">
+  <div id="detailModal" class="sheet-backdrop fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-2 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="detailName">
+    <div class="sheet-panel quick-car-panel relative w-full max-w-5xl rounded-[2rem] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <div class="quick-car-top flex items-center justify-between gap-2 px-4 sm:px-7 py-3.5 sm:py-4 border-b border-[var(--border-subtle)] shrink-0">
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <span id="detailStatusBadge" class="px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0"></span>
-          <span id="detailBrandTop" class="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.08em] sm:tracking-[0.16em] text-[var(--text-secondary)] truncate"></span>
+          <span id="detailReference"></span>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div class="flex items-center p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+          <div class="quick-car-nav flex items-center p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
             <button id="detailPrevCarBtn" type="button" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full hover:bg-[var(--bg-elevated)] active:scale-90 transition-all flex items-center justify-center cursor-pointer" aria-label="Previous car" title="Previous car"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
             <button id="detailNextCarBtn" type="button" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full hover:bg-[var(--bg-elevated)] active:scale-90 transition-all flex items-center justify-center cursor-pointer" aria-label="Next car" title="Next car"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
           </div>
-          <button id="detailShareLinkBtn" type="button" class="w-8 h-8 sm:w-auto sm:h-10 sm:px-3 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--border-subtle)] active:scale-95 transition-all text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer" title="Copy link" aria-label="Copy link"><i data-lucide="link-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Link</span></button>
+          <button id="detailShareLinkBtn" type="button" class="w-8 h-8 sm:w-auto sm:h-10 sm:px-3 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--border-subtle)] active:scale-95 transition-all text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer" title="Copy link" aria-label="Copy link"><i data-lucide="link-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline" id="detailShareLabel">Copy link</span></button>
           <button id="detailEditBtn" type="button" class="hidden h-8 sm:h-10 px-2.5 sm:px-3.5 rounded-full bg-[var(--bg-subtle)] text-xs font-bold items-center gap-1.5 cursor-pointer"><i data-lucide="sliders" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Adjust</span></button>
           <button id="closeDetailBtn" type="button" data-close-modal="1" class="modal-close-btn w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center" aria-label="Close"><i data-lucide="x" class="w-4 h-4 sm:w-5 sm:h-5"></i></button>
         </div>
       </div>
 
-      <div class="modal-scroll-area overflow-y-auto p-4 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 flex-1">
-        <div class="order-2 lg:order-1 lg:col-span-7 flex flex-col gap-3.5">
+      <div id="detailScroll" class="quick-car-scroll modal-scroll-area overflow-y-auto p-4 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 flex-1">
+        <div class="quick-car-photos order-2 lg:order-1 lg:col-span-7 flex flex-col gap-3.5">
           <div id="detailStageFrame" class="relative rounded-2xl overflow-hidden bg-zinc-950 aspect-[4/3] border border-[var(--border-subtle)]">
-            <img id="detailAmbientBg" src="" alt="" aria-hidden="true" class="detail-ambient-bg" />
             <div id="detailStageShimmer" class="hidden absolute inset-0 z-10 img-shimmer pointer-events-none"></div>
-            <img id="detailImage" src="" alt="Vehicle" decoding="async" class="relative z-[2] w-full h-full object-cover transition-opacity duration-200" />
+            <img id="detailImage" alt="" decoding="async" class="relative z-[2] w-full h-full object-cover transition-opacity duration-200" />
             <div id="detailImgErrorOverlay" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center gap-2.5 bg-zinc-950/90 text-white p-4 text-center">
-              <span class="text-xs font-semibold text-zinc-200">Photo couldn't load</span>
+              <span id="detailPhotoError" role="alert" class="text-xs font-semibold text-zinc-200">Photo couldn't load</span>
               <button id="detailImgRetryBtn" type="button" class="tap-target px-4 py-1.5 rounded-full bg-white text-zinc-950 text-xs font-bold hover:bg-zinc-200 transition-colors">Retry</button>
             </div>
             <div id="detailStageTools" class="absolute top-3 right-3 z-30 flex items-center gap-1.5">
               <button id="detailExpandBtn" type="button" class="w-8 h-8 rounded-full glass-obsidian text-white hover:bg-black/85 active:scale-95 transition-all inline-flex items-center justify-center cursor-pointer" title="View full screen" aria-label="View full screen"><i data-lucide="expand" class="w-3.5 h-3.5 pointer-events-none"></i></button>
             </div>
-            <span id="detailPhotoCounter" class="hidden absolute bottom-3 right-3 z-30 px-2.5 py-1 rounded-full glass-obsidian text-[11px] font-mono font-bold text-white pointer-events-none">1 / 6</span>
+            <span id="detailPhotoCounter" aria-live="polite" class="hidden absolute bottom-3 right-3 z-30 px-2.5 py-1 rounded-full glass-obsidian text-[11px] font-mono font-bold text-white pointer-events-none">1 / 6</span>
             <button id="detailPrevPhotoBtn" type="button" class="hidden absolute left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full glass-obsidian text-white hover:bg-black/85 hover:scale-105 active:scale-95 transition-all items-center justify-center shadow-lg cursor-pointer" aria-label="Previous photo"><i data-lucide="chevron-left" class="w-5 h-5 pointer-events-none"></i></button>
             <button id="detailNextPhotoBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full glass-obsidian text-white hover:bg-black/85 hover:scale-105 active:scale-95 transition-all items-center justify-center shadow-lg cursor-pointer" aria-label="Next photo"><i data-lucide="chevron-right" class="w-5 h-5 pointer-events-none"></i></button>
-            <div id="magnifierLoupe" aria-hidden="true"></div>
             <div id="compareSplitOverlay" class="hidden">
               <img id="compareSplitTopImg" src="" alt="Cockpit" class="w-full h-full object-cover pointer-events-none" style="clip-path: inset(0 50% 0 0);" />
               <div id="compareSplitDivider" style="left: 50%;"><div id="compareSplitKnob"><i data-lucide="move-horizontal" class="w-4 h-4"></i></div></div>
@@ -365,32 +356,33 @@
             </div>
           </div>
           <div id="detailGalleryTabs" class="hidden flex flex-wrap items-center justify-between gap-1.5"></div>
-          <div id="detailGalleryThumbs" class="grid grid-cols-5 sm:grid-cols-6 gap-1.5"></div>
+          <div id="detailGalleryThumbs" class="quick-car-filmstrip" role="group" aria-label="Photos"></div>
           <div id="detailDocumentsWrap" class="hidden flex flex-wrap gap-2"></div>
           <div id="detailHighlights" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <div class="order-1 lg:order-2 lg:col-span-5 flex flex-col gap-4 sm:gap-5">
-          <div>
-            <h2 id="detailTitle" class="text-2xl sm:text-3xl font-bold tracking-tight"></h2>
-            <p id="detailVariant" class="text-xs sm:text-sm text-[var(--text-secondary)] mt-1"></p>
-            <div id="detailPrice" class="mt-2.5 text-3xl font-bold tracking-tight text-[var(--text-primary)]"></div>
+        <div class="quick-car-info order-1 lg:order-2 lg:col-span-5 flex flex-col gap-4 sm:gap-5">
+          <div class="quick-car-heading">
+            <h2 id="detailName"><span id="detailBrandTop"></span> <span id="detailTitle"></span></h2>
+            <p id="detailVariant"></p>
+            <div id="detailPrice"></div>
           </div>
-          <div id="detailSpecsGrid" class="grid grid-cols-2 gap-2 text-xs"></div>
-          <div id="detailLoanCalcBox" class="rounded-2xl p-4 bg-[var(--bg-subtle)] space-y-3.5">
+          <dl id="detailSpecsGrid"></dl>
+          <details class="auction-grade-help" id="detailAuctionGradeHelp" hidden></details>
+          <details id="detailLoanCalcBox" class="quick-car-finance rounded-2xl bg-[var(--bg-subtle)]"><summary><span id="detailFinanceLabel">Finance estimate</span></summary><div class="quick-car-finance-content space-y-3.5">
             <div class="flex items-end justify-between border-b border-[var(--border-subtle)] pb-2.5 gap-3">
-              <div><span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]"><span>Est. Monthly</span><span class="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[9px] font-semibold">Estimate</span></span><span id="calcMonthlyOut" class="block text-2xl font-bold"></span></div>
-              <div class="text-right"><span class="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">Road Tax / yr</span><span id="calcRoadTaxOut" class="text-sm font-bold text-[var(--text-primary)]"></span></div>
+              <div><span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]"><span id="detailMonthlyLabel">Monthly payment</span> <span class="px-1.5 py-0.5 rounded border border-[var(--border-subtle)] text-[10px]" id="detailEstimateLabel">Estimate</span></span><span id="calcMonthlyOut" class="block text-2xl font-bold"></span></div>
+              <div class="text-right"><span class="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]" id="detailTaxLabel">Road Tax / yr</span><span id="calcRoadTaxOut" class="text-sm font-bold text-[var(--text-primary)]"></span></div>
             </div>
-            <div><div class="flex justify-between text-xs mb-1"><span class="text-[var(--text-secondary)]">Downpayment</span><span id="calcDownLabel" class="font-semibold"></span></div><input id="calcDownSlider" type="range" min="10" max="50" step="5" value="10" class="w-full" /></div>
+            <div><div class="flex justify-between text-xs mb-1"><span class="text-[var(--text-secondary)]" id="detailDownLabel">Downpayment</span><span id="calcDownLabel" class="font-semibold"></span></div><input id="calcDownSlider" aria-labelledby="detailDownLabel" aria-describedby="calcDownLabel" type="range" min="10" max="50" step="5" value="10" class="w-full" /></div>
             <div class="grid grid-cols-2 gap-3">
-              <div><div class="flex justify-between text-xs mb-1"><span class="text-[var(--text-secondary)]">Tenure</span><span id="calcTenureLabel" class="font-semibold">9Y</span></div><input id="calcTenureSlider" type="range" min="1" max="9" step="1" value="9" class="w-full" /></div>
-              <div><div class="flex justify-between text-xs mb-1"><span class="text-[var(--text-secondary)]">Rate</span><span id="calcRateLabel" class="font-semibold">2.5%</span></div><input id="calcRateSlider" type="range" min="2.0" max="4.5" step="0.1" value="2.5" class="w-full" /></div>
+              <div><div class="flex justify-between text-xs mb-1"><span class="text-[var(--text-secondary)]" id="detailTenureLabel">Tenure</span><span id="calcTenureLabel" class="font-semibold">9Y</span></div><input id="calcTenureSlider" aria-labelledby="detailTenureLabel" aria-describedby="calcTenureLabel" type="range" min="1" max="9" step="1" value="9" class="w-full" /></div>
+              <div><div class="flex justify-between text-xs mb-1"><span class="text-[var(--text-secondary)]" id="detailRateLabel">Rate</span><span id="calcRateLabel" class="font-semibold">2.5%</span></div><input id="calcRateSlider" aria-labelledby="detailRateLabel" aria-describedby="calcRateLabel" type="range" min="2.0" max="4.5" step="0.1" value="2.5" class="w-full" /></div>
             </div>
-          </div>
-          <div id="detailViewingWrap" class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] overflow-hidden">
-            <button id="detailPlanViewingBtn" type="button" aria-expanded="false" class="w-full tap-target px-4 py-3 flex items-center justify-between gap-2 text-xs font-bold text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-              <span class="inline-flex items-center gap-2"><i data-lucide="calendar-check" class="w-4 h-4 text-[var(--accent)]"></i><span>Plan my viewing</span></span>
+          </div></details>
+          <div id="detailViewingWrap" class="hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] overflow-hidden">
+            <button id="detailPlanViewingBtn" type="button" aria-controls="detailViewingPanel" aria-expanded="false" class="w-full tap-target px-4 py-3 flex items-center justify-between gap-2 text-xs font-bold text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+              <span class="inline-flex items-center gap-2"><i data-lucide="calendar-check" class="w-4 h-4 text-[var(--accent)]"></i><span id="detailViewingLabel">Visit showroom</span></span>
               <span id="detailViewingToggleHint" class="text-[11px] font-semibold text-[var(--text-secondary)]">Showroom &amp; map ▾</span>
             </button>
             <div id="detailViewingPanel" class="hidden px-4 pb-4 pt-1 border-t border-[var(--border-subtle)] space-y-2.5 text-xs">
@@ -402,10 +394,11 @@
               <div class="flex flex-wrap gap-2 pt-1">
                 <a id="detailViewingMapsLink" href="#" target="_blank" rel="noopener" class="tap-target px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-bold inline-flex items-center gap-1.5"><span>Google Maps</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
                 <a id="detailViewingWazeLink" href="#" target="_blank" rel="noopener" class="tap-target px-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-bold inline-flex items-center gap-1.5"><span>Waze</span><i data-lucide="navigation" class="w-3.5 h-3.5"></i></a>
-                <a id="detailViewingWaLink" href="#" target="_blank" rel="noopener" class="tap-target px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i><span>Book viewing</span></a>
+                <a id="detailViewingWaLink" href="#" target="_blank" rel="noopener" class="tap-target px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold inline-flex items-center gap-1.5"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i><span id="detailAskViewingLabel">Ask about a viewing</span></a>
               </div>
             </div>
           </div>
+          <a id="detailFullLink" hidden><span id="detailFullLabel">Full details</span><i data-lucide="arrow-right" aria-hidden="true"></i></a>
         </div>
 
         <div id="detailMoreWrap" class="hidden order-3 lg:col-span-12 pt-5 mt-1 border-t border-[var(--border-subtle)]">
@@ -417,28 +410,32 @@
         </div>
       </div>
 
-      <div class="px-5 sm:px-7 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center gap-2.5 shrink-0" style="padding-bottom: max(14px, env(safe-area-inset-bottom));">
+      <div class="quick-car-actions px-5 sm:px-7 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center gap-2.5 shrink-0" style="padding-bottom: max(14px, env(safe-area-inset-bottom));">
         <a id="detailWhatsappLink" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="flex-1 tactile-btn tap-target px-5 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2">
-          <i data-lucide="message-circle" class="w-4 h-4"></i><span id="detailWhatsappLabel">Ask about this car</span>
+          <img src="/assets/icons/whatsapp-official.svg" width="20" height="20" alt="" /><span id="detailWhatsappLabel">Ask about this car</span>
         </a>
         <button id="detailCompareToggleBtn" type="button" class="tap-target px-4 rounded-full bg-[var(--bg-subtle)] text-xs font-bold flex items-center gap-1.5"><i data-lucide="git-compare" class="w-4 h-4"></i><span id="detailCompareLabel">Compare</span></button>
       </div>
     </div>
   </div>
 
-  <!-- OWNER STUDIO DRAWER -->
-  <div id="ownerDrawer" class="sheet-backdrop fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex justify-end" role="dialog" aria-modal="true">
+  <!-- Website listing editor -->
+  <div id="ownerDrawer" class="sheet-backdrop fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex justify-end" role="dialog" aria-modal="true" aria-labelledby="ownerDrawerTitle">
     <div class="drawer-panel w-full max-w-xl h-full bg-[var(--bg-elevated)] border-l border-[var(--border-subtle)] shadow-2xl flex flex-col">
       <div class="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-          <h2 id="ownerDrawerTitle" class="text-base font-bold truncate">Adjust</h2>
+          <div class="min-w-0"><h2 id="ownerDrawerTitle" tabindex="-1">Edit car</h2><p id="ownerDrawerContext"></p></div>
           <span id="ownerUnsavedBadge" class="hidden shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30">Unsaved</span>
         </div>
         <button id="closeOwnerDrawerBtn" type="button" data-close-modal="1" class="modal-close-btn tap-target w-10 h-10 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
+      <nav class="ow-jump" aria-label="Edit vehicle section">
+        <button type="button" data-owner-section="ownerMedia">Photos</button>
+        <button type="button" data-owner-section="ownerDetails">Details</button>
+        <button type="button" data-owner-section="ownerPriceField">Price</button>
+      </nav>
       <div class="modal-scroll-area overflow-y-auto p-5 space-y-5 flex-1">
-        <div class="space-y-2.5">
+        <div id="ownerMedia" tabindex="-1" class="space-y-2.5">
           <div class="flex items-center justify-between gap-2 text-[11px] font-semibold">
             <div class="flex items-center gap-2 min-w-0 flex-wrap">
               <span id="ownerFocalReadout" class="font-mono text-[var(--text-secondary)]">50% · 50% · 100%</span>
@@ -460,10 +457,10 @@
             </div>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <label class="tap-target rounded-xl border border-dashed border-[var(--border-strong)] px-2 flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"><i data-lucide="image-plus" class="w-4 h-4 text-[var(--accent)]"></i><span>Photo</span><input id="ownerPhotoUpload" type="file" accept="image/*" class="hidden" /></label>
-            <label class="tap-target rounded-xl border border-dashed border-[var(--border-strong)] px-2 flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"><i data-lucide="file-check-2" class="w-4 h-4 text-emerald-400"></i><span>Auction</span><input id="ownerAuctionUpload" type="file" accept="image/*" class="hidden" /></label>
-            <div class="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-3 py-2 flex flex-col justify-center gap-1.5"><span class="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">Focus X / Y</span><div class="flex items-center gap-1.5"><span class="text-[9px] font-mono font-bold text-[var(--text-secondary)] w-2.5">X</span><input id="editFocalX" type="range" min="0" max="100" value="50" class="flex-1 min-w-0" /></div><div class="flex items-center gap-1.5"><span class="text-[9px] font-mono font-bold text-[var(--text-secondary)] w-2.5">Y</span><input id="editFocalY" type="range" min="0" max="100" value="50" class="flex-1 min-w-0" /></div></div>
-            <div class="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-3 py-2 flex flex-col justify-center"><span class="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)] mb-1.5">Zoom</span><input id="editZoom" type="range" min="100" max="140" value="100" /></div>
+            <label class="tap-target rounded-xl border border-dashed border-[var(--border-strong)] px-2 flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"><i data-lucide="image-plus" class="w-4 h-4 text-[var(--accent)]"></i><span>New cover</span><input id="ownerPhotoUpload" type="file" accept="image/*" class="sr-only" /></label>
+            <label class="tap-target rounded-xl border border-dashed border-[var(--border-strong)] px-2 flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"><i data-lucide="file-check-2" class="w-4 h-4 text-emerald-400"></i><span>Auction</span><input id="ownerAuctionUpload" type="file" accept="image/*" class="sr-only" /></label>
+            <div class="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-3 py-2 flex flex-col justify-center gap-1.5"><span class="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">Focus X / Y</span><div class="flex items-center gap-1.5"><span class="text-[9px] font-mono font-bold text-[var(--text-secondary)] w-2.5">X</span><input aria-label="Horizontal focus" id="editFocalX" type="range" min="0" max="100" value="50" class="flex-1 min-w-0" /></div><div class="flex items-center gap-1.5"><span class="text-[9px] font-mono font-bold text-[var(--text-secondary)] w-2.5">Y</span><input aria-label="Vertical focus" id="editFocalY" type="range" min="0" max="100" value="50" class="flex-1 min-w-0" /></div></div>
+            <div class="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-3 py-2 flex flex-col justify-center"><span class="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)] mb-1.5">Zoom</span><input aria-label="Image zoom" id="editZoom" type="range" min="100" max="140" value="100" /></div>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div class="flex items-center gap-2 min-w-0">
@@ -473,7 +470,7 @@
             </div>
             <div class="flex items-center gap-2">
               <select id="ownerUploadCat" data-apple-select="mini" aria-label="Photo category" class="h-7 px-2 rounded-lg bg-[var(--bg-subtle)] text-[11px] font-semibold"><option value="Exterior">Exterior</option><option value="Interior">Interior</option><option value="Engine">Engine</option><option value="Docs">Docs</option></select>
-              <label class="text-[11px] font-bold text-[var(--accent)] cursor-pointer flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i><span>Add Photos</span><input id="ownerGalleryAdd" type="file" accept="image/*" multiple class="hidden" /></label>
+              <label class="text-[11px] font-bold text-[var(--accent)] cursor-pointer flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i><span>Add Photos</span><input id="ownerGalleryAdd" type="file" accept="image/*" multiple class="sr-only" /></label>
             </div>
           </div>
           <div class="relative flex items-center gap-1.5">
@@ -482,7 +479,7 @@
             <button id="ownerGalleryNextBtn" type="button" class="shrink-0 w-7 h-11 rounded-lg bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors" aria-label="Scroll gallery right"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-2">
+        <div id="ownerDetails" tabindex="-1" class="grid grid-cols-3 gap-2" role="group" aria-label="Vehicle status">
           <button type="button" data-edit-status="In Stock" class="edit-status-btn tap-target rounded-xl border text-xs font-bold">In Stock</button>
           <button type="button" data-edit-status="Booked" class="edit-status-btn tap-target rounded-xl border text-xs font-bold">Booked</button>
           <button type="button" data-edit-status="Sold" class="edit-status-btn tap-target rounded-xl border text-xs font-bold">Sold</button>
@@ -490,7 +487,7 @@
         <div class="grid grid-cols-2 gap-2.5">
           <label class="studio-field"><span class="studio-label">Brand</span><input id="editBrand" type="text" placeholder="e.g. BMW" class="studio-input" /></label>
           <label class="studio-field"><span class="studio-label">Model</span><input id="editModel" type="text" placeholder="e.g. M2 Coupe" class="studio-input font-semibold" /></label>
-          <div class="studio-field studio-stepper-field">
+          <div id="ownerPriceField" class="studio-field studio-stepper-field">
             <label for="editPrice" class="studio-label">Price (RM)</label>
             <div class="flex items-center gap-1.5">
               <input id="editPrice" type="number" inputmode="numeric" min="0" step="1000" placeholder="e.g. 349800" class="studio-input font-bold flex-1 min-w-0" />
@@ -518,17 +515,17 @@
           <label class="studio-field col-span-2"><span class="studio-label">Trim / Subtitle</span><input id="editVariant" type="text" placeholder="e.g. Japan Spec · Carbon Roof · M Sport" class="studio-input" /></label>
           <label class="studio-field col-span-2"><span class="studio-label flex items-center justify-between"><span>Highlights</span><span class="font-normal normal-case tracking-normal opacity-75">comma-separated</span></span><input id="editHighlights" type="text" placeholder="e.g. LOW KM, Sunroof, 360 Cam" class="studio-input" /></label>
         </div>
-      </div>
-      <div class="px-4 sm:px-5 py-3.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0" style="padding-bottom: max(14px, env(safe-area-inset-bottom));">
-        <div class="flex items-center gap-1.5">
-          <button id="deleteCarBtn" type="button" title="Delete listing" class="tap-target px-2.5 sm:px-3 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/15 flex items-center gap-1.5 transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Delete</span></button>
-          <button id="drawerPosterBtn" type="button" title="Download 9:16 Poster" class="tap-target px-2.5 sm:px-3 rounded-xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors"><i data-lucide="smartphone" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span class="hidden sm:inline">9:16</span></button>
-          <button id="pinHeroFromDrawerBtn" type="button" title="Pin as Hero" class="tap-target px-2.5 sm:px-3 rounded-xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span class="hidden sm:inline">Hero</span></button>
+        <div class="ow-editor-more">
+          <button id="deleteCarBtn" type="button" title="Delete listing" aria-label="Delete listing" class="tap-target px-2.5 sm:px-3 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/15 flex items-center gap-1.5 transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Delete</span></button>
+          <button id="drawerPosterBtn" type="button" title="Download 9:16 Poster" class="tap-target px-2.5 sm:px-3 rounded-xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors"><i data-lucide="smartphone" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span>Poster</span></button>
+          <button id="pinHeroFromDrawerBtn" type="button" title="Preview published car as hero on this device" aria-label="Preview published car as hero on this device" class="tap-target px-2.5 sm:px-3 rounded-xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span>Preview hero</span></button>
         </div>
+      </div>
+      <div class="ow-editor-footer">
         <div class="flex items-center gap-2">
           <button id="cancelEditBtn" type="button" class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] active:scale-95 transition-all">Cancel</button>
           <button id="saveDraftBtn" type="button" class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 border border-[var(--border-strong)] text-xs font-bold text-[var(--text-primary)] active:scale-95 transition-all">Save draft</button>
-          <button id="doneEditBtn" type="button" class="tactile-btn tap-target px-4 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Publish to website</button>
+          <button id="doneEditBtn" type="button" class="tactile-btn tap-target px-4 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Review changes</button>
         </div>
       </div>
     </div>
@@ -538,15 +535,17 @@
   <div id="lightboxModal" class="sheet-backdrop fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4" role="dialog" aria-modal="true">
     <div class="sheet-panel relative max-w-3xl w-full rounded-3xl overflow-hidden bg-zinc-950 border border-white/15">
       <button id="closeLightboxBtn" type="button" data-close-modal="1" class="modal-close-btn tap-target w-10 h-10 rounded-full text-white flex items-center justify-center" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
-      <img id="lightboxImg" src="" alt="Handover" class="w-full max-h-[75vh] object-contain bg-black" />
+      <button id="detailZoomPrev" type="button" class="quick-car-zoom" aria-label="Previous photo" hidden><i data-lucide="chevron-left"></i></button>
+      <button id="detailZoomNext" type="button" class="quick-car-zoom" aria-label="Next photo" hidden><i data-lucide="chevron-right"></i></button>
+      <img id="lightboxImg" alt="Handover" class="w-full max-h-[75vh] object-contain bg-black" />
       <div class="px-5 py-3.5 flex items-center justify-between text-white text-xs"><span id="lightboxTitle" class="font-semibold"></span><a id="lightboxVideoLink" href="#" target="_blank" rel="noopener" class="hidden px-3 py-1.5 rounded-full bg-white text-zinc-950 font-bold">TikTok ↗</a></div>
     </div>
   </div>
 
   <!-- COMPARE MODAL -->
-  <div id="compareModal" class="sheet-backdrop fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true">
+  <div id="compareModal" aria-labelledby="compareTitle" class="sheet-backdrop fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true">
     <div class="sheet-panel w-full max-w-5xl rounded-[2rem] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col">
-      <div class="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between"><h2 class="text-base font-bold">Compare</h2><button id="closeCompareBtn" type="button" data-close-modal="1" class="modal-close-btn tap-target w-10 h-10 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+      <div class="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between"><h2 id="compareTitle" data-i18n="compare" class="text-base font-bold">Compare</h2><button id="closeCompareBtn" type="button" data-close-modal="1" class="modal-close-btn tap-target w-10 h-10 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button></div>
       <div id="compareBody" class="overflow-y-auto overflow-x-hidden p-4 sm:p-6 flex-1"></div>
     </div>
   </div>
@@ -597,50 +596,53 @@
     </div>
   </div>
 
-  <!-- OWNER ADMIN PANEL -->
-  <div id="adminPanelModal" class="sheet-backdrop fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true">
-    <div class="sheet-panel w-full max-w-4xl rounded-[2rem] bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-2xl overflow-hidden my-auto max-h-[90vh] flex flex-col">
-      <div class="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 shrink-0">
-        <div class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><h2 class="text-base sm:text-lg font-bold">Owner Admin Panel</h2></div>
-        <div class="flex items-center gap-2">
-          <button id="adminToggleLiveEditBtn" type="button" class="tap-target px-3.5 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold flex items-center gap-1.5"><i data-lucide="sliders" class="w-3.5 h-3.5"></i><span id="adminLiveEditLabel">Live Edit: ON</span></button>
-          <button id="adminSignOutBtn" type="button" class="tap-target px-3.5 rounded-full bg-rose-500/15 text-rose-500 text-xs font-bold flex items-center gap-1.5"><i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Lock</span></button>
-          <button id="closeAdminPanelBtn" type="button" data-close-modal="1" class="modal-close-btn tap-target w-9 h-9 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
+  <!-- Website Admin. The separate Studio link manages Facebook only. -->
+  <div id="adminPanelModal" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminPanelTitle">
+    <div class="sheet-panel">
+      <div class="ow-header">
+        <h2 id="adminPanelTitle" tabindex="-1">Website Admin</h2>
+        <a id="adminFacebookStudioLink" href="/studio/">Facebook Studio <svg class="danny-diagonal-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M6 4h6v6"/></svg></a>
+        <button id="adminSignOutBtn" type="button" title="Sign out" aria-label="Sign out"><i data-lucide="log-out"></i></button>
+        <button id="closeAdminPanelBtn" type="button" data-close-modal="1" aria-label="Close Website Admin"><i data-lucide="x"></i></button>
+      </div>
+      <div id="adminWorkspaceScroll" class="modal-scroll-area">
+        <div class="ow-tabs" role="group" aria-label="Website Admin sections">
+          <button type="button" data-admin-tab="stock" aria-controls="adminTabStock" aria-pressed="true" class="admin-tab-btn">Stock</button>
+          <button type="button" data-admin-tab="website" aria-controls="adminTabWebsite" aria-pressed="false" class="admin-tab-btn">Layout</button>
+          <button type="button" data-admin-tab="brand" aria-controls="adminTabBrand" aria-pressed="false" class="admin-tab-btn">Tools</button>
         </div>
-      </div>
-      <div class="px-5 sm:px-6 pt-3 border-b border-[var(--border-subtle)] flex items-center gap-2 shrink-0">
-        <button type="button" data-admin-tab="stock" class="admin-tab-btn px-4 py-2.5 text-xs font-bold border-b-2 border-[var(--accent)] text-[var(--text-primary)]">Stock &amp; Photos</button>
-        <button type="button" data-admin-tab="website" class="admin-tab-btn px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-[var(--text-secondary)]">Website &amp; Layout</button>
-        <button type="button" data-admin-tab="brand" class="admin-tab-btn px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-[var(--text-secondary)]">Brand &amp; Security</button>
-      </div>
-      <div class="modal-scroll-area flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-6">
-        <div id="adminTabStock" class="space-y-5">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="rounded-2xl p-4 bg-[var(--bg-subtle)]"><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">Total Units</div><div id="adminKpiTotal" class="text-2xl font-bold mt-0.5">6</div></div>
-            <div class="rounded-2xl p-4 bg-[var(--bg-subtle)]"><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">In Stock</div><div id="adminKpiAvail" class="text-2xl font-bold text-emerald-500 mt-0.5">5</div></div>
-            <div class="rounded-2xl p-4 bg-[var(--bg-subtle)]"><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">Booked / Sold</div><div id="adminKpiRes" class="text-2xl font-bold text-amber-500 mt-0.5">1</div></div>
-            <div class="rounded-2xl p-4 bg-[var(--bg-subtle)]"><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">Stock Value</div><div id="adminKpiValue" class="text-xl font-bold mt-1">RM 0</div></div>
+        <div id="adminTabStock">
+          <div class="ow-lookup">
+            <label class="ow-search">
+              <i data-lucide="search" aria-hidden="true"></i>
+              <input id="adminStockSearch" type="search" placeholder="Stock no. or model" aria-label="Search stock number, model, year or showroom" autocomplete="off" enterkeyhint="search" />
+            </label>
+            <button id="adminAddCarBtn" type="button"><i data-lucide="plus"></i>Add car</button>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap gap-2">
-              <button id="adminAddCarBtn" type="button" class="tap-target px-4 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i><span>Add Vehicle</span></button>
-              <button id="adminExportBtn" type="button" class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] text-xs font-semibold flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i><span>Export JSON</span></button>
-              <label class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"><i data-lucide="upload" class="w-3.5 h-3.5"></i><span>Import JSON</span><input id="adminImportInput" type="file" accept="application/json" class="hidden" /></label>
-              <button id="adminOptimizePhotosBtn" type="button" class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-xs font-semibold flex items-center gap-1.5 transition-colors"><i data-lucide="zap" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span id="adminOptimizeLabel">Optimize Photos</span></button>
-              <a id="adminFacebookStudioLink" href="/studio/" class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"><i data-lucide="megaphone" class="w-3.5 h-3.5 text-[var(--accent)]"></i><span>Facebook Studio</span></a>
-            </div>
-            <button id="adminPublishNowBtn" type="button" class="tap-target px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold flex items-center gap-1.5"><i data-lucide="upload-cloud" class="w-4 h-4"></i><span id="adminPublishNowLabel">Publish to website</span></button>
+          <div class="ow-filters" role="group" aria-label="Filter website listings">
+            <button type="button" data-owner-filter="all" aria-pressed="true">All <span id="adminKpiTotal">0</span></button>
+            <button type="button" data-owner-filter="draft" aria-pressed="false">Drafts <span id="adminDraftCount">0</span></button>
+            <button type="button" data-owner-filter="removed" aria-pressed="false">Removed <span id="adminRemovedCount">0</span></button>
+            <button id="adminPublishNowBtn" type="button" title="Publish to website" hidden><span id="adminPublishNowLabel">Publish to website</span></button>
           </div>
-          <div id="adminInventoryList" class="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden"></div>
-          <div id="adminDeletedSection" class="hidden space-y-2.5 pt-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">Deleted Listings (<span id="adminDeletedCount">0</span>)</div>
-              <span class="text-[11px] text-[var(--text-secondary)]">Click Undo to restore to public website</span>
-            </div>
-            <div id="adminDeletedList" class="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] overflow-hidden"></div>
+          <span id="adminSearchCount" class="sr-only" role="status"></span>
+          <div id="adminInventoryList"></div>
+          <div id="adminDeletedSection" class="hidden">
+            <h3>Removed <span id="adminDeletedCount">0</span></h3>
+            <div id="adminDeletedList"></div>
           </div>
+          <div id="adminEmpty" hidden>
+            <p id="adminEmptyLabel">No matching cars</p>
+            <button id="adminClearFilter" type="button">Show all stock</button>
+          </div>
+          <footer class="ow-summary">
+            <span><strong id="adminKpiAvail">0</strong> available</span>
+            <span><strong id="adminKpiRes">0</strong> booked or sold</span>
+            <span>Available value <strong id="adminKpiValue">—</strong></span>
+          </footer>
         </div>
         <div id="adminTabWebsite" class="hidden space-y-5">
+          <div class="ow-device-only"><h3>Layout preview</h3><p>Changes stay on this device. Buyers still see the published site.</p></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div><label for="siteEditTitle" class="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">Brand Title</label><input id="siteEditTitle" type="text" class="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm font-bold" /></div>
             <div><label for="siteEditSub" class="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">Subtitle</label><input id="siteEditSub" type="text" class="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm" /></div>
@@ -660,9 +662,13 @@
           </div>
         </div>
         <div id="adminTabBrand" class="hidden space-y-5">
-          <div class="flex flex-wrap items-center gap-4 p-4 rounded-2xl bg-[var(--bg-subtle)]">
-            <label class="tap-target px-4 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold flex items-center gap-2 cursor-pointer"><i data-lucide="user-circle" class="w-4 h-4"></i><span>Replace Danny Portrait</span><input id="adminPortraitUpload" type="file" accept="image/*" class="hidden" /></label>
-            <button id="adminResetAllBtn" type="button" class="tap-target px-4 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-bold">Reset All Demo Data</button>
+          <div class="ow-device-only"><h3>Editing</h3><p>Show editing tools next to each car on your homepage.</p></div>
+          <button type="button" id="adminToggleLiveEditBtn" aria-pressed="true"><span id="adminLiveEditLabel">On-page tools: on</span></button>
+          <div class="ow-device-only"><h3>Local tools</h3><p>Preview a portrait here or export a private copy of your inventory.</p></div>
+          <div class="ow-local">
+            <label><i data-lucide="user-circle"></i>Preview portrait<input id="adminPortraitUpload" type="file" accept="image/*" class="sr-only" /></label>
+            <button id="adminExportBtn" type="button"><i data-lucide="download"></i>Export JSON</button>
+            <label><i data-lucide="upload"></i>Import new drafts<input id="adminImportInput" type="file" accept="application/json" class="sr-only" /></label>
           </div>
         </div>
       </div>
@@ -739,7 +745,7 @@
     </div>
   </div>
 
-  <div id="toast" class="fixed top-20 right-4 sm:right-6 z-[70] pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+  <div id="toast" role="status" class="fixed top-20 right-4 sm:right-6 z-[70] pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
     <div class="glass-obsidian pointer-events-auto text-white pl-4 pr-3 py-2.5 rounded-full flex items-center gap-3 text-xs font-medium shadow-xl">
       <span id="toastText">Saved</span>
       <span id="toastSep" class="hidden text-white/40" aria-hidden="true">·</span>
@@ -747,7 +753,7 @@
     </div>
   </div>
 
-  <script defer src="/apple-showroom.js?v=apple-20261211m"></script>
-  <script defer src="/warp-speed-enhancements.js?v=ws-20261211a"></script>
+  <script defer src="/apple-showroom.js?v=buyer-v4-20261213"></script>
+  <script defer src="/warp-speed-enhancements.js?v=owner-v5-20261213"></script>
 </body>
 </html>

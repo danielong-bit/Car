@@ -1,6 +1,5 @@
 import {
   diagnoseVehicleForFacebook,
-  buildFacebookCatalogFeed,
 } from './facebook-catalog.mjs';
 import {
   buildFacebookAdUrl,
@@ -8,13 +7,22 @@ import {
   resolveLiveOrigin,
 } from './facebook-post.mjs?v=owner-ads-20261119';
 
-const THEME_KEY = 'drs_theme_v1';
+const THEME_KEY = 'drs_v3_theme';
+const THEMES = ['obsidian', 'titanium', 'porcelain'];
 
 const state = {
   view: 'ads', // 'ads' | 'settings'
   doc: { vehicles: [], profile: {}, finance: {}, homepage: {} },
   publishedDoc: { vehicles: [], profile: {}, finance: {}, homepage: {} },
-  publishedFeed: { count: 0, items: [], source: 'published' },
+  publishedFeed: null, // null != a verified empty feed
+  refreshing: false,
+  syncedAt: null,
+  detailsOpen: false,
+  previewDraft: false,
+  edits: null,
+  conflict: false,
+  settingsError: '',
+  stale: false,
   revision: 0,
   search: '',
   filter: 'all', // 'all' | 'infeed' | 'ready' | 'fixes' | 'notinfeed'
@@ -43,30 +51,34 @@ function formatRm(value) {
 
 function getVehicleTitle(v) {
   const year = v?.manufactureYear || v?.year || '';
-  const make = v?.make || v?.brand || '';
+  const make = String(v?.make || v?.brand || '').replace(/^bmw$/i, 'BMW');
   const model = v?.model || '';
   return [year, make, model].filter(Boolean).join(' ').trim() || 'Untitled vehicle';
 }
 
-function getVehicleCover(v) {
-  if (v?.coverImageUrl) return v.coverImageUrl;
-  const visible = (v?.gallery || []).find((m) => m && m.url && m.visible !== false && !m.video);
-  return visible?.url || v?.galleryUrls?.[0] || '';
+function coverFor(v) {
+  const isPhoto = m => m?.url && m.visible !== false && !m.video &&
+    !/\.pdf(?:[?#]|$)/i.test(m.url) && !/^(video|document|pdf)$/i.test(m.type || '');
+  const photos = Array.isArray(v?.gallery)
+    ? v.gallery.filter(isPhoto)
+    : (v?.galleryUrls || []).map(url => ({url})).filter(isPhoto);
+  const saved = String(v?.coverImageUrl || v?.image || '');
+  const match = photos.find(p => p.id && p.id === v.coverPhotoId) || photos.find(p => p.url === saved) ||
+    photos.find(p => [saved, p.url].some(url => url.startsWith('/')) && [saved, p.url].some(url => /^https?:/.test(url)) &&
+      p.url.replace(/^https?:\/\/[^/]+/, '') === saved.replace(/^https?:\/\/[^/]+/, ''));
+  return match || photos[0] || (!Array.isArray(v?.gallery) && isPhoto({url:saved}) ? {url:saved} : null);
 }
 
-function hasDraftDifference(draftVehicle, publishedVehicle) {
-  if (!draftVehicle) return false;
-  if (!publishedVehicle) return true;
-  const dPrice = Number(draftVehicle.priceRm ?? draftVehicle.price ?? 0) || 0;
-  const pPrice = Number(publishedVehicle.priceRm ?? publishedVehicle.price ?? 0) || 0;
-  if (dPrice !== pPrice) return true;
-  if (String(draftVehicle.status || '') !== String(publishedVehicle.status || '')) return true;
-  if (Boolean(draftVehicle.facebookHidden) !== Boolean(publishedVehicle.facebookHidden)) return true;
-  if (Boolean(draftVehicle.websiteHidden) !== Boolean(publishedVehicle.websiteHidden)) return true;
-  if (getVehicleTitle(draftVehicle) !== getVehicleTitle(publishedVehicle)) return true;
-  if (getVehicleCover(draftVehicle) !== getVehicleCover(publishedVehicle)) return true;
-  if (String(draftVehicle.stockId || '') !== String(publishedVehicle.stockId || '')) return true;
-  return false;
+function hasDraftDifference(draft, published) {
+  if (!draft || !published) return !!draft;
+  // The two snapshots come from the same store, but object key ordering isn't a change.
+  function same(a, b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every(k => Object.hasOwn(b, k) && same(a[k], b[k]));
+  }
+  return !same(draft, published);
 }
 
 /**
@@ -97,7 +109,7 @@ export function classifyVehicleForStudio(vehicle, opts = {}) {
       isDraftPreview,
       facebookHidden: true,
       diag,
-      blockers: ['Removed from Facebook catalog — click Add to Facebook to include it in the feed.'],
+      blockers: ['Excluded from this catalog.'],
       warnings: diag.warnings,
     };
   }
@@ -105,11 +117,11 @@ export function classifyVehicleForStudio(vehicle, opts = {}) {
   if (!inActivePool) {
     const reason =
       v.status === 'sold'
-        ? 'Marked as Sold — excluded from active Facebook feed'
+        ? 'Sold cars are excluded.'
         : v.status === 'draft'
-          ? 'Draft listing — publish in Website Admin to include in feed'
+          ? 'Publish this car in Website Admin first.'
           : v.status === 'archived'
-            ? 'Archived listing — restore in Website Admin to include in feed'
+            ? 'Archived. Restore in Website Admin first.'
             : `Status is "${v.status || 'unavailable'}" — not included in feed`;
     return {
       bucket: 'notinfeed',
@@ -162,719 +174,704 @@ function showToast(message, isError = false) {
   toastTimer = setTimeout(() => el.classList.remove('is-open'), 3400);
 }
 
-async function copyText(text, successMsg) {
-  if (!text) return;
-  try {
-    await navigator.clipboard.writeText(text);
-    showToast(successMsg);
-  } catch {
-    showToast('Copy failed — select and copy manually.', true);
-  }
+
+const $ = id => document.getElementById(id);
+const icons = {
+  back: '<path d="m14 5-7 7 7 7"/>',
+  more: '<path d="m9 6 6 6-6 6"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+  filter: '<path d="M4 7h16M4 17h16"/><circle cx="15" cy="7" r="2.5" fill="var(--surface)"/><circle cx="9" cy="17" r="2.5" fill="var(--surface)"/>',
+  copy: '<rect x="8" y="8" width="12" height="13" rx="3"/><path d="M4 16a2 2 0 0 1-1-2V6a3 3 0 0 1 3-3h8a2 2 0 0 1 2 1"/>',
+  link: '<path d="m9 15 6-6M8 10l-2 2a4.25 4.25 0 1 0 6 6l2-2m-4-8 2-2a4.25 4.25 0 0 1 6 6l-2 2"/>',
+  arrow: '<path d="M6 18 18 6H8m10 0v10"/>',
+  refresh: '<path d="M20 10a8.5 8.5 0 1 0-.6 6M20 4v6h-6"/>',
+  obsidian: '<path d="M20.7 14.4A9 9 0 0 1 9.6 3.3a9 9 0 1 0 11.1 11.1Z"/>',
+  titanium: '<path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10Z"/>',
+  porcelain: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M19 5l-1.5 1.5M5 19l1.5-1.5M19 19l-1.5-1.5"/>',
+};
+function icon(key) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[key]}</svg>`;
 }
 
-function getTheme() {
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'dark' || saved === 'light') return saved;
-  } catch {}
-  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-}
-
-function applyTheme(theme) {
-  const mode = theme === 'dark' ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', mode);
-  document.documentElement.classList.toggle('dark', mode === 'dark');
-  try {
-    localStorage.setItem(THEME_KEY, mode);
-  } catch {}
-  const btn = document.getElementById('studioThemeBtn');
-  if (btn) {
-    btn.textContent = mode === 'dark' ? '☀' : '☾';
-    btn.title = mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
-    btn.setAttribute('aria-label', btn.title);
-  }
+function applyTheme(theme, persist = false) {
+  const mode = THEMES.includes(theme) ? theme : 'obsidian';
+  const root = document.documentElement;
+  root.classList.toggle('dark', mode !== 'porcelain');
+  root.classList.toggle('theme-titanium', mode === 'titanium');
+  root.dataset.theme = mode === 'porcelain' ? 'light' : 'dark';
+  root.dataset.finish = mode;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',
+    {obsidian:'#050507', titanium:'#0b0a09', porcelain:'#f5f4f0'}[mode]);
+  if (persist) try { localStorage.setItem(THEME_KEY, mode); } catch {}
+  const btn = $('studioThemeBtn');
+  const next = THEMES[(THEMES.indexOf(mode) + 1) % THEMES.length];
+  btn.innerHTML = icon(mode);
+  btn.title = `Switch to ${next} theme`;
+  btn.setAttribute('aria-label', btn.title);
+  btn.onclick = () => applyTheme(next, true);
 }
 
 function getLiveOrigin() {
+  return resolveLiveOrigin(document).replace(/\/+$/, '');
+}
+
+function confirmChange(title, message, action, destructive = false) {
+  const dialog = $('studioConfirm');
+  $('studioConfirmTitle').textContent = title;
+  $('studioConfirmMessage').textContent = message;
+  $('studioConfirmAction').textContent = action;
+  $('studioConfirmAction').classList.toggle('fb-danger', destructive);
+  dialog.returnValue = '';
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), {once: true});
+    dialog.showModal();
+  });
+}
+
+async function copyField(input, message) {
+  if (!input?.value) return;
   try {
-    return resolveLiveOrigin(document).replace(/\/+$/, '');
+    await navigator.clipboard.writeText(input.value);
+    showToast(message);
   } catch {
-    return location.origin.replace(/\/+$/, '');
+    input.focus();
+    input.select();
+    showToast('Text selected. Choose Copy to finish.');
   }
 }
 
-function getPublishedFeedStockIds() {
-  const items = Array.isArray(state.publishedFeed?.items) ? state.publishedFeed.items : [];
-  const set = new Set();
-  for (const item of items) {
-    if (item?.id) set.add(String(item.id).toLowerCase());
-    if (item?.vehicle_id) set.add(String(item.vehicle_id).toLowerCase());
-  }
-  return set;
+function adminUrl(v) {
+  return v?.id && !v.websiteHidden && ['available','reserved','sold'].includes(v.status) &&
+    /^[a-zA-Z0-9_-]+$/.test(v.id) ? `/#edit=${encodeURIComponent(v.id)}` : '/#admin';
 }
 
-function getClassifiedVehicles() {
-  const draftList = Array.isArray(state.doc?.vehicles) ? state.doc.vehicles : [];
-  const pubList = Array.isArray(state.publishedDoc?.vehicles) ? state.publishedDoc.vehicles : [];
-  const pubById = new Map(pubList.filter((v) => v && v.id).map((v) => [v.id, v]));
-  const seen = new Set();
-  const merged = [];
-  for (const v of draftList) {
-    if (!v || !v.id) continue;
-    seen.add(v.id);
-    merged.push({ draft: v, published: pubById.get(v.id) || null });
-  }
-  for (const pv of pubList) {
-    if (!pv || !pv.id || seen.has(pv.id)) continue;
-    merged.push({ draft: pv, published: pv });
-  }
-  const feedIds = getPublishedFeedStockIds();
-  return merged.map(({ draft, published }) => {
-    const stockKey = String(draft.stockId || draft.id || '').toLowerCase();
-    const pubStockKey = String(published?.stockId || published?.id || '').toLowerCase();
-    const inCatalogFeed = Boolean(
-      (stockKey && feedIds.has(stockKey)) ||
-      (pubStockKey && feedIds.has(pubStockKey)) ||
-      feedIds.has(String(draft.id || '').toLowerCase())
-    );
-    return {
-      vehicle: draft,
-      publishedVehicle: published,
-      title: getVehicleTitle(draft),
-      stockId: String(draft.stockId || draft.id || '—'),
-      cover: getVehicleCover(draft),
-      info: classifyVehicleForStudio(draft, { publishedVehicle: published, inCatalogFeed }),
-    };
+const stock = v => String(v?.stockId || v?.id || '').trim();
+const keyOf = value => String(value ?? '').trim().toLowerCase();
+const photoPosition = n => Number.isFinite(Number(n)) && n != null ? Math.max(0, Math.min(100, Number(n))) : 50;
+function photo(v, large = false) {
+  const item = coverFor(v);
+  const position = `${photoPosition(item?.focalX ?? v.focalX)}% ${photoPosition(item?.focalY ?? v.focalY)}%`;
+  return `<span class="${large ? 'fb-cover' : 'fb-thumb'}">${item ?
+    `<img src="${esc(item.url)}" alt="${large ? esc(getVehicleTitle(v)) : ''}" style="object-position:${position}" loading="${large ? 'eager' : 'lazy'}" decoding="async">` :
+    'No photo'}</span>`;
+}
+
+// Use only published identifiers for feed membership. Never attribute a live row to an edited draft stock code.
+function rowsForStudio() {
+  const published = new Map((state.publishedDoc.vehicles || []).filter(v => v?.id).map(v => [v.id, v]));
+  const drafts = new Map((state.doc.vehicles || []).filter(v => v?.id).map(v => [v.id, v]));
+  const ids = new Set([...published.keys(), ...drafts.keys()]);
+  const inFeed = new Set((state.publishedFeed || []).flatMap(item => [item?.id, item?.vehicle_id]).filter(Boolean).map(keyOf));
+  return [...ids].map(id => {
+    const pub = published.get(id);
+    const draft = drafts.get(id);
+    const v = pub || draft;
+    const live = Boolean(pub && inFeed.has(keyOf(stock(pub))));
+    const info = classifyVehicleForStudio(v, {inCatalogFeed:live});
+    const changed = hasDraftDifference(draft, pub);
+    const active = pub && ['available','reserved'].includes(pub.status);
+    const visible = pub && !pub.websiteHidden && (active || (pub.status === 'sold' && state.publishedDoc.homepage?.showSoldVehicles));
+    const hidden = Boolean(pub?.facebookHidden);
+    const status = !pub ? ['draft', 'Draft only']
+      : state.publishedFeed === null ? ['pending','Feed unverified']
+      : live ? ['live','In catalog feed']
+      : info.bucket === 'fixes' ? ['fixes','Needs fixes']
+      : !active || hidden ? ['off','Not in feed']
+      : ['pending', 'Awaiting feed'];
+    const website = !pub ? 'Draft only' : visible ? 'Listed' : pub.websiteHidden ? 'Hidden' :
+      ({archived:'Archived', sold:'Sold', draft:'Draft'}[pub.status] || 'Not listed');
+    const linkOk = !!(visible || active && pub.websiteHidden && live && info.diag.ready);
+    return {id, v, pub, draft, changed, live, status, info, active, hidden, website, linkOk};
   });
 }
 
-function getFilteredVehicles(all) {
-  const q = state.search.trim().toLowerCase();
-  return all.filter((row) => {
-    if (state.filter === 'infeed' && !row.info.inCatalogFeed) return false;
-    if (state.filter !== 'all' && state.filter !== 'infeed' && row.info.bucket !== state.filter) return false;
-    if (!q) return true;
-    return (
-      row.title.toLowerCase().includes(q) ||
-      row.stockId.toLowerCase().includes(q) ||
-      String(row.vehicle.id || '').toLowerCase().includes(q)
-    );
-  });
+function renderStatus(row) {
+  return `<span class="fb-status fb-${row.status[0]}">${row.status[1]}</span>`;
 }
 
-function buildAdminFixUrl(vehicle) {
-  if (!vehicle?.id) return '/#admin';
-  if (vehicle.websiteHidden || ['draft', 'archived', 'unavailable'].includes(vehicle.status)) {
-    return '/#admin';
+const filters = [
+  ['all', 'All cars', () => true],
+  ['infeed', 'In catalog feed', r => r.live],
+  ['ready', 'Eligible', r => r.pub && r.info.bucket === 'ready'],
+  ['fixes', 'Needs fixes', r => r.info.bucket === 'fixes'],
+  ['notinfeed', 'Not in feed', r => r.pub && state.publishedFeed !== null && !r.live],
+  ['drafts', 'Draft changes', r => r.changed],
+];
+
+function filterRows(rows) {
+  const test = filters.find(([key]) => key === state.filter)?.[2] || (() => true);
+  const search = keyOf(state.search).replace(/^#/, '');
+  return rows.filter(row => test(row) && (!search || [row.v, row.draft].some(v =>
+    v && keyOf([getVehicleTitle(v), v.variant, stock(v), v.id].join(' ')).includes(search))));
+}
+
+function rowMarkup(row) {
+  const {v, id, changed, pub} = row;
+  return `<button type="button" class="fb-car-row" data-select-car="${esc(id)}" aria-current="${state.selectedId === id}" aria-controls="studioInspector">
+    ${photo(v)}
+    <span class="fb-row-body">
+      <strong>${esc(getVehicleTitle(v))}</strong>
+      <span class="fb-meta">#${esc(stock(v))} · ${esc(formatRm(v.priceRm ?? v.price))}</span>
+      <span class="fb-tags">${renderStatus(row)}${changed && pub ? '<span class="fb-draft-note">Draft edits</span>' : ''}</span>
+    </span>
+    ${icon('more')}
+  </button>`;
+}
+
+function renderList(filtered) {
+  if (!filtered.some(row => row.id === state.selectedId)) {
+    state.selectedId = filtered[0]?.id || null;
+    state.previewDraft = false;
   }
-  return `/#edit=${encodeURIComponent(vehicle.id)}`;
+  if (!filtered.length) {
+    state.detailsOpen = false;
+    return `<div class="fb-empty">${state.search || state.filter !== 'all' ?
+      'No matching cars.<button type="button" class="fb-text" id="studioClearFilter">Clear search and filters</button>' :
+      'No cars yet.<a class="fb-text" href="/#admin">Open Website Admin</a>'}</div>`;
+  }
+  return filtered.map(rowMarkup).join('');
 }
 
-async function toggleFacebookVisibility(vehicleId, nextHidden) {
-  if (!vehicleId || state.togglingFacebookId) return;
-  const draftCar = (state.doc?.vehicles || []).find((v) => v && v.id === vehicleId)
-    || (state.publishedDoc?.vehicles || []).find((v) => v && v.id === vehicleId);
-  if (!draftCar) return;
-  state.togglingFacebookId = vehicleId;
+function header(title, subtitle) {
+  return `<div class="fb-head">
+    <div><h1>${title}</h1><p class="fb-meta" id="studioSummary">${esc(subtitle)}</p></div>
+    <button type="button" id="studioRefresh" class="fb-icon" aria-label="Refresh from Website Admin and catalog" title="Refresh from Website Admin and catalog" ${busy() ? 'disabled' : ''}>${icon('refresh')}</button>
+  </div>
+  ${state.stale ? '<p class="fb-alert" role="alert">Sync failed. Refresh before making changes.</p>' :
+    !state.publishedFeed ? '<p class="fb-alert" role="alert">Catalog unavailable. Feed status is unverified.</p>' : ''}`;
+}
+
+function renderAdsView() {
+  const rows = rowsForStudio();
+  const filtered = filterRows(rows);
+  const cars = renderList(filtered);
+  const selected = filtered.find(row => row.id === state.selectedId);
+  const count = rows.length;
+  const summary = `${count} ${count === 1 ? 'car' : 'cars'}${state.publishedFeed ? ` · ${state.publishedFeed.length} in catalog feed` : ''}`;
+  return `<div class="fb-catalog" data-detail="${state.detailsOpen}">
+    <div class="fb-list-heading">${header('Facebook Studio', summary)}</div>
+    <div class="fb-workspace">
+      <section class="fb-list-card" aria-label="Vehicles">
+        <div class="fb-filters">
+          <label class="fb-search">${icon('search')}
+            <input id="studioSearchInput" type="search" placeholder="Search stock" value="${esc(state.search)}" aria-label="Search car or stock number">
+          </label>
+          <label class="fb-filter${state.filter !== 'all' ? ' is-active' : ''}">
+            ${icon('filter')}
+            <select id="studioFilter" aria-label="Filter by catalog status">
+              ${filters.map(([key, label, test]) => `<option value="${key}"${key === state.filter ? ' selected' : ''}>${label} (${rows.filter(test).length})</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        ${state.filter !== 'all' ? `<button type="button" class="fb-filter-reset" id="studioFilterReset">${filters.find(f => f[0] === state.filter)[1]} · ${filtered.length} ${icon('close')}</button>` : ''}
+        <div class="fb-list" id="studioVehicleList">${cars}</div>
+      </section>
+      <section class="fb-inspector" id="studioInspector" aria-label="Catalog details">${renderInspector(selected)}</section>
+    </div>
+  </div>`;
+}
+
+function renderInspector(row) {
+  if (!row) return '<div class="fb-empty">Choose a car to preview its ad.</div>';
+  const {pub, draft, changed, active, hidden, info, live, linkOk} = row;
+  const showDraft = !pub || (changed && state.previewDraft);
+  const car = showDraft ? draft : pub;
+  const doc = showDraft ? state.doc : state.publishedDoc;
+  const previewOnly = showDraft || !linkOk || state.stale;
+  const canToggle = !!active && !showDraft && !state.stale && !!state.publishedFeed;
+  const ad = buildFacebookAdCampaignData(car, doc.profile || {}, getLiveOrigin(), {
+    campaign: state.campaign,
+    lang: state.lang,
+    tone: 'standard',
+    includeMonthly: true,
+    finance: doc.finance || {},
+    includeDraftLink: false,
+  });
+  const adText = ad.postText.replace(/^[🔥🚘⭐📞💬📍👇✅🛡️✨]+[ \t]*/gmu, '')
+    .replace(/^(.*)/, (_, line) => `${line} · #${stock(car)}`);
+  const tracking = !previewOnly ? buildFacebookAdUrl(pub, getLiveOrigin(), state.campaign) : '';
+  const note = !pub ? 'Draft only. Publish this car in Website Admin to get a link.' :
+    showDraft ? 'Draft preview. Switch to Published to copy ad text.' :
+    state.stale ? 'Refresh to verify this listing.' : !linkOk ? 'This listing has no public landing page.' : '';
+  const editUrl = adminUrl(pub);
+  const diagnosis = showDraft ? classifyVehicleForStudio(car) : info;
+  const issues = diagnosis.bucket === 'fixes' ? diagnosis.blockers : [];
+  const warnings = diagnosis.warnings;
+  const canAdvertise = !previewOnly && active;
+  const mileage = car.mileageKm != null && car.mileageKm !== '' && Number.isFinite(+car.mileageKm) ?
+    Number(car.mileageKm).toLocaleString('en-MY') + ' km' : car.mileage;
+  const changes = pub && changed ? [
+    ['Price', formatRm(pub.priceRm ?? pub.price), formatRm(draft.priceRm ?? draft.price)],
+    ['Mileage', pub.mileageKm ?? pub.mileage, draft.mileageKm ?? draft.mileage],
+    ['Cover', coverFor(pub)?.url, coverFor(draft)?.url],
+    ['Stock no.', stock(pub), stock(draft)],
+    ['Car', getVehicleTitle(pub), getVehicleTitle(draft)],
+    ['Location', pub.location, draft.location],
+    ['Variant', pub.variant, draft.variant],
+    ['Status', pub.status, draft.status],
+  ].filter(([,a,b]) => a !== b).map(([label]) => label).join(', ') || 'Vehicle details' : '';
+  const snippet = `<div class="fb-car-details">
+        <div class="fb-intro">
+          <div class="fb-identity">
+            <span class="fb-meta">Stock #${esc(stock(car))}${mileage ? ' · ' + esc(mileage) : ''}</span>
+            <h2 tabindex="-1" id="studioVehicleTitle">${esc(getVehicleTitle(car))}</h2>
+          </div>
+          <strong class="fb-price">${esc(formatRm(car.priceRm ?? car.price))}</strong>
+        </div>
+        ${pub && changed ? `<div class="fb-compare" role="group" aria-label="Preview version"><button type="button" data-version="public" aria-pressed="${!showDraft}">Published</button><button type="button" data-version="draft" aria-pressed="${showDraft}">Draft edits</button></div>` : ''}
+        ${showDraft && changes ? `<p class="fb-meta fb-difference">Changed: ${esc(changes)}</p>` : ''}
+      </div>`;
+  const controls = `<div class="fb-actions">
+    <a class="fb-btn" href="${esc(editUrl)}">Website Admin ${icon('arrow')}</a>
+    ${canToggle ? `<button type="button" id="studioToggleFacebookBtn" class="fb-btn ${hidden ? 'fb-primary' : 'fb-remove'}"
+      data-fb-action="${hidden ? 'add':'remove'}" data-fb-car="${esc(row.id)}"${busy() ? ' disabled' : ''}>${
+        state.togglingFacebookId === row.id ? 'Updating…' : hidden ? 'Add to Facebook' : 'Remove from Facebook'}</button>` : ''}
+  </div>`;
+  return `
+    <button type="button" id="studioBack" class="fb-text fb-back">${icon('back')} All cars</button>
+    <section class="fb-card fb-vehicle">
+      ${snippet}
+      ${photo(car, true)}
+      <div class="fb-channel">
+        <div class="fb-tags">${renderStatus(row)}<span class="fb-meta">Website: ${esc(row.website)}</span></div>
+        ${!previewOnly ? `<a class="fb-text" href="${esc(tracking)}" target="_blank" rel="noopener">View car ${icon('arrow')}</a>` : ''}
+      </div>
+      ${note ? `<p class="fb-alert">${note}</p>` : ''}
+      ${issues.length ? `<div class="fb-alert"><strong>Needs fixes</strong><ul>${issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul><a class="fb-text" href="${esc(editUrl)}">Fix in Website Admin ${icon('arrow')}</a></div>` : ''}
+      ${active && !showDraft && !hidden && !live && state.publishedFeed && !issues.length ? '<p class="fb-alert">Eligible, but not in the published feed yet. Refresh to check again.</p>' : ''}
+    </section>
+    ${canAdvertise ? `<section class="fb-card fb-compose">
+        <div class="fb-compose-head">
+          <h3>Ad preview</h3>
+          <select id="studioLangSelect" aria-label="Ad copy language">${options([
+            ['en','English'],['zh','中文'],['ms','Bahasa Melayu'],['bi','English + 中文']
+          ], state.lang)}</select>
+        </div>
+        <textarea id="studioAdCopyText" lang="${state.lang === 'bi' ? 'en' : state.lang}" class="fb-textarea" readonly aria-label="Facebook ad copy">${esc(adText)}</textarea>
+        <div class="fb-actions fb-copy-actions">
+          <button type="button" class="fb-btn fb-primary" id="studioCopyAdTextBtn">${icon('copy')} Copy ad text</button>
+          <button type="button" class="fb-btn" id="studioCopyLinkBtn">${icon('link')} Copy link</button>
+        </div>
+        <div class="fb-campaign">
+          <label for="studioCampaignSelect">Campaign</label>
+          <select id="studioCampaignSelect" aria-label="Campaign preset">${options([
+            ['fb_automotive_catalog','Catalog feed'],['new_arrival','New arrival'],
+            ['retargeting','Retargeting'],['weekend_promo','Weekend promo']
+          ], state.campaign)}</select>
+        </div>
+        <input id="studioTrackingUrlInput" class="fb-input" type="text" readonly value="${esc(tracking)}" aria-label="Facebook tracking link">
+      </section>` : ''}
+    <section class="fb-card fb-manage">
+      <h3>Catalog visibility</h3>
+      <p class="fb-meta">${!pub ? 'This car is not published.' :
+        !active ? 'Only available or reserved cars can enter the feed.' :
+        hidden ? 'Excluded from Facebook. Website visibility is separate.' :
+        live ? 'In the catalog feed. Only Meta can confirm ad delivery.' :
+        !state.publishedFeed ? 'Refresh to check the catalog.' : 'Website visibility is separate.'}</p>
+      ${controls}
+      ${warnings.length && active ? `<details><summary>Suggestions (${warnings.length})</summary><ul>${warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
+    </section>`;
+}
+
+function options(items, selected) {
+  return items.map(([key, label]) => `<option value="${key}"${key === selected ? ' selected' : ''}>${label}</option>`).join('');
+}
+
+function fbSettings(doc) {
+  return {facebookPixelId: String(doc.profile?.facebookPixelId || ''), facebookPageId: String(doc.profile?.facebookPageId || '')};
+}
+
+function renderSettingsView() {
+  const current = fbSettings(state.publishedDoc);
+  const {facebookPixelId:pixelId, facebookPageId:pageId} = state.edits || current;
+  const ids = `Pixel: ${current.facebookPixelId || 'Off'} · Page: ${current.facebookPageId || 'Not set'}`;
+  const feed = state.publishedFeed;
+  return `
+    ${header('Settings', 'Facebook Studio')}
+    <div class="fb-settings-grid">
+      <section class="fb-card fb-section">
+        <h2>Pixel &amp; Page</h2>
+        <form id="studioPixelForm">
+          <label class="fb-field">Meta Pixel ID
+            <input id="studioPixelInput" name="facebookPixelId" class="fb-input" type="text" inputmode="numeric" autocomplete="off" placeholder="Not connected" value="${esc(pixelId)}"${state.savingSettings?' disabled':''} aria-describedby="pixelHint">
+          </label>
+          <p id="pixelHint" class="fb-meta">8–24 digits. Leave blank to turn tracking off.</p>
+          <label class="fb-field">Facebook Page ID or handle
+            <input id="studioPageInput" name="facebookPageId" class="fb-input" type="text" autocomplete="off" placeholder="Page ID or handle" value="${esc(pageId)}"${state.savingSettings?' disabled':''}>
+          </label>
+          ${state.conflict ? `<div class="fb-alert" role="alert">Newer settings are available. Your entries are still here.<p>Published · ${esc(ids)}</p><button type="button" class="fb-text" id="studioUsePublished">Use published values</button></div>` : ''}
+          ${state.settingsError ? `<p class="fb-alert" role="alert">${esc(state.settingsError)}</p>` : ''}
+          <div class="fb-actions">
+            <button type="submit" class="fb-btn fb-primary" id="studioSavePixelBtn"${busy() || state.stale || !state.edits ? ' disabled' : ''}>${state.savingSettings ? 'Publishing…' : 'Publish Facebook settings'}</button>
+          </div>
+        </form>
+      </section>
+      <section class="fb-card fb-section">
+        <h2>Catalog feeds</h2>
+        <p class="fb-meta">${feed ? `${feed.length} ${feed.length === 1 ? 'car' : 'cars'} in catalog feed` : 'Status unavailable'}</p>
+        ${['CSV', 'JSON'].map(type => {
+          const url = `${getLiveOrigin()}/api/facebook/catalog.${type.toLowerCase()}`;
+          const id = type === 'CSV' ? 'studioCsvUrl' : 'studioJsonUrl';
+          return `<label class="fb-field">${type} feed
+              <input id="${id}" class="fb-input" type="text" readonly value="${esc(url)}">
+            </label>
+            <div class="fb-actions">
+              <button type="button" class="fb-btn" data-copy-field="${id}" aria-label="Copy ${type} link">${icon('link')} Copy link</button>
+              ${type === 'CSV' ? '<button type="button" class="fb-text" id="studioDownloadCsvBtn">Download CSV</button>' :
+                `<a class="fb-text" href="${esc(url)}" target="_blank" rel="noopener">Open JSON ${icon('arrow')}</a>`}
+            </div>`;
+        }).join('')}
+      </section>
+      <details class="fb-card fb-backup"><summary>Private backup</summary>
+        <p class="fb-meta">Includes unpublished website drafts. Keep this JSON file private.</p>
+        <button type="button" class="fb-text" id="studioBackupBtn">Download private backup</button>
+      </details>
+    </div>`;
+}
+
+function busy() {
+  return state.refreshing || state.savingSettings || !!state.togglingFacebookId;
+}
+
+const feedUrl = '/api/facebook/catalog.json';
+const isNarrow = () => window.matchMedia('(max-width: 760px)').matches;
+const currentRow = () => rowsForStudio().find(row => row.id === state.selectedId);
+
+async function readSnapshots() {
+  const init = {credentials:'same-origin', cache:'no-store'};
+  const [owner, feed] = await Promise.all([
+    fetch('/api/owner/content', init),
+    fetch(feedUrl, init).then(r => r.ok ? r.json() : null).catch(() => null),
+  ]);
+  if (owner.status === 401) {
+    if (!state.edits && !state.togglingFacebookId) {
+      location.href = '/owner-login/';
+      return false;
+    }
+    throw new Error('Session expired. Sign in again in another tab, then refresh.');
+  }
+  if (!owner.ok) throw new Error('Could not load inventory. Try again.');
+  const data = await owner.json();
+  if (!data || !('draft' in data || 'published' in data)) throw new Error('Could not verify the inventory.');
+  const revision = Number(data.draft?.revision ?? data.published?.revision ?? 0);
+  const empty = {vehicles:[], profile:{}, finance:{}, homepage:{}};
+  const nextPublished = data.published?.document || empty;
+  if (state.edits && revision !== state.revision && hasDraftDifference(fbSettings(state.publishedDoc), fbSettings(nextPublished))) {
+    state.conflict = true;
+  }
+  state.doc = data.draft?.document || nextPublished;
+  state.publishedDoc = nextPublished;
+  state.revision = revision;
+  state.publishedFeed = Array.isArray(feed?.items) && feed.items.every(item => item?.id || item?.vehicle_id) ? feed.items : null;
+  state.stale = false;
+  state.error = '';
+  state.syncedAt = Date.now();
+  return true;
+}
+
+async function sync(manual = false) {
+  if (busy() || $('studioConfirm').open) return;
+  state.refreshing = true;
+  const refresh = $('studioRefresh');
+  if (refresh) refresh.disabled = true;
+  try {
+    if (!await readSnapshots()) return;
+    if (manual) showToast(state.publishedFeed ? 'Catalog refreshed' : 'Inventory refreshed. Feed unavailable.', !state.publishedFeed);
+  } catch (err) {
+    state.stale = true;
+    state.publishedFeed = null;
+    if (!state.syncedAt) state.error = 'Could not load Facebook Studio.';
+    else showToast(err.message || 'Sync failed.', true);
+  } finally {
+    state.loading = state.refreshing = false;
+    render();
+  }
+}
+
+async function publish(scope, patch) {
+  const res = await fetch('/api/owner/publish', {
+    method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin',
+    body:JSON.stringify({baseRevision:state.revision, scope, patch}),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.draftOnly || !data.published) {
+    if (res.status === 409) {
+      state.stale = true;
+      if (state.edits) state.conflict = true;
+      await readSnapshots();
+      throw new Error('A newer version was loaded. Review it before trying again.');
+    }
+    if (res.status === 401) throw new Error('Session expired. Sign in again, then refresh.');
+    throw new Error(data.error || 'Publication was not confirmed. Refresh to check.');
+  }
+  state.stale = true;
+  try {
+    if (!await readSnapshots()) return false;
+  } catch {
+    state.publishedFeed = null;
+    throw new Error('Saved, but sync failed. Refresh to verify.');
+  }
+  return true;
+}
+
+async function toggleFacebook(row) {
+  if (!row?.active || busy() || state.stale || !state.publishedFeed) return;
+  const removing = !row.hidden;
+  const action = removing ? 'Remove from Facebook' : 'Add to Facebook';
+  const number = stock(row.pub);
+  const ok = await confirmChange(`${action}?`,
+    `${getVehicleTitle(row.pub)} · Stock #${number}\nOnly the Facebook catalog changes. Website listing unchanged.`,
+    removing ? 'Remove' : 'Add', removing);
+  if (!ok || busy()) return;
+  state.togglingFacebookId = row.id;
   render();
   try {
-    const res = await fetch('/api/owner/publish', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      body: JSON.stringify({
-        baseRevision: state.revision,
-        scope: { collection: 'vehicles', id: vehicleId, fields: ['facebookHidden'] },
-        patch: { facebookHidden: Boolean(nextHidden) },
-      }),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      showToast(err.error || 'Could not update Facebook catalog status.', true);
-      return;
+    if (!await publish({collection:'vehicles', id:row.id, fields:['facebookHidden']}, {facebookHidden:removing})) return;
+    const updated = rowsForStudio().find(r => r.id === row.id);
+    if (!state.publishedFeed || !updated?.pub || updated.hidden !== removing) {
+      showToast(`Saved #${number}. Refresh to verify feed status.`, true);
+    } else if (updated.live === removing) {
+      showToast(removing ? `#${number} still appears in the feed. Refresh to verify.` :
+        `#${number} enabled, but not in the feed yet. Check the listing.`, true);
+    } else {
+      showToast(`#${number} ${removing ? 'removed from' : 'added to'} the catalog feed`);
     }
-    await refreshData();
-    showToast(
-      nextHidden
-        ? `Removed Stock #${draftCar.stockId || draftCar.id} from Facebook feed (website unchanged)`
-        : `Added Stock #${draftCar.stockId || draftCar.id} to Facebook feed (website unchanged)`
-    );
-  } catch {
-    showToast('Network error updating Facebook catalog status.', true);
+  } catch (err) {
+    showToast(err.message || 'Update failed. Refresh to check.', true);
   } finally {
     state.togglingFacebookId = null;
     render();
   }
 }
 
-function renderAdsView() {
-  const all = getClassifiedVehicles();
-  const liveFeedCount = Number(state.publishedFeed?.count ?? all.filter((r) => r.info.inCatalogFeed).length);
-  const counts = {
-    all: all.length,
-    infeed: all.filter((r) => r.info.inCatalogFeed).length,
-    ready: all.filter((r) => r.info.bucket === 'ready').length,
-    fixes: all.filter((r) => r.info.bucket === 'fixes').length,
-    notinfeed: all.filter((r) => r.info.bucket === 'notinfeed').length,
+async function saveSettings(event) {
+  event.preventDefault();
+  if (busy() || state.stale || !state.edits) return;
+  const pixel = state.edits.facebookPixelId.trim();
+  const page = state.edits.facebookPageId.trim();
+  if (pixel && !/^\d{8,24}$/.test(pixel)) {
+    $('studioPixelInput').focus();
+    return showToast('Enter 8–24 digits for the Pixel ID.', true);
+  }
+  if (page && !/^[A-Za-z0-9._-]{3,64}$/.test(page)) {
+    $('studioPageInput').focus();
+    return showToast('Use 3–64 letters, numbers, dots, underscores or dashes.', true);
+  }
+  const patch = {facebookPixelId:pixel, facebookPageId:page};
+  const ok = await confirmChange('Publish Facebook settings?',
+    `Pixel: ${pixel || 'Off'}\nPage: ${page || 'Not set'}\nNo other drafts will be published.`, 'Publish');
+  if (!ok || busy()) return;
+  state.savingSettings = true;
+  state.settingsError = '';
+  render();
+  try {
+    if (!await publish({section:'facebookSettings'}, patch)) return;
+    if (hasDraftDifference(patch, fbSettings(state.publishedDoc))) throw new Error('Published values differ. Review before retrying.');
+    state.edits = null;
+    state.conflict = false;
+    showToast('Facebook settings published');
+  } catch (err) {
+    state.settingsError = err.message || 'Could not save. Your entries are still here.';
+    showToast(state.settingsError, true);
+  } finally {
+    state.savingSettings = false;
+    render();
+  }
+}
+
+function download(data, type, name) {
+  const url = URL.createObjectURL(new Blob([data], {type}));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function bindSettings() {
+  const form = $('studioPixelForm');
+  form.oninput = () => {
+    const values = {facebookPixelId:$('studioPixelInput').value, facebookPageId:$('studioPageInput').value};
+    state.edits = hasDraftDifference(values, fbSettings(state.publishedDoc)) ? values : null;
+    $('studioSavePixelBtn').disabled = busy() || state.stale || !state.edits;
   };
-  const filtered = getFilteredVehicles(all);
-
-  if (!state.selectedId || !all.some((r) => r.vehicle.id === state.selectedId)) {
-    state.selectedId = filtered[0]?.vehicle.id || all[0]?.vehicle.id || null;
-  }
-  const selected = all.find((r) => r.vehicle.id === state.selectedId) || null;
-  const origin = getLiveOrigin();
-
-  const listMarkup = filtered.length
-    ? filtered
-        .map((row) => {
-          const isSel = row.vehicle.id === state.selectedId;
-          const hiddenTag = row.vehicle.websiteHidden
-            ? '<span class="fb-badge fb-badge-hidden">Website hidden</span>'
-            : '';
-          const draftTag = row.info.isDraftPreview
-            ? '<span class="fb-badge fb-badge-draft">Draft preview</span>'
-            : '';
-          const liveBadge = row.info.inCatalogFeed
-            ? '<span class="fb-badge fb-badge-live">In catalog feed</span>'
-            : `<span class="fb-badge ${row.info.badgeClass}">${esc(row.info.label)}</span>`;
-          return `
-            <button type="button" class="fb-car-row${isSel ? ' is-selected' : ''}" data-select-car="${esc(row.vehicle.id)}">
-              ${
-                row.cover
-                  ? `<img class="fb-thumb" src="${esc(row.cover)}" alt="${esc(row.title)}" loading="lazy">`
-                  : '<div class="fb-thumb-empty">No photo</div>'
-              }
-              <div class="fb-row-body">
-                <div class="fb-row-title">${esc(row.title)}</div>
-                <div class="fb-row-meta">
-                  <span>Stock #${esc(row.stockId)}</span>
-                  <span>·</span>
-                  <span>${esc(formatRm(row.vehicle.priceRm ?? row.vehicle.price))}</span>
-                  ${hiddenTag}
-                  ${draftTag}
-                </div>
-              </div>
-              <div class="fb-row-badges">
-                ${liveBadge}
-              </div>
-            </button>
-          `;
-        })
-        .join('')
-    : '<div class="fb-empty">No matching vehicles found.</div>';
-
-  let inspectorMarkup = '<div class="fb-card fb-empty">Select a vehicle to inspect its Facebook feed status, ad preview, and tracking link.</div>';
-
-  if (selected) {
-    const v = selected.vehicle;
-    const pubV = selected.publishedVehicle;
-    const info = selected.info;
-    const fixUrl = buildAdminFixUrl(v);
-    const trackingUrl = buildFacebookAdUrl(v, origin, state.campaign, { includeUtm: true });
-    const previewSource = info.inCatalogFeed && !info.isDraftPreview && pubV ? pubV : v;
-    const campaignData = buildFacebookAdCampaignData(previewSource, state.doc.profile || {}, origin, {
-      campaign: state.campaign,
-      lang: state.lang,
-      tone: 'clean',
-      includeMonthly: true,
-      finance: state.doc.finance || {},
-      includeDraftLink: true,
-    });
-    const priceLabel = formatRm(v.priceRm ?? v.price);
-    const websiteNote = v.websiteHidden
-      ? 'Website: Hidden'
-      : ['available', 'reserved', 'sold'].includes(v.status)
-        ? 'Website: Live'
-        : `Website: ${v.status || 'Draft'}`;
-    const fbNote = info.inCatalogFeed
-      ? 'Facebook: In catalog feed'
-      : v.facebookHidden
-        ? 'Facebook: Removed from Facebook'
-        : 'Facebook: Not in catalog feed';
-
-    const issueItems = [
-      ...info.blockers.map(
-        (b) => `<li class="fb-issue-item is-blocker"><span>${esc(b)}</span>${v.facebookHidden ? '' : `<a class="fb-btn fb-btn-sm" href="${esc(fixUrl)}">Fix in Admin</a>`}</li>`
-      ),
-      ...info.warnings.map(
-        (w) => `<li class="fb-issue-item is-warning"><span>${esc(w)}</span><a class="fb-btn fb-btn-sm" href="${esc(fixUrl)}">Improve</a></li>`
-      ),
-    ];
-
-    if (!issueItems.length) {
-      if (info.inCatalogFeed) {
-        issueItems.push(
-          '<li class="fb-issue-item is-ok"><span>In published catalog feed — eligible for Meta Commerce Manager sync (check Meta Ads Manager to confirm active ad delivery).</span></li>'
-        );
-      } else {
-        issueItems.push(
-          '<li class="fb-issue-item is-warning"><span>Ready (eligible) in draft, but not yet in the live published catalog feed. Publish in Website Admin to export it.</span><a class="fb-btn fb-btn-sm" href="/#admin">Publish in Admin</a></li>'
-        );
-      }
+  form.onsubmit = saveSettings;
+  $('studioUsePublished')?.addEventListener('click', () => {
+    state.edits = null; state.conflict = false; state.settingsError = '';
+    render();
+  });
+  document.querySelectorAll('[data-copy-field]').forEach(btn => {
+    btn.onclick = () => copyField($(btn.dataset.copyField), 'Feed link copied');
+  });
+  $('studioDownloadCsvBtn').onclick = async () => {
+    try {
+      const res = await fetch('/api/facebook/catalog.csv', {credentials:'same-origin', cache:'no-store'});
+      if (!res.ok) throw new Error();
+      download(await res.text(), 'text/csv;charset=utf-8', 'danny-facebook-catalog.csv');
+    } catch { showToast('Could not download the catalog.', true); }
+  };
+  $('studioBackupBtn').onclick = async () => {
+    if (await confirmChange('Download a private backup?', 'Includes unpublished website drafts. Do not share it with Meta.', 'Download')) {
+      download(JSON.stringify(state.doc, null, 2), 'application/json', `danny-private-backup-${new Date().toISOString().slice(0,10)}.json`);
     }
-
-    const canToggleFacebook = Boolean(pubV) && ['available', 'reserved'].includes(pubV.status || v.status);
-    const isToggling = state.togglingFacebookId === v.id;
-    const fbToggleBtn = canToggleFacebook
-      ? v.facebookHidden
-        ? `<button type="button" class="fb-btn fb-btn-primary" id="studioToggleFacebookBtn" data-fb-action="add" data-fb-car="${esc(v.id)}"${isToggling ? ' disabled' : ''}>${isToggling ? 'Updating…' : 'Add to Facebook'}</button>`
-        : `<button type="button" class="fb-btn fb-btn-danger" id="studioToggleFacebookBtn" data-fb-action="remove" data-fb-car="${esc(v.id)}"${isToggling ? ' disabled' : ''}>${isToggling ? 'Updating…' : 'Remove from Facebook'}</button>`
-      : '';
-
-    const statusBadges = [
-      info.inCatalogFeed
-        ? '<span class="fb-badge fb-badge-live">In catalog feed</span>'
-        : `<span class="fb-badge ${info.badgeClass}">${esc(info.label)}</span>`,
-      info.isDraftPreview ? '<span class="fb-badge fb-badge-draft">Draft preview</span>' : '',
-    ].filter(Boolean).join(' ');
-
-    const previewLabel = info.isDraftPreview
-      ? '<span class="fb-preview-tag fb-badge-draft">Draft preview (unpublished changes)</span>'
-      : info.inCatalogFeed
-        ? '<span class="fb-preview-tag fb-badge-live">Published feed preview</span>'
-        : '<span class="fb-preview-tag fb-badge-notinfeed">Preview only (not in feed)</span>';
-
-    inspectorMarkup = `
-      <div class="fb-card fb-section">
-        <div class="fb-inspector-head">
-          <div class="fb-inspector-car">
-            ${
-              selected.cover
-                ? `<img class="fb-inspector-photo" src="${esc(selected.cover)}" alt="${esc(selected.title)}">`
-                : '<div class="fb-thumb-empty" style="width:84px;height:62px;">No photo</div>'
-            }
-            <div>
-              <h2 class="fb-inspector-title">${esc(selected.title)}</h2>
-              <p class="fb-inspector-sub">Stock #${esc(selected.stockId)} · ${esc(priceLabel)} · ${esc(websiteNote)} · ${esc(fbNote)}</p>
-            </div>
-          </div>
-          <div class="fb-row-badges">${statusBadges}</div>
-        </div>
-
-        <ul class="fb-issue-list">${issueItems.join('')}</ul>
-
-        <div class="fb-actions-row">
-          ${fbToggleBtn}
-          <a class="fb-btn" href="${esc(fixUrl)}">${info.bucket === 'ready' ? 'Edit in Website Admin' : 'Fix in Website Admin'}</a>
-          <a class="fb-btn" href="${esc(trackingUrl)}" target="_blank" rel="noopener">Open landing link</a>
-        </div>
-      </div>
-
-      <div class="fb-card fb-section">
-        <p class="fb-section-label">Tracking link</p>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <select id="studioCampaignSelect" class="fb-select" aria-label="Campaign preset">
-            <option value="fb_automotive_catalog"${state.campaign === 'fb_automotive_catalog' ? ' selected' : ''}>Catalog feed</option>
-            <option value="new_arrival"${state.campaign === 'new_arrival' ? ' selected' : ''}>New arrival</option>
-            <option value="retargeting"${state.campaign === 'retargeting' ? ' selected' : ''}>Retargeting</option>
-            <option value="weekend_promo"${state.campaign === 'weekend_promo' ? ' selected' : ''}>Weekend promo</option>
-          </select>
-          <select id="studioLangSelect" class="fb-select" aria-label="Ad copy language">
-            <option value="en"${state.lang === 'en' ? ' selected' : ''}>English</option>
-            <option value="zh"${state.lang === 'zh' ? ' selected' : ''}>中文</option>
-            <option value="ms"${state.lang === 'ms' ? ' selected' : ''}>Bahasa Melayu</option>
-          </select>
-        </div>
-        <div class="fb-url-box">
-          <input id="studioTrackingUrlInput" class="fb-input" type="text" readonly value="${esc(trackingUrl)}" aria-label="Facebook tracking link">
-          <button type="button" class="fb-btn fb-btn-primary" id="studioCopyLinkBtn">Copy link</button>
-        </div>
-      </div>
-
-      <div class="fb-card fb-section">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <p class="fb-section-label" style="margin:0;">Ad preview</p>
-            ${previewLabel}
-          </div>
-          <button type="button" class="fb-btn fb-btn-sm" id="studioCopyAdTextBtn">Copy ad text</button>
-        </div>
-        <div class="fb-ad-preview">
-          <div class="fb-ad-preview-head">
-            <div>${esc(state.doc.profile?.facebookPageId || 'Danny Recon Select')}</div>
-            <span>${info.isDraftPreview ? 'Draft preview' : 'Sponsored'}</span>
-          </div>
-          ${
-            selected.cover
-              ? `<img class="fb-ad-preview-img" src="${esc(selected.cover)}" alt="${esc(selected.title)}">`
-              : '<div class="fb-empty" style="padding:28px;">Add a cover photo in Website Admin to preview ad creative.</div>'
-          }
-          <div class="fb-ad-preview-foot">
-            <div>
-              <div class="fb-ad-preview-title">${esc(selected.title)}</div>
-              <div class="fb-ad-preview-meta">${esc(priceLabel)} · Stock #${esc(selected.stockId)}</div>
-            </div>
-            <span class="fb-ad-cta">Learn More</span>
-          </div>
-        </div>
-        <div style="margin-top:12px;">
-          <textarea id="studioAdCopyText" class="fb-textarea" readonly aria-label="Facebook ad copy">${esc(campaignData?.postText || '')}</textarea>
-        </div>
-      </div>
-    `;
-  }
-
-  return `
-    <div class="fb-header">
-      <div>
-        <h1 class="fb-title">Facebook Ads</h1>
-        <p class="fb-subtitle">${liveFeedCount} in catalog feed · ${counts.ready} ready (eligible) · ${counts.fixes} need fixes · ${counts.notinfeed} not in feed</p>
-        <p class="fb-truth-note">Ready means eligible for the feed — it does not mean exported or that Meta is running an ad.</p>
-      </div>
-    </div>
-
-    <div class="fb-controls">
-      <div class="fb-search-wrap">
-        <svg class="fb-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="studioSearchInput" class="fb-search-input" type="search" placeholder="Search car or stock #..." value="${esc(state.search)}" aria-label="Search vehicles">
-      </div>
-      <div class="fb-filters" role="group" aria-label="Filter by Facebook feed status">
-        ${[
-          ['all', 'All', counts.all],
-          ['infeed', 'In catalog feed', counts.infeed],
-          ['ready', 'Ready', counts.ready],
-          ['fixes', 'Needs fixes', counts.fixes],
-          ['notinfeed', 'Not in feed', counts.notinfeed],
-        ]
-          .map(
-            ([key, label, cnt]) =>
-              `<button type="button" class="fb-filter-pill${state.filter === key ? ' is-active' : ''}" data-filter="${key}">${label} <span class="fb-filter-count">${cnt}</span></button>`
-          )
-          .join('')}
-      </div>
-    </div>
-
-    <div class="fb-workspace">
-      <div class="fb-card fb-list-card">
-        <div class="fb-list" id="studioVehicleList">${listMarkup}</div>
-      </div>
-      <div class="fb-inspector" id="studioInspector">${inspectorMarkup}</div>
-    </div>
-  `;
+  };
 }
 
-function renderSettingsView() {
-  const origin = getLiveOrigin();
-  const csvUrl = `${origin}/api/facebook/catalog.csv`;
-  const jsonUrl = `${origin}/api/facebook/catalog.json`;
-  const liveCount = Number(state.publishedFeed?.count ?? 0);
-  const draftEligibleCount = buildFacebookCatalogFeed(state.doc, { origin, includeSold: false }).count;
-  const pixelId = state.doc.profile?.facebookPixelId || '';
-  const pageId = state.doc.profile?.facebookPageId || '';
-  const diffNote = draftEligibleCount !== liveCount
-    ? ` (${draftEligibleCount} eligible in draft — publish in Website Admin to update the live feed.)`
-    : '';
-
-  return `
-    <div class="fb-header">
-      <div>
-        <h1 class="fb-title">Settings</h1>
-        <p class="fb-subtitle">Catalog feeds, Meta Pixel tracking, and technical controls.</p>
-      </div>
-    </div>
-
-    <div class="fb-settings-grid">
-      <div class="fb-card fb-section">
-        <p class="fb-section-label">Meta Catalog Feeds (Published)</p>
-        <p class="fb-field-hint" style="margin-bottom:12px;">${liveCount} vehicle(s) currently in the live published feed.${esc(diffNote)}</p>
-
-        <div class="fb-field">
-          <label for="studioCsvUrl">Live published CSV feed</label>
-          <div class="fb-url-box">
-            <input id="studioCsvUrl" class="fb-input" type="text" readonly value="${esc(csvUrl)}">
-            <button type="button" class="fb-btn fb-btn-sm" data-copy-url="${esc(csvUrl)}" data-copy-label="Catalog CSV URL copied">Copy</button>
-            <button type="button" class="fb-btn fb-btn-sm" id="studioDownloadCsvBtn">Download live CSV</button>
-          </div>
-        </div>
-
-        <div class="fb-field" style="margin-bottom:0;">
-          <label for="studioJsonUrl">Live published JSON feed</label>
-          <div class="fb-url-box">
-            <input id="studioJsonUrl" class="fb-input" type="text" readonly value="${esc(jsonUrl)}">
-            <button type="button" class="fb-btn fb-btn-sm" data-copy-url="${esc(jsonUrl)}" data-copy-label="Catalog JSON URL copied">Copy</button>
-            <a class="fb-btn fb-btn-sm" href="${esc(jsonUrl)}" target="_blank" rel="noopener">Open</a>
-          </div>
-        </div>
-      </div>
-
-      <div class="fb-card fb-section">
-        <p class="fb-section-label">Meta Pixel & Page</p>
-        <form id="studioPixelForm">
-          <div class="fb-field">
-            <label for="studioPixelInput">Meta Pixel ID</label>
-            <input id="studioPixelInput" name="facebookPixelId" class="fb-input" type="text" inputmode="numeric" placeholder="e.g. 123456789012345" value="${esc(pixelId)}">
-            <p class="fb-field-hint">8–24 digits. Leave blank to disable Pixel tracking.</p>
-          </div>
-          <div class="fb-field">
-            <label for="studioPageInput">Facebook Page ID or handle</label>
-            <input id="studioPageInput" name="facebookPageId" class="fb-input" type="text" placeholder="e.g. DannyReconSelect" value="${esc(pageId)}">
-          </div>
-          <div class="fb-actions-row">
-            <button type="submit" class="fb-btn fb-btn-primary" id="studioSavePixelBtn"${state.savingSettings ? ' disabled' : ''}>${state.savingSettings ? 'Saving…' : 'Save & Publish'}</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="fb-card fb-section" style="grid-column: 1 / -1;">
-        <p class="fb-section-label">Website Admin & Backup</p>
-        <p class="fb-field-hint" style="margin-bottom:12px;">Website stock, cover photos, pricing, Delete, and Restore are managed directly in Website Admin.</p>
-        <div class="fb-actions-row" style="margin-top:0;">
-          <a class="fb-btn fb-btn-primary" href="/#admin">Open Website Admin</a>
-          <a class="fb-btn" href="/">View Live Showroom</a>
-          <button type="button" class="fb-btn" id="studioBackupBtn">Download JSON Backup</button>
-        </div>
-      </div>
-    </div>
-  `;
+let listPosition = 0;
+function openVehicle(id) {
+  const narrow = isNarrow();
+  if (narrow) {
+    listPosition = window.scrollY;
+    try { history.pushState({...history.state, studioCar:id}, ''); } catch {}
+  }
+  state.selectedId = id;
+  state.detailsOpen = narrow;
+  state.previewDraft = false;
+  render();
+  if (narrow) {
+    window.scrollTo(0, 0);
+    $('studioVehicleTitle')?.focus({preventScroll:true});
+  } else {
+    document.querySelector('.fb-car-row[aria-current=true]')?.focus({preventScroll:true});
+    if ($('studioInspector').getBoundingClientRect().top < 0) $('studioInspector').scrollIntoView({block:'start'});
+  }
 }
 
-function bindEvents() {
-  document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
+function backToList() {
+  state.detailsOpen = false;
+  state.previewDraft = false;
+  render();
+  window.scrollTo(0, listPosition);
+  document.querySelector('.fb-car-row[aria-current=true]')?.focus({preventScroll:true});
+}
+
+function bindInspector() {
+  const back = $('studioBack');
+  if (!back) return;
+  back.onclick = () => {
+    if (history.state?.studioCar) history.back();
+    else backToList();
+  };
+  document.querySelectorAll('[data-version]').forEach(btn => {
     btn.onclick = () => {
-      state.view = btn.dataset.studioTab === 'settings' ? 'settings' : 'ads';
+      state.previewDraft = btn.dataset.version === 'draft';
       render();
+      document.querySelector('.fb-compare [aria-pressed=true]')?.focus({preventScroll:true});
     };
   });
+  $('studioToggleFacebookBtn')?.addEventListener('click', () => toggleFacebook(currentRow()));
+  $('studioCampaignSelect')?.addEventListener('change', e => { state.campaign = e.target.value; render(); });
+  $('studioLangSelect')?.addEventListener('change', e => { state.lang = e.target.value; render(); });
+  $('studioCopyLinkBtn')?.addEventListener('click', () => copyField($('studioTrackingUrlInput'), 'Tracking link copied'));
+  $('studioCopyAdTextBtn')?.addEventListener('click', () => copyField($('studioAdCopyText'), 'Ad text copied'));
+}
 
-  const searchInput = document.getElementById('studioSearchInput');
-  if (searchInput) {
-    searchInput.oninput = (e) => {
-      const pos = e.target.selectionStart;
-      state.search = e.target.value;
-      render();
-      const next = document.getElementById('studioSearchInput');
-      if (next) {
-        next.focus();
-        try {
-          next.setSelectionRange(pos, pos);
-        } catch {}
-      }
-    };
-  }
-
-  document.querySelectorAll('[data-filter]').forEach((btn) => {
-    btn.onclick = () => {
-      state.filter = btn.dataset.filter;
-      render();
-    };
-  });
-
-  document.querySelectorAll('[data-select-car]').forEach((btn) => {
-    btn.onclick = () => {
-      state.selectedId = btn.dataset.selectCar;
-      render();
-      if (window.innerWidth <= 900) {
-        document.getElementById('studioInspector')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    };
-  });
-
-  const toggleFbBtn = document.getElementById('studioToggleFacebookBtn');
-  if (toggleFbBtn) {
-    toggleFbBtn.onclick = () => {
-      const carId = toggleFbBtn.dataset.fbCar;
-      const nextHidden = toggleFbBtn.dataset.fbAction === 'remove';
-      toggleFacebookVisibility(carId, nextHidden);
-    };
-  }
-
-  const campaignSel = document.getElementById('studioCampaignSelect');
-  if (campaignSel) {
-    campaignSel.onchange = (e) => {
-      state.campaign = e.target.value;
-      render();
-    };
-  }
-
-  const langSel = document.getElementById('studioLangSelect');
-  if (langSel) {
-    langSel.onchange = (e) => {
-      state.lang = e.target.value;
-      render();
-    };
-  }
-
-  const copyLinkBtn = document.getElementById('studioCopyLinkBtn');
-  if (copyLinkBtn) {
-    copyLinkBtn.onclick = () => {
-      const val = document.getElementById('studioTrackingUrlInput')?.value || '';
-      copyText(val, 'Tracking link copied');
-    };
-  }
-
-  const copyAdBtn = document.getElementById('studioCopyAdTextBtn');
-  if (copyAdBtn) {
-    copyAdBtn.onclick = () => {
-      const val = document.getElementById('studioAdCopyText')?.value || '';
-      copyText(val, 'Ad text copied');
-    };
-  }
-
-  document.querySelectorAll('[data-copy-url]').forEach((btn) => {
-    btn.onclick = () => copyText(btn.dataset.copyUrl, btn.dataset.copyLabel || 'Copied');
-  });
-
-  const dlCsvBtn = document.getElementById('studioDownloadCsvBtn');
-  if (dlCsvBtn) {
-    dlCsvBtn.onclick = async () => {
-      try {
-        const res = await fetch('/api/facebook/catalog.csv', { credentials: 'same-origin' });
-        if (!res.ok) throw new Error('Could not fetch live catalog CSV');
-        const csvText = await res.text();
-        const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'danny-facebook-catalog.csv';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast(`Downloaded live published CSV (${state.publishedFeed?.count ?? 0} vehicles)`);
-      } catch {
-        showToast('Could not download live catalog CSV.', true);
-      }
-    };
-  }
-
-  const backupBtn = document.getElementById('studioBackupBtn');
-  if (backupBtn) {
-    backupBtn.onclick = () => {
-      const blob = new Blob([JSON.stringify(state.doc, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `danny-recon-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Backup JSON downloaded');
-    };
-  }
-
-  const pixelForm = document.getElementById('studioPixelForm');
-  if (pixelForm) {
-    pixelForm.onsubmit = async (e) => {
-      e.preventDefault();
-      const pixelVal = String(document.getElementById('studioPixelInput')?.value || '').trim();
-      const pageVal = String(document.getElementById('studioPageInput')?.value || '').trim();
-      if (pixelVal && !/^\d{8,24}$/.test(pixelVal)) {
-        showToast('Meta Pixel ID must be 8–24 digits.', true);
-        return;
-      }
-      if (pageVal && !/^[A-Za-z0-9._-]{3,64}$/.test(pageVal)) {
-        showToast('Facebook Page ID or handle is invalid.', true);
-        return;
-      }
-      state.savingSettings = true;
-      render();
-      const nextDoc = structuredClone(state.doc);
-      nextDoc.profile = { ...(nextDoc.profile || {}), facebookPixelId: pixelVal, facebookPageId: pageVal };
-      try {
-        const res = await fetch('/api/owner/publish', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify({
-            baseRevision: state.revision,
-            scope: { section: 'settings' },
-            document: nextDoc,
-          }),
-        });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          showToast(err.error || 'Could not save settings.', true);
-          return;
-        }
-        const data = await res.json().catch(() => ({}));
-        if (data.revision != null) state.revision = Number(data.revision);
-        state.doc = nextDoc;
-        showToast('Facebook settings saved & published');
-      } catch {
-        showToast('Network error saving settings.', true);
-      } finally {
-        state.savingSettings = false;
-        render();
-      }
-    };
-  }
+function bindCatalog() {
+  const input = $('studioSearchInput');
+  input.oninput = e => {
+    state.search = e.target.value;
+    // Keep the actual input mounted. Replacing it breaks mobile keyboards and Chinese IME.
+    const filtered = filterRows(rowsForStudio());
+    const prev = state.selectedId;
+    $('studioVehicleList').innerHTML = renderList(filtered);
+    if (prev !== state.selectedId) {
+      $('studioInspector').innerHTML = renderInspector(filtered.find(row => row.id === state.selectedId));
+      bindInspector();
+    }
+    const reset = $('studioFilterReset');
+    if (reset) reset.firstChild.textContent = `${filters.find(f => f[0] === state.filter)[1]} · ${filtered.length} `;
+  };
+  $('studioFilter').onchange = e => { state.filter = e.target.value; render(); };
+  $('studioFilterReset')?.addEventListener('click', () => { state.filter = 'all'; render(); $('studioFilter').focus(); });
+  $('studioVehicleList').onclick = e => {
+    const btn = e.target.closest('[data-select-car]');
+    if (btn) openVehicle(btn.dataset.selectCar);
+    if (e.target.id === 'studioClearFilter') {
+      state.search = ''; state.filter = 'all'; render(); $('studioSearchInput').focus();
+    }
+  };
+  bindInspector();
 }
 
 function render() {
-  document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
-    const active = btn.dataset.studioTab === state.view;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  const root = $('studioMain');
+  const focused = document.activeElement;
+  const focusId = root.contains(focused) ? focused.id : null;
+  const selection = focusId && focused.tagName === 'INPUT' ? [focused.selectionStart, focused.selectionEnd] : null;
+  const top = $('studioVehicleList')?.scrollTop || 0;
+  document.querySelectorAll('[data-studio-tab]').forEach(btn => {
+    const selected = btn.dataset.studioTab === state.view;
+    btn.setAttribute('aria-selected', String(selected));
+    btn.tabIndex = selected ? 0 : -1;
+    if (selected) root.setAttribute('aria-labelledby', btn.id);
   });
-
-  const root = document.getElementById('studioMain');
-  if (!root) return;
   if (state.loading) {
-    root.innerHTML = '<div class="fb-card fb-empty">Loading Facebook Studio…</div>';
+    root.innerHTML = '<p class="fb-empty" role="status">Loading Facebook Studio…</p>';
     return;
   }
   if (state.error) {
-    root.innerHTML = `<div class="fb-card fb-empty">${esc(state.error)}</div>`;
-    return;
+    root.innerHTML = `<div class="fb-empty" role="alert">${esc(state.error)}<button class="fb-btn" id="studioRefresh">Try again</button></div>`;
+  } else {
+    root.innerHTML = state.view === 'settings' ? renderSettingsView() : renderAdsView();
+    if (state.view === 'settings') bindSettings();
+    else bindCatalog();
   }
-  root.innerHTML = state.view === 'settings' ? renderSettingsView() : renderAdsView();
-  bindEvents();
-}
-
-async function refreshData() {
-  const [ownerRes, feedRes] = await Promise.all([
-    fetch('/api/owner/content', { credentials: 'same-origin' }),
-    fetch('/api/facebook/catalog.json', { credentials: 'same-origin' }).catch(() => null),
-  ]);
-  if (ownerRes.status === 401) {
-    location.href = '/owner-login/';
-    return false;
+  $('studioRefresh').onclick = () => sync(true);
+  if ($('studioVehicleList')) $('studioVehicleList').scrollTop = top;
+  if (focusId && $(focusId)) {
+    $(focusId).focus({preventScroll:true});
+    if (selection) try { $(focusId).setSelectionRange(...selection); } catch {}
   }
-  if (!ownerRes.ok) throw new Error('Could not load inventory.');
-  const payload = await ownerRes.json();
-  const draftDoc = payload?.draft?.document || payload?.published?.document || { vehicles: [], profile: {}, finance: {}, homepage: {} };
-  const pubDoc = payload?.published?.document || { vehicles: [], profile: {}, finance: {}, homepage: {} };
-  state.doc = draftDoc;
-  state.publishedDoc = pubDoc;
-  state.revision = Number(payload?.draft?.revision ?? payload?.published?.revision ?? 0);
-
-  if (feedRes && feedRes.ok) {
-    const feedJson = await feedRes.json().catch(() => null);
-    if (feedJson && Array.isArray(feedJson.items)) {
-      state.publishedFeed = {
-        count: Number(feedJson.count ?? feedJson.items.length),
-        items: feedJson.items,
-        source: 'published-api',
-      };
-      return true;
-    }
-  }
-  const fallbackFeed = buildFacebookCatalogFeed(pubDoc, { origin: getLiveOrigin(), includeSold: false });
-  state.publishedFeed = {
-    count: fallbackFeed.count,
-    items: fallbackFeed.items,
-    source: 'published-fallback',
-  };
-  return true;
 }
 
 async function boot() {
-  applyTheme(getTheme());
-  document.getElementById('studioThemeBtn')?.addEventListener('click', () => {
-    applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
-  });
-
-  render();
+  const theme = document.documentElement.classList.contains('theme-titanium') ? 'titanium' :
+    document.documentElement.classList.contains('dark') ? 'obsidian' : 'porcelain';
+  applyTheme(theme);
   try {
-    const ok = await refreshData();
-    if (!ok) return;
-    state.loading = false;
-    render();
-  } catch (err) {
-    state.loading = false;
-    state.error = err?.message || 'Unable to load Facebook Studio.';
-    render();
-  }
+    const lang = localStorage.getItem('drs_v3_lang');
+    if (['en','zh','ms'].includes(lang)) state.lang = lang;
+  } catch {}
+  const tabs = [...document.querySelectorAll('[data-studio-tab]')];
+  tabs.forEach((btn, index) => {
+    btn.onclick = () => {
+      state.view = btn.dataset.studioTab;
+      if (state.detailsOpen && history.state?.studioCar) history.replaceState({...history.state, studioCar:null}, '');
+      state.detailsOpen = false;
+      render();
+      window.scrollTo(0,0);
+    };
+    btn.onkeydown = event => {
+      if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+      event.preventDefault();
+      const target = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs.at(-1) : tabs[(index + 1) % tabs.length];
+      target.focus();
+      target.click();
+    };
+  });
+  $('studioMain').addEventListener('error', event => {
+    if (event.target.tagName === 'IMG') event.target.parentElement.textContent = 'Photo unavailable';
+  }, true);
+  window.addEventListener('popstate', () => {
+    if (history.state?.studioCar && isNarrow()) {
+      state.selectedId = history.state.studioCar;
+      state.detailsOpen = true;
+      render();
+    } else if (state.detailsOpen) backToList();
+  });
+  window.addEventListener('storage', e => {
+    if (e.key === THEME_KEY && THEMES.includes(e.newValue)) applyTheme(e.newValue);
+  });
+  window.addEventListener('beforeunload', event => {
+    if (state.edits) { event.preventDefault(); event.returnValue = ''; }
+  });
+  const resume = () => {
+    if (!document.hidden && !state.loading && !state.edits && !busy() && Date.now() - state.syncedAt > 1500) sync();
+  };
+  window.addEventListener('pageshow', e => { if (e.persisted) resume(); });
+  document.addEventListener('visibilitychange', resume);
+  await sync();
 }
 
-if (typeof document !== 'undefined' && document.getElementById('studioMain')) {
-  boot();
-}
+if (typeof document !== 'undefined' && $('studioMain')) boot();

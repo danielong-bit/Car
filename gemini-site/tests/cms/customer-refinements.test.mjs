@@ -26,9 +26,31 @@ test('calculator offers inventory cars next to an editable custom price and clea
  assert.match(decodeURIComponent(host.querySelector('#buyingLoanWa').href),/Stock #A1/);
  form.elements.price.value='196000';form.elements.price.dispatchEvent(new win.Event('input',{bubbles:true}));
  assert.equal(select.value,'');
- assert.equal(host.querySelector('#buyingPresetLink').getAttribute('href'),'/#inventory');
+ assert.equal(host.querySelector('#buyingPresetLink').getAttribute('href'),'/#showroom');
  assert.doesNotMatch(decodeURIComponent(host.querySelector('#buyingLoanWa').href),/Stock #A1/);
  assert.match(host.querySelector('#buyingLoanBreakdown').textContent,/196,000/);
+});
+test('choosing stock never guesses a road-tax capacity or class, and clears any old quote from the WhatsApp budget card',t=>{
+ const win=page(t),host=win.document.getElementById('host');
+ renderBuyingTools(host,{vehicles:[
+  {id:'exact',stockId:'A1',make:'BMW',model:'M2',status:'available',priceRm:350000,engineCc:2993},
+  {id:'unknown',stockId:'A2',make:'BMW',model:'Other',status:'available',priceRm:260000,engine:'2.0L'}
+ ]},'en');
+ const select=host.querySelector('#buyingCarPreset'),tax=host.querySelector('#buyingTax');
+ const selectValue=value=>{select.value=value;select.dispatchEvent(new win.Event('change',{bubbles:true}));};
+ const quote=()=>new URL(host.querySelector('#buyingLoanWa').href).searchParams.get('text');
+ selectValue('exact');
+ assert.equal(tax.elements.cc.value,'2993');
+ assert.equal(tax.elements.code.value,'');
+ assert.doesNotMatch(quote(),/LKM road tax/);
+ tax.elements.code.value='AB';
+ tax.elements.code.dispatchEvent(new win.Event('change',{bubbles:true}));
+ assert.match(quote(),/LKM road tax/);
+ selectValue('unknown');
+ assert.equal(tax.elements.cc.value,'');
+ assert.equal(tax.elements.code.value,'');
+ assert.match(quote(),/Stock #A2/);
+ assert.doesNotMatch(quote(),/LKM road tax/);
 });
 test('calculator retains manual price input when no inventory is available',t=>{
  const win=page(t),host=win.document.getElementById('host');renderBuyingTools(host,{vehicles:[]},'zh');

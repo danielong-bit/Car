@@ -6,6 +6,8 @@ import {prepareReportFile} from '../../public/browser-stock.mjs';
 import {File} from 'node:buffer';
 import {normalizeVehicle,vehicleIssues,financeSettings} from '../../public/inventory-domain.mjs';
 import {publicDocument} from '../../lib/cms/contracts.mjs';
+import {publicContent} from '../../content-contracts.mjs';
+import {initialVehicleMarkup} from '../../public/vehicle-initial.mjs';
 
 test('inline estimates cover zero interest, full down payment and invalid input',()=>{
  assert.equal(paymentEstimate(120000,10,5,0).monthly,1800);
@@ -68,4 +70,22 @@ test('missing grades do not invent condition values or advertise an attached rep
  const car=normalizeVehicle({id:'car',stockId:'A1',make:'Toyota',model:'Alphard'});
  const html=conditionMarkup(car,'en',()=> 'https://wa.me/60125686528');
  assert.match(html,/not provided yet/);assert.ok(!html.includes('id="openAuctionReport"'));assert.ok(!html.includes('condition-scores'));
+});
+
+test('hidden auction report URL and metadata do not enter Worker, static snapshot or SSR output',()=>{
+ const proofUrl='/assets/uploads/private-report-xyz.pdf';
+ const car={id:'car',stockId:'A1',make:'Toyota',model:'Alphard',status:'available',auctionGrade:'4.5/B',
+  gallery:[{url:'/assets/cover.jpg'},{url:'https://example.com'+proofUrl,caption:'private report marker',visible:true}],
+  auctionReport:{url:proofUrl,name:'private report marker',visible:false}};
+ assert.equal(normalizeVehicle(car).auctionReport.visible,false);
+ assert.equal(conditionValues(normalizeVehicle(car)).report,null);
+ for(const render of [publicDocument,publicContent]){
+  const d=render({vehicles:[car]});
+  assert.equal(d.vehicles.length,1);
+  assert.doesNotMatch(JSON.stringify(d),/private-report-xyz|private report marker/);
+  assert.doesNotMatch(initialVehicleMarkup(d.vehicles[0],d),/private-report-xyz|private report marker/);
+  const publicCar={...car,auctionReport:{url:'/assets/uploads/public-report-xyz.pdf',name:'Original report',visible:true,privateNote:'internal data'}};
+  const out=render({vehicles:[publicCar]}).vehicles[0].auctionReport;
+  assert.deepEqual(out,{url:'/assets/uploads/public-report-xyz.pdf',name:'Original report'});
+ }
 });

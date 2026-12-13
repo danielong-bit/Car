@@ -57,7 +57,7 @@ export function bindVehicleCalculator(v,finance,lang,wa,pageUrl) {
 
 export function conditionValues(v){
  const example=v.conditionExample===true;
- return {example,auctionGrade:example?'4.5':v.auctionGrade||'',interiorGrade:example?'B':v.interiorGrade||'',report:!example&&v.auctionReport&&validReportUrl(v.auctionReport.url)?v.auctionReport:null};
+ return {example,auctionGrade:example?'4.5':v.auctionGrade||'',interiorGrade:example?'B':v.interiorGrade||'',report:!example&&v.auctionReport&&v.auctionReport.visible!==false&&validReportUrl(v.auctionReport.url)?v.auctionReport:null};
 }
 export function conditionMarkup(v,lang,wa) {
   const tr=translator(lang),e=escapeHtml,none=tr('Not provided','尚未提供','Belum diberikan');

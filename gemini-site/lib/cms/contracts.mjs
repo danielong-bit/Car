@@ -1,4 +1,4 @@
-import {normalizeVehicle,vehicleIssues} from '../../public/inventory-domain.mjs';
+import {normalizeVehicle,vehicleIssues,validReportUrl} from '../../public/inventory-domain.mjs';
 export const authorize = (user, email) => Boolean(user?.email && email && user.email.trim().toLowerCase() === email.trim().toLowerCase());
 export function safeMediaUrl(value) {
   return typeof value === 'string' && ((/^\/(assets|api\/cms\/media)\/[a-zA-Z0-9_./%-]+$/.test(value) && !value.includes('..')) || /^https:\/\/[a-zA-Z0-9.-]+\/[a-zA-Z0-9_./%?=&+-]+$/.test(value));
@@ -15,12 +15,14 @@ const vehicleKeys = ['id','stockId','brand','model','body','year','price','milea
 export function publicDocument(d, opts = {}) {
   const includeWebsiteHidden = Boolean(opts && opts.includeWebsiteHidden);
   const vehicles=(d.vehicles||[]).map(normalizeVehicle).filter(v=>['available','reserved','sold'].includes(v.status)&&(includeWebsiteHidden||!v.websiteHidden)&&(v.status!=='sold'||d.homepage?.showSoldVehicles!==false)).map(v=>{
-    const visibleGallery=v.gallery.filter(m=>m&&m.visible!==false);
+    const report=v.auctionReport;
+    const hideReport=Boolean(report?.url&&(report.visible===false||v.conditionExample===true));
+    const visibleGallery=v.gallery.filter(m=>m&&m.visible!==false&&!(hideReport&&sameMediaUrl(m.url,report.url)));
     const savedCover=String(v.coverImageUrl||v.image||'').trim();
     const coverIdx=savedCover?visibleGallery.findIndex(m=>m.url&&!m.video&&sameMediaUrl(m.url,savedCover)):-1;
     const gallery=coverIdx>0?[visibleGallery[coverIdx],...visibleGallery.slice(0,coverIdx),...visibleGallery.slice(coverIdx+1)]:visibleGallery;
     const galleryUrls=gallery.filter(m=>m.url&&!m.video).map(m=>m.url);
-    const visible={...v,gallery,galleryUrls,coverImageUrl:galleryUrls[0]||'',tour:{page:v.tour?.page,hotspots:[]}};
+    const visible={...v,auctionReport:!hideReport&&validReportUrl(report?.url)?report:null,gallery,galleryUrls,coverImageUrl:galleryUrls[0]||'',tour:{page:v.tour?.page,hotspots:[]}};
     return Object.fromEntries(vehicleKeys.filter(k=>k in visible).map(k=>[k,visible[k]]));
   });
   return {vehicles,stories:(d.stories||[]).filter(s=>s.published&&s.consent==='approved').map(({id,title,caption,image,videoUrl,mediaType,vehicleId,date,hiddenFaces})=>({id,title,caption,image,videoUrl,mediaType,vehicleId,date,hiddenFaces})),tintPackages:Array.isArray(d.tintPackages)?d.tintPackages:undefined,homepage:d.homepage||{},profile:d.profile||{},finance:d.finance||{},articles:(d.articles||[]).filter(a=>a.published).map(({id,title,body})=>({id,title,body}))};

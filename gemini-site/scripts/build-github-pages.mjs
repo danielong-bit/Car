@@ -26,6 +26,7 @@ import {buildUiIslands} from './build-ui-islands.mjs';
 import {ownerSidebarMarkup} from '../public/workbench-navigation.mjs';
 import {initialVehicleMarkup} from '../public/vehicle-initial.mjs';
 import {injectUnifiedHeader} from './header-inject.mjs';
+import {showroomIcons} from './build-showroom-icons.mjs';
 import {welcomeHeadMarkup,welcomeInitialMarkup} from '../public/dashboard-welcome-boot.mjs';
 import {buildFacebookCatalogFeed} from '../public/facebook-catalog.mjs';
 const publicDataPath = path.resolve(projectRoot, process.env.PAGES_SNAPSHOT_PATH || 'data/public-site.json');
@@ -131,9 +132,15 @@ async function ensureTintCarAssets() {
       const s = await stat(dest);
       if (s.size > 10000) return;
     } catch {}
-    const res = await fetch(`https://drive.google.com/uc?export=download&id=${fileId}`, {redirect: 'follow'});
-    if (!res.ok) throw new Error(`Failed to fetch tint asset ${name}: HTTP ${res.status}`);
-    const buf = Buffer.from(await res.arrayBuffer());
+    let buf;
+    if (process.env.OFFLINE_TINT_ASSET_DIR) {
+      // The preview must use local, already-approved assets and never fetch.
+      buf = await readFile(path.join(process.env.OFFLINE_TINT_ASSET_DIR, name));
+    } else {
+      const res = await fetch(`https://drive.google.com/uc?export=download&id=${fileId}`, {redirect: 'follow'});
+      if (!res.ok) throw new Error(`Failed to fetch tint asset ${name}: HTTP ${res.status}`);
+      buf = Buffer.from(await res.arrayBuffer());
+    }
     if (buf.subarray(0, 4).toString('ascii') !== 'RIFF' || buf.subarray(8, 12).toString('ascii') !== 'WEBP') {
       throw new Error(`Invalid WebP payload for ${name}`);
     }
@@ -257,8 +264,8 @@ const VISUAL_TINT_MARKUP = `        <div id="bentoTintTile" class="bento-tile no
           <div id="tintSizeToggle" class="hidden" aria-hidden="true"></div>
           <div class="vt-header">
             <div>
-              <span class="vt-eyebrow">XPEL · 3M WINDOW FILM</span>
-              <h3 class="vt-title">Which one looks like your car?</h3>
+              <h3 class="vt-title" data-i18n="tintTitle">Window tint</h3>
+              <button type="button" id="vtUnsureBtn" aria-controls="vtUnsureWrap" aria-expanded="false" class="vt-unsure-toggle" title="Not sure? Tell us your car model.">Other model?</button>
             </div>
             <div id="vtMatchedChip" class="vt-matched-chip hidden">
               <span id="vtMatchedText"></span>
@@ -267,26 +274,10 @@ const VISUAL_TINT_MARKUP = `        <div id="bentoTintTile" class="bento-tile no
           </div>
 
           <div class="vt-root">
-            <div class="vt-controls-col">
-              <div id="vtCarPicker" class="vt-picker-grid" role="group" aria-label="Select vehicle body type"></div>
-
-              <div class="vt-pkg-section">
-                <div class="vt-pkg-header">
-                  <span class="vt-pkg-kicker">Film Package</span>
-                  <button type="button" id="vtUnsureBtn" aria-expanded="false" class="vt-unsure-toggle">Not sure? Tell us your car model.</button>
-                </div>
-                <div id="vtUnsureWrap" class="hidden">
-                  <input id="vtUnsureInput" type="text" placeholder="e.g. Toyota Crown, Harrier, Alphard" class="vt-unsure-input" aria-label="Your car model" />
-                </div>
-                <div id="tintPackageGrid" class="vt-pkg-grid"></div>
-              </div>
-
-              <div class="vt-quote-bar">
-                <div style="min-width:0;">
-                  <div id="tintSelectedName" class="vt-quote-name">XPEL Titan · Sedan</div>
-                  <div id="tintSelectedPrice" class="vt-quote-price">RM 3,000</div>
-                </div>
-                <a id="tintWhatsappBtn" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="vt-wa-btn"><span>Ask on WhatsApp</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
+            <div class="vt-body-section">
+              <div id="vtCarPicker" class="vt-picker-grid" role="group" aria-label="Which one looks like your car?"></div>
+              <div id="vtUnsureWrap" class="hidden">
+                <input id="vtUnsureInput" type="text" maxlength="80" placeholder="e.g. Toyota Sienta" class="vt-unsure-input" aria-label="Your car model" />
               </div>
             </div>
 
@@ -296,19 +287,34 @@ const VISUAL_TINT_MARKUP = `        <div id="bentoTintTile" class="bento-tile no
                   <button type="button" id="vtModeClear" class="vt-mode-btn" aria-pressed="false">Clear</button>
                   <button type="button" id="vtModeTinted" class="vt-mode-btn" aria-pressed="true">Tinted</button>
                 </div>
-                <span class="vt-badge-illus">Illustration only</span>
               </div>
 
               <div id="vtPreviewViewport" class="vt-stage-viewport"></div>
 
               <div class="vt-stage-footer">
                 <div class="vt-stage-caption-row">
-                  <span id="vtStageCaption" class="vt-stage-caption-strong">Sedan · Tinted glass</span>
-                  <span class="vt-drag-hint">Drag to compare (optional)</span>
+                  <span id="vtStageCaption" class="vt-stage-caption-strong" aria-live="polite">Sedan · Tinted glass</span>
+                  <span class="vt-drag-hint">Drag to compare</span>
                 </div>
                 <input id="vtSplitSlider" type="range" min="0" max="100" value="100" class="vt-split-range" aria-label="Compare Clear and Tinted windows" />
-                <p class="vt-stage-disclaimer">Illustration only — window shade preview does not represent heat rejection or JPJ legal compliance.</p>
+                <p class="vt-stage-disclaimer" data-i18n="tintNotice">Illustration only. Shade does not indicate heat rejection or JPJ compliance.</p>
               </div>
+            </div>
+
+            <div class="vt-pkg-section">
+              <div class="vt-pkg-header">
+                <span class="vt-pkg-kicker" data-i18n="tintFilm">Film</span>
+                <span class="vt-eyebrow">XPEL · 3M</span>
+              </div>
+              <div id="tintPackageGrid" class="vt-pkg-grid"></div>
+            </div>
+
+            <div class="vt-quote-bar">
+              <div class="vt-quote-summary" role="status" aria-atomic="true">
+                <div id="tintSelectedName" class="vt-quote-name"></div>
+                <div id="tintSelectedPrice" class="vt-quote-price"></div>
+              </div>
+              <a id="tintWhatsappBtn" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="vt-wa-btn"><span>Ask on WhatsApp</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
             </div>
           </div>
         </div>
@@ -321,10 +327,10 @@ function injectVisualTintMarkup(html) {
     VISUAL_TINT_MARKUP + '\n',
   );
   if (!out.includes('visual-tint.css')) {
-    out = out.replace('</head>', '  <link rel="stylesheet" href="/visual-tint.css?v=vt-20261212a" />\n</head>');
+    out = out.replace('</head>', '  <link rel="stylesheet" href="/visual-tint.css?v=buyer-20261212c" />\n</head>');
   }
   if (!out.includes('visual-tint.js')) {
-    out = out.replace('</body>', '  <script defer src="/visual-tint.js?v=vt-20261212a"></script>\n</body>');
+    out = out.replace('</body>', '  <script defer src="/visual-tint.js?v=vt-20261212c"></script>\n</body>');
   }
   return out;
 }
@@ -333,6 +339,7 @@ async function renderTemplate(templateName, {route = '', title, bundleCss = true
   let html = await readFile(path.join(templatesPath, templateName), 'utf8');
   if (templateName === 'index.html') html = injectVisualTintMarkup(html);
   html = injectUnifiedHeader(html, templateName);
+  if (templateName === 'index.html') html = await showroomIcons(html, publicAssetsPath, outputDirectory);
   if (title) html = html.replace(/<title>[^<]*<\/title>/i, `<title>${String(title).replaceAll('&','&amp;').replaceAll('<','&lt;')}</title>`);
 
   const canonicalPath = route ? `${basePath}${route.replace(/^\/+|\/+$/g, '')}/` : basePath;
@@ -423,6 +430,8 @@ async function renderTemplate(templateName, {route = '', title, bundleCss = true
 
 async function dashboardPage() {
   const page = await renderTemplate('workbench.html', {route:'studio',title:'Inventory workbench · Danny Recond Select', bundleCss: false});
+  // The Facebook workflow is a dedicated owner surface, not the retired workbench.
+  if (/id=["']studioMain["']/.test(page)) return bundleStylesheets(page);
   const styled = page
     .replace(/<head(?:\s[^>]*)?>/i,match=>match+welcomeHeadMarkup)
     .replace(/<body\b[^>]*>/i,match=>match+welcomeInitialMarkup)
@@ -441,7 +450,8 @@ if (!/^\d{8,15}$/.test(snapshot.document.profile?.phone || '')) {
   throw new Error('The public site snapshot is missing a valid WhatsApp number.');
 }
 const publicData = {
-  ...normalizePublicPaths(publicDocument({...normalizeDocument(snapshot.document),stories:(snapshot.document.stories||[]).map(s=>({...s,published:s.published??true,consent:s.consent??'approved'}))})),
+  // Use recorded permissions, not the editor's defaults, for public handovers.
+  ...normalizePublicPaths(publicDocument({...normalizeDocument(snapshot.document), stories: snapshot.document.stories || []})),
   staticSite: true,
   preview: false,
   revision: snapshot.revision || 0,

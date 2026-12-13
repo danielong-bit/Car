@@ -8,7 +8,7 @@
   const WA_PHONE = '60125686528';
   const BASE = (window.SITE_BASE || '/').replace(/\/$/, '');
   const ASSETS = BASE + '/assets';
-  const NO_PHOTO_PLACEHOLDER = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><rect width="1600" height="900" fill="#18181b"/><text x="800" y="445" fill="#71717a" font-family="system-ui,sans-serif" font-size="38" font-weight="600" text-anchor="middle">No Cover Photo Yet</text><text x="800" y="495" fill="#52525b" font-family="system-ui,sans-serif" font-size="22" text-anchor="middle">Upload photos in Owner Studio</text></svg>');
+  const NO_PHOTO_PLACEHOLDER = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><rect width="1600" height="900" fill="#18181b"/><text x="800" y="445" fill="#71717a" font-family="system-ui,sans-serif" font-size="38" font-weight="600" text-anchor="middle">No Cover Photo Yet</text><text x="800" y="495" fill="#52525b" font-family="system-ui,sans-serif" font-size="22" text-anchor="middle">Add a photo in Website Admin</text></svg>');
   const isPlaceholderMedia = (u) => !u || u === NO_PHOTO_PLACEHOLDER;
   const displayMediaSrc = (u) => (isPlaceholderMedia(u) ? NO_PHOTO_PLACEHOLDER : u);
 
@@ -70,13 +70,6 @@
     },
   ];
 
-  const DELIVERIES = [
-    { title: 'Porsche Collection', sub: 'Glenmarie', img: `${ASSETS}/customer-stories/1.jpeg`, video: 'https://www.tiktok.com/@dannyongg/video/7692969185961446676' },
-    { title: 'Toyota MPV Handover', sub: 'Glenmarie', img: `${ASSETS}/customer-stories/2.jpeg`, video: '' },
-    { title: 'Pre-Delivery Inspection', sub: 'Glenmarie', img: `${ASSETS}/customer-stories/3.jpeg`, video: '' },
-    { title: 'Lexus SUV Handover', sub: 'Glenmarie', img: `${ASSETS}/customer-stories/6.jpeg`, video: '' },
-  ];
-
   const TINT_PACKAGES = [
     { id: 'xpel-titan', label: 'XPEL Titan', prices: { Standard: 3000, SUV: 3400, MPV: 3600 } },
     { id: 'xpel-pro', label: 'XPEL Pro', prices: { Standard: 3400, SUV: 3800, MPV: 4000 } },
@@ -85,17 +78,60 @@
   ];
 
   const I18N = {
-    en: { navStock: 'Stock', navExperience: 'Experience', navShowroom: 'Location', adminBtn: 'Admin', explore: 'Explore', adjust: 'Adjust', specMileage: 'Mileage', specEngine: 'Engine', specMonthly: 'Est. / mo', showroomHeading: 'Showroom.', addCar: 'Add Car', import: 'Import', reset: 'Reset', noMatch: 'No matching units', monthlyBudget: 'Monthly Budget', unitsFit: 'Units Fit', viewMatches: 'View', handovers: 'Handovers.', bookTint: 'Book', copy: 'Copy', compare: 'Compare', inspect: 'Inspect', carsHere: 'Cars Here' },
-    zh: { navStock: '现车', navExperience: '体验', navShowroom: '展厅', adminBtn: '后台', explore: '探索', adjust: '调车', specMileage: '里程', specEngine: '引擎', specMonthly: '预计月供', showroomHeading: '现车展厅。', addCar: '新增车辆', import: '导入', reset: '重置', noMatch: '无匹配车源', monthlyBudget: '月供预算', unitsFit: '辆符合', viewMatches: '查看', handovers: '交车实拍。', bookTint: '预约', copy: '复制', compare: '对比', inspect: '详情', carsHere: '查看此展厅车源' },
-    ms: { navStock: 'Stok', navExperience: 'Pengalaman', navShowroom: 'Lokasi', adminBtn: 'Admin', explore: 'Terokai', adjust: 'Ubah', specMileage: 'Perbatuan', specEngine: 'Enjin', specMonthly: 'Angg. / bln', showroomHeading: 'Bilik Pameran.', addCar: 'Tambah', import: 'Import', reset: 'Reset', noMatch: 'Tiada unit sepadan', monthlyBudget: 'Bajet Bulanan', unitsFit: 'Unit Sesuai', viewMatches: 'Lihat', handovers: 'Serahan.', bookTint: 'Tempah', copy: 'Salin', compare: 'Banding', inspect: 'Lihat', carsHere: 'Kereta Di Sini' },
+    en: { filters: 'Filters', prevCar: 'Previous car', nextCar: 'Next car', featuredStock: 'Featured stock · Shah Alam', stockNumber: 'Stock no.', viewCar: 'View car', browseStock: 'Browse stock', searchStock: 'Search stock', searchHint: 'Model or stock number', available: 'available', estimate: 'est.', saveCar: 'Save', navStock: 'Stock', navExperience: 'Experience', navShowroom: 'Location', adminBtn: 'Admin', explore: 'Explore', adjust: 'Adjust', specMileage: 'Mileage', specEngine: 'Engine', specMonthly: 'Est. / mo', showroomHeading: 'Current stock', addCar: 'Add Car', import: 'Import', reset: 'Reset', noMatch: 'No matching units', monthlyBudget: 'Monthly Budget', unitsFit: 'Units Fit', viewMatches: 'View', handovers: 'Handovers.', bookTint: 'Book', copy: 'Copy', compare: 'Compare', inspect: 'Inspect', carsHere: 'Cars Here' },
+    zh: { filters: '筛选', prevCar: '上一辆', nextCar: '下一辆', featuredStock: '精选现车 · 莎阿南', stockNumber: '库存编号', viewCar: '查看车辆', browseStock: '浏览现车', searchStock: '搜索现车', searchHint: '车型或库存编号', available: '辆现车', estimate: '预估', saveCar: '收藏', navStock: '现车', navExperience: '体验', navShowroom: '展厅', adminBtn: '后台', explore: '探索', adjust: '调车', specMileage: '里程', specEngine: '引擎', specMonthly: '预计月供', showroomHeading: '现车', addCar: '新增车辆', import: '导入', reset: '重置', noMatch: '无匹配车源', monthlyBudget: '月供预算', unitsFit: '辆符合', viewMatches: '查看', handovers: '交车实拍。', bookTint: '预约', copy: '复制', compare: '对比', inspect: '详情', carsHere: '查看此展厅车源' },
+    ms: { filters: 'Tapis', prevCar: 'Kereta sebelumnya', nextCar: 'Kereta seterusnya', featuredStock: 'Stok pilihan · Shah Alam', stockNumber: 'No. stok', viewCar: 'Lihat kereta', browseStock: 'Lihat stok', searchStock: 'Cari stok', searchHint: 'Model atau nombor stok', available: 'tersedia', estimate: 'anggaran', saveCar: 'Simpan', navStock: 'Stok', navExperience: 'Pengalaman', navShowroom: 'Lokasi', adminBtn: 'Admin', explore: 'Terokai', adjust: 'Ubah', specMileage: 'Perbatuan', specEngine: 'Enjin', specMonthly: 'Angg. / bln', showroomHeading: 'Stok semasa', addCar: 'Tambah', import: 'Import', reset: 'Reset', noMatch: 'Tiada unit sepadan', monthlyBudget: 'Bajet Bulanan', unitsFit: 'Unit Sesuai', viewMatches: 'Lihat', handovers: 'Serahan.', bookTint: 'Tempah', copy: 'Salin', compare: 'Banding', inspect: 'Lihat', carsHere: 'Kereta Di Sini' },
   };
+
+  // Labels only: the values used for filtering, sorting and stock-return remain stable.
+  const STOCK_COPY = {
+    en: {
+      status: 'Status', sort: 'Sort', layout: 'Switch layout', saved: 'Saved cars',
+      statusFilter: { all: 'All statuses', 'In Stock': 'In stock', Booked: 'Booked', Sold: 'Sold' },
+      sortSelect: { featured: 'Featured', 'price-asc': 'Price: low to high', 'price-desc': 'Price: high to low', 'year-desc': 'Newest year', 'mileage-asc': 'Lowest mileage' },
+      maxPrice: 'Max price (RM)', invalidPrice: 'Enter an amount, e.g. 350,000', remove: 'Remove', grade: 'Auction grade', inside: 'Interior', noPhoto: 'Photo unavailable', hint: 'Model or stock #',
+      categories: { All: 'All', Performance: 'Performance', Sports: 'Sports', 'Luxury MPV': 'Luxury MPV', 'SUV / Crossover': 'SUV / Crossover' },
+      results: n => `${n} ${n === 1 ? 'result' : 'results'}`, month: 'mo',
+      noMatch: 'No cars match your filters', clear: 'Clear filters', empty: 'No cars listed yet',
+      askStock: 'Ask on WhatsApp', noMatchHelp: 'Tell Danny what you’re looking for.', searchDetail: 'Looking for',
+      cashLimit: 'Max price', monthlyLimit: 'Monthly budget', showroomDetail: 'Showroom', categoryDetail: 'Type',
+      askOpening: 'Hi Danny, do you have any cars that match what I’m looking for?',
+    },
+    zh: {
+      status: '车辆状态', sort: '排序', layout: '切换布局', saved: '已收藏',
+      statusFilter: { all: '全部状态', 'In Stock': '现车', Booked: '已预订', Sold: '已售' },
+      sortSelect: { featured: '精选', 'price-asc': '价格从低到高', 'price-desc': '价格从高到低', 'year-desc': '年份从新到旧', 'mileage-asc': '里程从低到高' },
+      maxPrice: '最高售价 (RM)', invalidPrice: '请输入金额，例如 350,000', remove: '移除', grade: '拍卖评级', inside: '内饰评级', noPhoto: '暂无照片', hint: '车型或库存编号',
+      categories: { All: '全部', Performance: '性能车', Sports: '跑车', 'Luxury MPV': '豪华 MPV', 'SUV / Crossover': 'SUV / 跨界车' },
+      results: n => `找到 ${n} 辆`, month: '月',
+      noMatch: '没有符合条件的车辆', clear: '清除筛选', empty: '暂时没有上架车辆',
+      askStock: 'WhatsApp 问车', noMatchHelp: '把你的找车条件发给 Danny。', searchDetail: '想找',
+      cashLimit: '最高售价', monthlyLimit: '月供预算', showroomDetail: '展厅', categoryDetail: '车型类别',
+      askOpening: 'Hi Danny，请问有符合我要求的车吗？',
+    },
+    ms: {
+      status: 'Status', sort: 'Susun', layout: 'Tukar paparan', saved: 'Kereta disimpan',
+      statusFilter: { all: 'Semua status', 'In Stock': 'Tersedia', Booked: 'Ditempah', Sold: 'Terjual' },
+      sortSelect: { featured: 'Pilihan', 'price-asc': 'Harga: rendah ke tinggi', 'price-desc': 'Harga: tinggi ke rendah', 'year-desc': 'Tahun terkini', 'mileage-asc': 'Perbatuan terendah' },
+      maxPrice: 'Harga maks. (RM)', invalidPrice: 'Masukkan nilai, cth. 350,000', remove: 'Buang', grade: 'Gred lelong', inside: 'Dalaman', noPhoto: 'Tiada gambar', hint: 'Model atau no. stok',
+      categories: { All: 'Semua', Performance: 'Prestasi', Sports: 'Kereta sport', 'Luxury MPV': 'MPV mewah', 'SUV / Crossover': 'SUV / Crossover' },
+      results: n => `${n} padanan`, month: 'bln',
+      noMatch: 'Tiada kereta yang sepadan', clear: 'Kosongkan penapis', empty: 'Belum ada kereta disenaraikan',
+      askStock: 'Tanya di WhatsApp', noMatchHelp: 'Beritahu Danny kereta yang anda cari.', searchDetail: 'Carian',
+      cashLimit: 'Harga maksimum', monthlyLimit: 'Bajet bulanan', showroomDetail: 'Bilik pameran', categoryDetail: 'Jenis',
+      askOpening: 'Hai Danny, ada kereta yang sepadan dengan apa yang saya cari?',
+    },
+  };
+  const stockCopy = () => STOCK_COPY[state.lang] || STOCK_COPY.en;
+  const statusLabel = status => stockCopy().statusFilter[status] || status;
 
   function loadPref(k, fb) { try { return localStorage.getItem(k) || fb; } catch (e) { return fb; } }
   function savePref(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function loadSavedIds() { try { const r = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
   function saveSavedIds() { try { localStorage.setItem(SAVED_KEY, JSON.stringify(state.savedIds)); } catch (e) {} }
+  const DEFAULT_HOURS = 'Mon–Sat 10–5 · Sun 11–4';
   function loadSiteConfig() {
-    const def = { brandTitle: 'DANNY RECON', brandSub: 'SELECT', whatsapp: WA_PHONE, hours: 'Mon–Sat 10–5 · Sun 11–4', portrait: null, showBudget: true, showHandovers: true, showTint: true, showMap: true };
+    const def = { brandTitle: 'DANNY RECOND', brandSub: 'SELECT', whatsapp: WA_PHONE, hours: DEFAULT_HOURS, portrait: null, showBudget: true, showHandovers: true, showTint: true, showMap: true };
     try { const raw = localStorage.getItem(SITE_CFG_KEY); return raw ? { ...def, ...JSON.parse(raw) } : def; } catch (e) { return def; }
   }
   function saveSiteConfig() { try { localStorage.setItem(SITE_CFG_KEY, JSON.stringify(state.siteConfig)); } catch (e) {} }
@@ -185,7 +221,7 @@
       price: Number(v.priceRm ?? v.price) || 0,
       status,
       origin: v.origin || 'Japan Spec',
-      mileage: v.mileage || (v.mileageKm ? Number(v.mileageKm).toLocaleString('en-MY') + ' km' : '—'),
+      mileage: v.mileage || (v.mileageKm || v.mileageKm === 0 ? Number(v.mileageKm).toLocaleString('en-MY') + ' km' : '—'),
       engine: v.engine || '—',
       color: v.exteriorColor || v.color || '—',
       image: rawCover ? fixMediaAsset(rawCover) : '',
@@ -256,7 +292,7 @@
     if (Number(car.year) !== Number(snap.year)) mark('year', ['year', 'manufactureYear']);
     if (Number(car.price) !== Number(snap.price)) mark('price', ['price', 'priceRm']);
     if (car.status !== snap.status) mark('status', ['status']);
-    if (car.mileage !== snap.mileage) mark('mileage', ['mileage']);
+    if (car.mileage !== snap.mileage) mark('mileage', ['mileage', 'mileageKm']);
     if (car.engine !== snap.engine || Number(car.cc || 0) !== Number(snap.cc || 0)) mark('engine', ['engine', 'engineCc']);
     if (car.color !== snap.color) mark('color', ['color', 'exteriorColor']);
     if (car.showroomId !== snap.showroomId) mark('showroomId', ['location', 'showroomId']);
@@ -266,7 +302,7 @@
       if (!s) return '';
       try { const parsed = new URL(s, location.origin); return parsed.origin === location.origin ? parsed.pathname + parsed.search : parsed.href; } catch { return s; }
     };
-    if (!sameMediaUrl(car.image, snap.image) || String(car.coverPhotoId || '') !== String(snap.coverPhotoId || '')) mark('image', ['image', 'coverImageUrl', 'coverPhotoId']);
+    if (((car.image || snap.image) && !sameMediaUrl(car.image, snap.image)) || String(car.coverPhotoId || '') !== String(snap.coverPhotoId || '')) mark('image', ['image', 'coverImageUrl', 'coverPhotoId']);
     if (Number(car.focalX ?? 50) !== Number(snap.focalX ?? 50) || Number(car.focalY ?? 54) !== Number(snap.focalY ?? 54) || Number(car.zoom ?? 100) !== Number(snap.zoom ?? 100)) {
       mark('focal', ['focalX', 'focalY', 'zoom']);
     }
@@ -288,6 +324,30 @@
     return { uiFields, cmsFields: Array.from(cmsFields) };
   }
 
+  // The showroom uses the display string, but sorting and the catalog also need numeric km.
+  function ownerMileageFields(value) {
+    const reading = String(value ?? '').trim();
+    if (!reading || reading === '—') return { mileage: '', mileageKm: null };
+    const match = reading.match(/^(\d+|\d{1,3}(?:,\d{3})+)\s*(?:km)?$/i);
+    if (!match) return null;
+    const km = Number(match[1].replaceAll(',', ''));
+    return Number.isSafeInteger(km) ? { mileage: km.toLocaleString('en-MY') + ' km', mileageKm: km } : null;
+  }
+
+  function validateEditedMileage(car) {
+    if (!state.editIsNew && state.editSnapshot?.mileage === car.mileage) return true;
+    const fields = ownerMileageFields(car.mileage);
+    if (fields) { car.mileage = fields.mileage; return true; }
+    const field = document.getElementById('editMileage');
+    const message = 'Enter whole kilometres, e.g. 25,000 km, or leave blank.';
+    field?.focus?.();
+    field?.setCustomValidity?.(message);
+    field?.reportValidity?.();
+    field?.setCustomValidity?.('');
+    showToast(message);
+    return false;
+  }
+
   function toCmsVehicle(car, editedFields = null) {
     const raw = car._raw ? structuredClone(car._raw) : {};
     const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
@@ -300,7 +360,7 @@
       if (editedFields.has('year')) { out.year = car.year; out.manufactureYear = car.year; }
       if (editedFields.has('price')) { out.price = car.price; out.priceRm = car.price; }
       if (editedFields.has('status')) { out.status = car.status === 'Sold' ? 'sold' : car.status === 'Booked' ? 'reserved' : 'available'; }
-      if (editedFields.has('mileage')) { out.mileage = car.mileage; }
+      if (editedFields.has('mileage')) Object.assign(out, ownerMileageFields(car.mileage) || { mileage: car.mileage, mileageKm: null });
       if (editedFields.has('engine')) { out.engine = car.engine; out.engineCc = car.cc || out.engineCc || null; }
       if (editedFields.has('color')) { out.color = car.color; out.exteriorColor = car.color; }
       if (editedFields.has('showroomId')) { out.location = sr.label; out.showroomId = car.showroomId; }
@@ -326,7 +386,7 @@
       price: car.price,
       priceRm: car.price,
       status: car.status === 'Sold' ? 'sold' : car.status === 'Booked' ? 'reserved' : 'available',
-      mileage: car.mileage,
+      ...(ownerMileageFields(car.mileage) || { mileage: car.mileage }),
       engine: car.engine,
       engineCc: car.cc || raw.engineCc || null,
       color: car.color,
@@ -351,11 +411,13 @@
   const state = {
     vehicles: INITIAL_VEHICLES,
     deletedVehicles: [],
+    publicDocument: BOOT_CMS_DOC,
+    ownerVehicles: [],
     cmsDocument: BOOT_CMS_DOC,
     publishedDocument: BOOT_CMS_DOC ? structuredClone(BOOT_CMS_DOC) : null,
     draftRevision: 0,
     heroId: INITIAL_VEHICLES[0]?.id || null,
-    lang: loadPref(LANG_KEY, 'en'),
+    lang: window.DannyLang?.get?.() || loadPref(LANG_KEY, 'en'),
     theme: loadPref(THEME_KEY, 'obsidian'),
     ownerAuthed: false,
     ownerMode: false,
@@ -365,6 +427,7 @@
     search: '',
     sort: 'featured',
     maxBudgetFilter: null,
+    maxPrice: null,
     showroomFilter: null,
     savedIds: loadSavedIds(),
     savedOnly: false,
@@ -391,7 +454,6 @@
     siteConfig: loadSiteConfig(),
     undoStack: null,
     hiddenLandingVehicle: window.CMS_DATA?.hiddenLandingVehicle ? mapCmsVehicle(window.CMS_DATA.hiddenLandingVehicle) : null,
-    pendingEditCarId: null,
   };
 
   function findCarForDetail(carId) {
@@ -403,8 +465,54 @@
   }
 
   // === CLOUDFLARE WORKER LIVE DATA & SERVER-SIDE AUTH ===
+  // The buyer surface always reads state.vehicles. Edits use a separate,
+  // authenticated working set; closing Admin is never an implicit publish.
+  let ownerSessionPending = true;
+  let ownerSessionToken = 0;
+  let publicReadVersion = 0;
+  const isWebsiteListing = (row) => Boolean(row && !row.websiteHidden &&
+    (row.status === 'available' || row.status === 'reserved' ||
+      (row.status === 'sold' && state.publishedDocument?.homepage?.showSoldVehicles)));
+
+  function hydrateAdmin(payload) {
+    const published = payload?.published?.document || state.publicDocument || { vehicles: [] };
+    const draft = payload?.draft?.document || published;
+    if (!Array.isArray(draft.vehicles) || !Array.isArray(published.vehicles)) return false;
+    state.cmsDocument = structuredClone(draft);
+    state.publishedDocument = structuredClone(published);
+    state.draftRevision = Number(payload?.draft?.revision ?? 0);
+    const byId = new Map(published.vehicles.map(v => [v.id, v]));
+    for (const v of draft.vehicles) byId.set(v.id, v);
+    const rows = [...byId.values()];
+    state.ownerVehicles = rows.filter(v => !v.websiteHidden && v.status !== 'archived').map(mapCmsVehicle);
+    state.deletedVehicles = [];
+    syncArchivedVehiclesFromCms({ vehicles: rows });
+    return true;
+  }
+
+  function clearAdminSession() {
+    ownerSessionToken++;
+    state.ownerAuthed = state.ownerMode = false;
+    state.ownerVehicles = [];
+    state.deletedVehicles = [];
+    state.draftRevision = 0;
+    state.cmsDocument = state.publicDocument;
+    state.publishedDocument = state.publicDocument ? structuredClone(state.publicDocument) : null;
+    state.activeEditId = state.editSnapshot = null;
+    state.editIsNew = state.editDirty = false;
+    adminFilter = 'all';
+    document.getElementById('adminStockSearch').value = '';
+    document.getElementById('adminInventoryList').innerHTML = '';
+    document.getElementById('adminDeletedList').innerHTML = '';
+    document.getElementById('ownerGalleryStrip').innerHTML = '';
+    document.getElementById('ownerPreviewImg').removeAttribute?.('src');
+    closeAllModals();
+    syncAuthChrome(); renderHero(); renderGrid();
+  }
+
   async function loadLivePublishedData(force = false) {
-    if (!force && window.CMS_CONTENT_CURRENT && state.cmsDocument) return;
+    if (!force && window.CMS_CONTENT_CURRENT && state.publicDocument) return;
+    const version = ++publicReadVersion;
     try {
       const qKey = new URLSearchParams(location.search).get('vehicle') || new URLSearchParams(location.search).get('car') || '';
       const pubEndpoint = qKey ? `/api/content/published?resolveHiddenVehicle=${encodeURIComponent(qKey)}` : '/api/content/published';
@@ -412,47 +520,53 @@
       if (!res.ok) return;
       const data = await res.json();
       const doc = data?.document || data;
-      if (doc && Array.isArray(doc.vehicles)) {
-        state.cmsDocument = doc;
-        state.publishedDocument = structuredClone(doc);
+      if (doc && Array.isArray(doc.vehicles) && version === publicReadVersion) {
+        state.publicDocument = doc;
+        if (!state.ownerAuthed) {
+          state.cmsDocument = doc;
+          state.publishedDocument = structuredClone(doc);
+        }
         state.vehicles = doc.vehicles.map(mapCmsVehicle);
         state.hiddenLandingVehicle = doc.hiddenLandingVehicle ? mapCmsVehicle(doc.hiddenLandingVehicle) : null;
         state.heroId = state.vehicles[0]?.id || null;
         renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderDeliveries(); renderLocations();
-        if (!state.activeDetailId) checkDeepLink();
+        if (!state.activeDetailId && !/^#(?:admin$|edit=)/.test(location.hash)) checkDeepLink();
       }
     } catch (e) {}
   }
 
   async function checkServerSession() {
+    const token = ++ownerSessionToken;
     try {
       const res = await fetch('/api/owner/content', { credentials: 'same-origin' });
-      if (res.ok) {
-        const payload = await res.json();
-        const doc = payload?.draft?.document || payload?.published?.document;
-        if (doc) state.cmsDocument = doc;
-        if (payload?.published?.document) state.publishedDocument = payload.published.document;
-        else if (doc && !state.publishedDocument) state.publishedDocument = structuredClone(doc);
-        syncArchivedVehiclesFromCms(doc);
-        state.draftRevision = Number(payload?.draft?.revision ?? payload?.published?.revision ?? 0);
+      const payload = res.ok ? await res.json() : null;
+      if (token !== ownerSessionToken) return false;
+      if (res.ok && hydrateAdmin(payload)) {
         state.ownerAuthed = true;
         state.ownerMode = true;
         syncAuthChrome(); renderHero(); renderGrid(); renderAdminPanel();
-        if (state.pendingEditCarId) {
-          const editTarget = state.pendingEditCarId;
-          state.pendingEditCarId = null;
-          openOwnerDrawer(editTarget);
-        }
-      } else {
-        state.ownerAuthed = false;
-        state.ownerMode = false;
-        syncAuthChrome();
+        return true;
       }
-    } catch (e) {
+    } catch (e) {}
+    if (token === ownerSessionToken) {
       state.ownerAuthed = false;
       state.ownerMode = false;
       syncAuthChrome();
     }
+    return false;
+  }
+
+  // Reconcile only the car acknowledged by the server, never another draft.
+  function updatePublicRow(id, index = state.vehicles.length) {
+    ++publicReadVersion;
+    const raw = state.publishedDocument?.vehicles?.find(v => v.id === id);
+    const previous = state.vehicles.findIndex(v => v.id === id);
+    if (previous !== -1) state.vehicles.splice(previous, 1);
+    if (isWebsiteListing(raw)) {
+      const row = mapCmsVehicle(raw);
+      state.vehicles.splice(previous < 0 ? Math.min(index, state.vehicles.length) : previous, 0, row);
+    }
+    if (!state.vehicles.some(v => v.id === state.heroId)) state.heroId = state.vehicles[0]?.id || null;
   }
 
   async function compressImageForUpload(file, maxEdge = 1600, quality = 0.85) {
@@ -509,7 +623,7 @@
   async function saveDraftToCloudflare(opts = {}) {
     if (!state.ownerAuthed) return { ok: false, error: 'Please sign in first.' };
     const { vehicleId = null, editedFields = null, cmsFields = null, isNew = false } = opts || {};
-    const car = state.vehicles.find((v) => v.id === vehicleId) || null;
+    const car = state.ownerVehicles.find((v) => v.id === vehicleId) || null;
     if (!car) return { ok: false, error: 'Vehicle not found.' };
     const updatedCmsCar = toCmsVehicle(car, isNew ? null : editedFields);
     const isFieldPatch = Boolean(!isNew && Array.isArray(cmsFields) && cmsFields.length);
@@ -536,7 +650,7 @@
         return { ok: false, conflict: true, error: msg };
       }
       if (res.status === 401) {
-        state.ownerAuthed = false; state.ownerMode = false; syncAuthChrome();
+        clearAdminSession();
         const msg = 'Session expired — please sign in again';
         showToast(msg);
         return { ok: false, error: msg };
@@ -573,139 +687,6 @@
       showToast('Network error while saving draft');
       return { ok: false, error: 'Network error while saving draft.' };
     }
-  }
-
-  let savePublishTimer = null;
-  async function publishToCloudflare(immediate = false, opts = {}) {
-    if (!state.ownerAuthed) return false;
-    const run = async () => {
-      state.publishing = true;
-      const baseDoc = state.cmsDocument ? structuredClone(state.cmsDocument) : { vehicles: [], stories: [], homepage: {}, profile: { name: 'Danny', phone: WA_PHONE }, finance: {}, articles: [], tintPackages: [] };
-      const { vehicleId = null, editedFields = null, cmsFields = null, isNew = false } = opts || {};
-      let updatedCar = null;
-      let updatedCmsCar = null;
-      let scope = null;
-      if (vehicleId) {
-        updatedCar = state.vehicles.find((v) => v.id === vehicleId) || null;
-        if (updatedCar) {
-          updatedCmsCar = toCmsVehicle(updatedCar, isNew ? null : editedFields);
-          const list = Array.isArray(baseDoc.vehicles) ? baseDoc.vehicles : [];
-          const existingIdx = list.findIndex((x) => x && x.id === vehicleId);
-          if (existingIdx >= 0) {
-            list[existingIdx] = updatedCmsCar;
-          } else {
-            const uiIdx = state.vehicles.findIndex((v) => v.id === vehicleId);
-            const insertAt = Math.max(0, Math.min(list.length, uiIdx >= 0 ? uiIdx : 0));
-            list.splice(insertAt, 0, updatedCmsCar);
-          }
-          baseDoc.vehicles = list;
-          if (!isNew && Array.isArray(cmsFields) && cmsFields.length) {
-            scope = { collection: 'vehicles', id: vehicleId, fields: cmsFields };
-          } else {
-            scope = { collection: 'vehicles', id: vehicleId };
-          }
-        }
-      } else {
-        state.publishing = false;
-        showToast('Open Owner Studio (/studio/) to publish full stock changes safely.');
-        return false;
-      }
-      if (!updatedCmsCar || !scope) {
-        state.publishing = false;
-        showToast('Open Owner Studio (/studio/) to publish full stock changes safely.');
-        return false;
-      }
-      const isFieldPatch = Boolean(scope && Array.isArray(scope.fields) && scope.fields.length && updatedCmsCar);
-      const patchObj = isFieldPatch
-        ? Object.fromEntries(scope.fields.filter((k) => Object.prototype.hasOwnProperty.call(updatedCmsCar, k)).map((k) => [k, updatedCmsCar[k]]))
-        : null;
-      const payload = isFieldPatch
-        ? { baseRevision: state.draftRevision, scope, patch: patchObj }
-        : { baseRevision: state.draftRevision, scope, item: updatedCmsCar };
-      try {
-        const res = await fetch('/api/owner/publish', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify(payload),
-        });
-        if (res.status === 409) {
-          const err = await res.json().catch(() => ({}));
-          showToast(err.error || 'A newer version was saved in another tab. Reload before saving to avoid overwriting it.');
-          return false;
-        }
-        if (res.status === 401) {
-          state.ownerAuthed = false; state.ownerMode = false; syncAuthChrome();
-          showToast('Session expired — please sign in again');
-          return false;
-        }
-        if (res.ok) {
-          const okData = await res.json().catch(() => ({}));
-          if (okData.revision != null) state.draftRevision = Number(okData.revision);
-          if (isFieldPatch && patchObj) {
-            if (state.cmsDocument && Array.isArray(state.cmsDocument.vehicles)) {
-              const docIdx = state.cmsDocument.vehicles.findIndex((x) => x && x.id === vehicleId);
-              if (docIdx >= 0) {
-                state.cmsDocument.vehicles[docIdx] = { ...state.cmsDocument.vehicles[docIdx], ...structuredClone(patchObj) };
-              }
-            }
-            if (updatedCar) {
-              updatedCar._raw = { ...(updatedCar._raw || {}), ...structuredClone(patchObj) };
-              delete updatedCar._newAuctionReport;
-            }
-          } else {
-            state.cmsDocument = baseDoc;
-            if (updatedCar && updatedCmsCar) {
-              updatedCar._raw = structuredClone(updatedCmsCar);
-              delete updatedCar._newAuctionReport;
-            } else {
-              const byId = new Map((baseDoc.vehicles || []).map((x) => [x.id, x]));
-              state.vehicles.forEach((v) => {
-                if (byId.has(v.id)) {
-                  v._raw = structuredClone(byId.get(v.id));
-                  delete v._newAuctionReport;
-                }
-              });
-            }
-          }
-          if (okData.published !== false && !okData.draftOnly) {
-            if (!state.publishedDocument) state.publishedDocument = { vehicles: [], stories: [], homepage: {}, profile: { name: 'Danny', phone: WA_PHONE }, finance: {}, articles: [], tintPackages: [] };
-            const pList = Array.isArray(state.publishedDocument.vehicles) ? state.publishedDocument.vehicles : [];
-            const pIdx = pList.findIndex((x) => x && x.id === vehicleId);
-            if (isFieldPatch && patchObj && pIdx >= 0) {
-              pList[pIdx] = { ...pList[pIdx], ...structuredClone(patchObj) };
-            } else if (updatedCmsCar) {
-              if (pIdx >= 0) pList[pIdx] = structuredClone(updatedCmsCar);
-              else pList.push(structuredClone(updatedCmsCar));
-            }
-            state.publishedDocument.vehicles = pList;
-          }
-          const pubSid = updatedCar ? (getVehicleStockId(updatedCar) || updatedCar.id) : '';
-          showToast((okData.draftOnly || okData.published === false)
-            ? 'Saved to draft only. Use Publish to website to go live.'
-            : (pubSid ? `Published Stock #${pubSid} to website ✓` : 'Published to website ✓'));
-          renderAdminPanel();
-          return true;
-        } else {
-          const err = await res.json().catch(() => ({}));
-          showToast(err.error || 'Could not publish');
-          return false;
-        }
-      } catch (e) {
-        showToast('Network error while publishing');
-        return false;
-      } finally {
-        state.publishing = false;
-      }
-    };
-    clearTimeout(savePublishTimer);
-    if (immediate) return run();
-    savePublishTimer = setTimeout(run, 800);
-    return true;
-  }
-
-  function saveVehicles(opts = {}) {
-    if (state.ownerAuthed) publishToCloudflare(false, opts);
   }
 
   const formatRM = (n) => 'RM ' + Math.max(0, Math.round(Number(n) || 0)).toLocaleString('en-MY');
@@ -761,7 +742,7 @@
     if (delayClass) el.classList.add(delayClass);
   }
   const calcMonthly = (price, down, yrs, rate) => {
-    const fin = state.cmsDocument?.finance || {};
+    const fin = state.publishedDocument?.finance || {};
     const d = down ?? (Number.isFinite(Number(fin.downPayment)) ? Number(fin.downPayment) : 10);
     const y = yrs ?? (Number.isFinite(Number(fin.tenure)) ? Number(fin.tenure) : 9);
     const rt = rate ?? (Number.isFinite(Number(fin.rate)) ? Number(fin.rate) : 2.5);
@@ -787,7 +768,35 @@
     if (cc <= 3000) return Math.round(880 + (cc - 2500) * 2.5);
     return Math.round(2130 + (cc - 3000) * 4.5);
   };
-  const t = (k) => (I18N[state.lang] && I18N[state.lang][k]) || I18N.en[k] || k;
+  const SERVICE_COPY = {
+    en: { tintTitle: 'Window tint', tintFilm: 'Choose a film', tintNotice: 'Illustration only. Shade does not indicate heat rejection or JPJ compliance.', budgetView: 'View matching cars', deliveriesTitle: 'Handovers', previewMap: 'Preview map', downLabel: 'down', yearsLabel: 'yr' },
+    zh: { tintTitle: '汽车隔热膜', tintFilm: '隔热膜配套', tintNotice: '仅供示意。深浅不代表隔热性能或是否符合 JPJ 规定。', budgetView: '查看符合预算的现车', deliveriesTitle: '交车实拍', previewMap: '预览地图', downLabel: '首付', yearsLabel: '年' },
+    ms: { tintTitle: 'Tint cermin', tintFilm: 'Pilih pakej', tintNotice: 'Ilustrasi sahaja. Warna bukan ukuran penolakan haba atau pematuhan JPJ.', budgetView: 'Lihat kereta sepadan', deliveriesTitle: 'Serahan', previewMap: 'Pratonton peta', downLabel: 'deposit', yearsLabel: 'thn' },
+  };
+  const VISIT_COPY = {
+    en: {
+      visitTitle: 'Showrooms', copyAddress: 'Copy address', copied: 'Address copied', viewHere: 'View cars',
+      nearest: 'Find nearest', locating: 'Locating…', unavailable: 'Location unavailable', permission: 'Allow location access to find the nearest showroom.',
+      mapArea: 'Area', mapClose: 'Close-up', mapDark: 'Dark', mapStreet: 'Street', mapSatellite: 'Satellite',
+      contactHours: 'Mon–Sat 10am–5pm · Sun 11am–4pm', open: 'Open now', appointment: 'By appointment', call: 'Call Danny',
+      prevHandover: 'Previous handover', nextHandover: 'Next handover',
+    },
+    ms: {
+      visitTitle: 'Bilik pameran', copyAddress: 'Salin alamat', copied: 'Alamat disalin', viewHere: 'Lihat kereta',
+      nearest: 'Cari terdekat', locating: 'Mencari lokasi…', unavailable: 'Lokasi tidak tersedia', permission: 'Benarkan akses lokasi untuk cari bilik pameran terdekat.',
+      mapArea: 'Kawasan', mapClose: 'Dekat', mapDark: 'Gelap', mapStreet: 'Jalan', mapSatellite: 'Satelit',
+      contactHours: 'Isn–Sab 10 pagi–5 ptg · Ahd 11 pagi–4 ptg', open: 'Buka sekarang', appointment: 'Dengan janji temu', call: 'Hubungi Danny',
+      prevHandover: 'Serahan sebelumnya', nextHandover: 'Serahan seterusnya',
+    },
+    zh: {
+      visitTitle: '展厅位置', copyAddress: '复制地址', copied: '已复制地址', viewHere: '查看现车',
+      nearest: '查找最近的展厅', locating: '正在定位…', unavailable: '无法获取位置', permission: '请允许定位以查找最近的展厅。',
+      mapArea: '周边', mapClose: '近景', mapDark: '深色', mapStreet: '街道', mapSatellite: '卫星',
+      contactHours: '周一至周六 10:00–17:00 · 周日 11:00–16:00', open: '营业中', appointment: '请先预约', call: '致电 Danny',
+      prevHandover: '上一张交车照', nextHandover: '下一张交车照',
+    },
+  };
+  const t = (k) => I18N[state.lang]?.[k] || SERVICE_COPY[state.lang]?.[k] || VISIT_COPY[state.lang]?.[k] || I18N.en[k] || SERVICE_COPY.en[k] || VISIT_COPY.en[k] || k;
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const statusPillClass = (st) => st === 'In Stock' ? 'status-pill-stock' : st === 'Booked' ? 'status-pill-booked' : 'status-pill-sold';
   const statusDotColor = (st) => st === 'In Stock' ? 'bg-emerald-400' : st === 'Booked' ? 'bg-amber-400' : 'bg-rose-400';
@@ -927,21 +936,44 @@
     const c = state.siteConfig;
     document.getElementById('siteBrandTitle').textContent = c.brandTitle;
     document.getElementById('siteBrandSub').textContent = c.brandSub;
-    document.getElementById('siteHoursText').textContent = c.hours;
+    updateOpenStatus();
     if (c.portrait) document.getElementById('dannyPortraitImg').src = c.portrait;
     document.getElementById('navPublicWhatsapp').href = `https://wa.me/${c.whatsapp}`;
+    const contact = document.getElementById('dannyContactLink');
+    if (contact && c.whatsapp) contact.href = document.getElementById('navPublicWhatsapp').href;
     document.getElementById('bentoBudgetTile').classList.toggle('hidden', !c.showBudget);
-    document.getElementById('bentoHandoversTile').classList.toggle('hidden', !c.showHandovers);
+    document.getElementById('bentoHandoversTile').classList.toggle('hidden', !c.showHandovers || !getDeliveries().length);
     document.getElementById('bentoTintTile').classList.toggle('hidden', !c.showTint);
     document.getElementById('location').classList.toggle('hidden', !c.showMap);
+    const footer = document.querySelector('footer[data-dr-footer]');
+    if (footer) {
+      footer.querySelector('[href="#bentoTintTile"]').hidden = !c.showTint;
+      footer.querySelector('[href="#location"]').hidden = !c.showMap;
+      syncFooterChat();
+    }
   }
 
   function updateOpenStatus() {
+    const { hours, whatsapp } = state.siteConfig;
+    const call = document.getElementById('dannyCallLink');
+    // Keep Call, the printed number and WhatsApp tied to the same contact.
+    const phone = String(whatsapp || WA_PHONE).replace(/[^0-9]/g, '');
+    const display = ('+' + phone).replace(/^\+60(1\d)(\d{3,4})(\d{4})$/, '0$1-$2 $3');
+    call.href = 'tel:+' + phone;
+    call.setAttribute('aria-label', t('call') + ' ' + display);
+    const number = call.querySelector('span');
+    if (number) number.textContent = display;
+    const regular = hours === DEFAULT_HOURS;
+    document.getElementById('siteHoursText').textContent = regular ? t('contactHours') : hours;
+    // The owner's free-text override may be different. Never invent an open status for it.
+    const dot = document.getElementById('liveOpenDot');
+    const label = document.getElementById('liveOpenLabel');
+    dot.hidden = label.hidden = !regular;
+    if (!regular) return;
     const myt = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kuala_Lumpur' }));
     const open = myt.getDay() === 0 ? (myt.getHours() >= 11 && myt.getHours() < 16) : (myt.getHours() >= 10 && myt.getHours() < 17);
-    document.getElementById('liveOpenDot').className = 'w-2 h-2 rounded-full ' + (open ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400');
-    document.getElementById('liveOpenLabel').textContent = open ? 'Open Now' : 'By Appointment';
-    document.getElementById('liveOpenLabel').className = 'text-[11px] font-bold uppercase tracking-wider ' + (open ? 'text-emerald-500' : 'text-amber-500');
+    dot.className = open ? 'contact-open' : 'contact-appointment';
+    label.textContent = open ? t('open') : t('appointment');
   }
 
   let iconRaf = 0;
@@ -993,166 +1025,304 @@
     themeTransitionTimer = setTimeout(() => { root.classList.remove('theme-transitioning'); }, 240);
   }
 
+  function syncFooterChat() {
+    const chat = document.getElementById('footerChat');
+    if (!chat) return;
+    chat.hidden = !state.siteConfig.whatsapp;
+    chat.href = waUrl(detailText('Hi Danny, which cars are available to view?', 'Danny，你好！请问目前有哪些现车可以看？', 'Hai Danny, kereta mana yang boleh saya lihat sekarang?'));
+  }
+
   function applyLanguage() {
+    syncFooterChat();
+    const labels = stockCopy();
+    for (const [id, name] of [['statusFilter', labels.status], ['sortSelect', labels.sort]]) {
+      const select = document.getElementById(id);
+      select.setAttribute('aria-label', name);
+      for (const option of select.options || []) option.textContent = labels[id][option.value] || option.textContent;
+      syncAppleSelect(select);
+    }
+    const layout = document.getElementById('layoutMorphBtn');
+    layout.title = labels.layout;
+    layout.setAttribute('aria-label', labels.layout);
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.getAttribute('data-i18n')); });
     document.querySelectorAll('.lang-btn').forEach((btn) => {
       const act = btn.dataset.lang === state.lang;
       btn.className = 'lang-btn px-2.5 py-1 rounded-full transition-all ' + (act ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-sm' : 'text-[var(--text-secondary)]');
     });
+    updateOpenStatus();
+    document.getElementById('deliveryPrev').setAttribute('aria-label', t('prevHandover'));
+    document.getElementById('deliveryNext').setAttribute('aria-label', t('nextHandover'));
+    const searchInput = document.getElementById('searchInput');
+    searchInput.placeholder = labels.hint;
+    const ceiling = document.getElementById('stockMaxPrice');
+    ceiling.placeholder = labels.maxPrice;
+    ceiling.setAttribute('aria-label', labels.maxPrice);
+    if (ceiling.validity?.customError) setStockPriceError(labels.invalidPrice);
+    searchInput.setAttribute('aria-label', t('searchStock'));
+    document.getElementById('clearFiltersBtn').textContent = labels.clear;
+    renderCompareDock();
+    updateBudgetBento();
+    renderLocations();
     document.getElementById('mobileLangBtn').textContent = state.lang === 'zh' ? '中文' : state.lang.toUpperCase();
   }
 
+  const displayMake = (brand) => /^bmw$/i.test(brand) ? 'BMW' : brand;
+  const displayTrim = (value) => String(value ?? '').split('·').map((part) => part.trim()).filter((part) => part && !/^(base|—|-)$/i.test(part)).join(' · ');
+
   function renderHero() {
     const car = state.vehicles.find((v) => v.id === state.heroId) || state.vehicles[0];
+    const stage = document.getElementById('heroStageWrap');
+    const dock = document.getElementById('heroSwitcherDock');
+    const focusedSwitch = document.activeElement?.parentElement === dock ? document.activeElement.dataset.heroStep : '';
+    stage.hidden = !car;
+    document.getElementById('heroPrice').hidden = !car;
+    dock.hidden = !car || state.vehicles.length < 2;
+    document.getElementById('heroVehicleInfo').hidden = !car;
+    document.getElementById('heroFallback').hidden = Boolean(car);
+    document.getElementById('heroInspectBtn').hidden = !car;
+    document.getElementById('heroWhatsappLink').hidden = !car;
     if (!car) {
       state.heroId = null;
-      const dock = document.getElementById('heroSwitcherDock'); if (dock) dock.innerHTML = '';
-      const cnt = document.getElementById('heroCounter'); if (cnt) cnt.textContent = '00 / 00';
+      dock.textContent = '';
+      document.getElementById('heroQuickEditBtn').classList.add('hidden');
       return;
     }
     state.heroId = car.id;
     const idx = state.vehicles.findIndex((v) => v.id === car.id);
     const img = document.getElementById('heroImage');
-    img.alt = `${car.brand} ${car.model}`;
-    img.style.objectPosition = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`;
-    img.style.transformOrigin = `${car.focalX ?? 50}% ${car.focalY ?? 50}%`;
-    img.style.transform = `scale(${(car.zoom ?? 100) / 100})`;
-    const baseHeroCls = 'w-full h-full object-cover ' + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
-    const heroSrc = displayMediaSrc(car.image);
+    const note = document.getElementById('heroPhotoNote');
+    // Static snapshots keep framing on the chosen photo. Do not substitute
+    // another gallery image, recrop the source or mutate the owner's values.
+    const cover = car.gallery?.find(g => g.id && g.id === car.coverPhotoId && sameMediaUrl(g.src, car.image));
+    const { focalX, focalY, zoom } = getPhotoFraming(car, cover || car.image);
+    const focal = `${focalX}% ${focalY}%`;
+    img.alt = `${displayMake(car.brand)} ${car.model}`;
+    img.style.objectPosition = focal;
+    img.style.transformOrigin = focal;
+    img.style.transform = `scale(${zoom / 100})`;
+    img.className = 'w-full h-full object-cover';
+    note.textContent = ({ zh: '暂时没有照片', ms: 'Gambar tidak tersedia' })[state.lang] || 'Photo unavailable';
+    const heroSrc = isPlaceholderMedia(car.image) ? '' : car.image;
+    // Do not show the previous car under a newly selected stock ID and price.
     if (img.getAttribute('src') !== heroSrc) {
-      const prevSrc = img.getAttribute('src');
-      const wrap = img.parentElement;
-      if (prevSrc && wrap && img.complete && img.naturalWidth > 0) {
-        const oldU = wrap.querySelector('.hero-stage-underlay');
-        if (oldU) oldU.remove();
-        const u = document.createElement('img');
-        u.className = 'hero-stage-underlay absolute inset-0 w-full h-full object-cover pointer-events-none';
-        u.src = prevSrc;
-        u.style.objectPosition = img.style.objectPosition;
-        u.style.transformOrigin = img.style.transformOrigin;
-        u.style.transform = img.style.transform;
-        wrap.insertBefore(u, img);
-        img.style.position = 'relative';
-        img.style.zIndex = '1';
-      }
-      const revealHero = () => {
-        img.className = baseHeroCls;
-        img.style.transition = 'opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
-        img.style.opacity = '1';
-        setTimeout(() => { const oldU = wrap && wrap.querySelector('.hero-stage-underlay'); if (oldU) oldU.remove(); }, 390);
+      const settle = () => {
+        if (img.getAttribute('src') !== heroSrc || !img.complete) return;
+        note.hidden = img.naturalWidth > 0;
+        img.removeAttribute('aria-busy');
+        if (!note.hidden) img.dataset.missing = '';
       };
-      img.style.transition = 'none';
-      img.style.opacity = '0';
-      img.className = baseHeroCls;
-      img.src = heroSrc;
-      if (img.complete && img.naturalWidth > 0) {
-        requestAnimationFrame(() => requestAnimationFrame(revealHero));
+      note.hidden = Boolean(heroSrc);
+      delete img.dataset.missing;
+      img.onload = img.onerror = settle;
+      if (heroSrc) {
+        img.setAttribute('aria-busy', 'true');
+        img.src = heroSrc;
+        if (img.complete) settle();
       } else {
-        img.onload = () => requestAnimationFrame(revealHero);
+        img.removeAttribute('src');
+        img.removeAttribute('aria-busy');
+        img.dataset.missing = '';
       }
-    } else {
-      img.className = baseHeroCls;
-      img.style.opacity = '1';
     }
-
     const badge = document.getElementById('heroStatusBadge');
-    badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase backdrop-blur-md ' + statusPillClass(car.status);
-    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span><span>${esc(car.status)}</span>`;
-    document.getElementById('heroOriginBadge').textContent = `${car.year} · ${car.origin}`;
-    document.getElementById('heroBrand').textContent = car.brand;
-    const ht = document.getElementById('heroTitle'); ht.textContent = car.model; ht.classList.remove('morph-swap'); void ht.offsetWidth; ht.classList.add('morph-swap');
-    document.getElementById('heroSubtitle').textContent = car.variant;
-    animateRMValue(document.getElementById('heroPrice'), car.price, { fallback: 'Enquire', animate: true, duration: 380 });
-    document.getElementById('heroSpecMileage').textContent = car.mileage || '—';
-    document.getElementById('heroSpecEngine').textContent = car.engine || '—';
-    animateRMValue(document.getElementById('heroSpecMonthly'), car.price > 0 ? calcMonthly(car.price) : 0, { fallback: '—', animate: true, duration: 380 });
-    document.getElementById('heroCounter').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(state.vehicles.length).padStart(2, '0')}`;
+    badge.dataset.status = car.status;
+    badge.textContent = statusLabel(car.status);
+    document.getElementById('heroOriginBadge').textContent = car.year || '';
+    document.getElementById('heroBrand').textContent = displayMake(car.brand);
+    const title = document.getElementById('heroTitle');
+    title.textContent = car.model;
+    title.dataset.length = car.model.length > 12 ? 'long' : 'regular';
+    document.getElementById('heroSubtitle').textContent = displayTrim(car.variant);
+    const priceText = Number(car.price) > 0 ? formatPrice(car.price) : compareCopy().enquire;
+    document.getElementById('heroPrice').textContent = priceText;
+    document.getElementById('heroSpecMileage').textContent = car.mileage === '—' ? '' : car.mileage || '';
+    const stockNo = getVehicleStockId(car);
+    document.getElementById('heroStockSpec').hidden = !stockNo;
+    document.getElementById('heroSpecStock').textContent = stockNo ? '#' + stockNo : '';
     document.getElementById('heroWhatsappLink').href = waUrl(buildVehicleWhatsappText(car));
     document.getElementById('heroQuickEditBtn').classList.toggle('hidden', !(state.ownerAuthed && state.ownerMode));
 
-    document.getElementById('heroSwitcherDock').innerHTML = state.vehicles.map((v) => {
-      const act = v.id === car.id;
-      return `<button type="button" data-hero-switch="${esc(v.id)}" class="snap-start shrink-0 flex items-center gap-2.5 p-1.5 pr-3.5 rounded-2xl transition-all tap-target ${act ? 'bg-white text-zinc-950 shadow-lg' : 'glass-obsidian text-zinc-200 hover:bg-white/15'}">
-        <img src="${displayMediaSrc(v.image)}" alt="${esc(v.model)}" loading="lazy" decoding="async" class="w-12 h-9 rounded-xl object-cover ${v.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%" />
-        <div class="text-left leading-tight"><div class="text-[11px] font-bold truncate max-w-[112px]">${esc(v.model)}</div><div class="text-[10px] ${act ? 'text-zinc-600' : 'text-zinc-400'}">${formatPrice(v.price)}</div></div>
-      </button>`;
-    }).join('');
+    // Only two controls, regardless of inventory size. Keep the selected stock
+    // announcement available to a buyer navigating without seeing the photo.
+    document.getElementById('hero').setAttribute('aria-label', t('featuredStock'));
+    dock.setAttribute('aria-label', t('browseStock'));
+    dock.innerHTML = `<button type="button" data-hero-step="-1" aria-label="${t('prevCar')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span id="heroCounter"></span>
+      <span class="sr-only" aria-live="polite" aria-atomic="true">${esc(displayMake(car.brand))} ${esc(car.model)} ${esc(stockNo)} · ${esc(priceText)}</span>
+      <button type="button" data-hero-step="1" aria-label="${t('nextCar')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+    document.getElementById('heroCounter').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(state.vehicles.length).padStart(2, '0')}`;
+    if (focusedSwitch) dock.querySelector(`[data-hero-step="${focusedSwitch}"]`)?.focus({ preventScroll: true });
+  }
+
+  function stepHero(direction) {
+    const n = state.vehicles.length;
+    if (n < 2) return;
+    const i = state.vehicles.findIndex((v) => v.id === state.heroId);
+    state.heroId = state.vehicles[(i + n + direction) % n].id;
+    renderHero();
   }
 
   function renderCategories() {
-    const cats = ['All', ...new Set(state.vehicles.map((v) => v.category))];
-    let html = cats.map((cat) => {
-      const act = state.category === cat && !state.maxBudgetFilter && !state.showroomFilter && !state.savedOnly;
-      return `<button type="button" data-cat="${esc(cat)}" class="tap-target px-4 rounded-xl text-xs font-semibold shrink-0 transition-all ${act ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-950' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'}">${esc(cat)}</button>`;
-    }).join('');
-    if (state.maxBudgetFilter) html += `<button type="button" id="clearBudgetChip" class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-bold shrink-0">≤ ${formatRM(state.maxBudgetFilter)}/mo ×</button>`;
-    if (state.showroomFilter) {
-      const sr = SHOWROOMS.find((x) => x.id === state.showroomFilter);
-      html += `<button type="button" id="clearShowroomChip" class="tap-target px-3.5 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-xs font-bold shrink-0">${esc(sr ? sr.name : state.showroomFilter)} ×</button>`;
-    }
-    if (state.savedIds.length) html += `<button type="button" id="toggleSavedOnlyBtn" class="tap-target px-3.5 rounded-xl text-xs font-bold shrink-0 flex items-center gap-1.5 transition-all ${state.savedOnly ? 'bg-rose-500 text-white' : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'}"><span>♥</span><span>${state.savedIds.length}</span></button>`;
-    document.getElementById('categoryPills').innerHTML = html;
+    const pills = document.getElementById('categoryPills');
+    const cats = ['All', ...new Set(state.vehicles.map(v => v.category).filter(Boolean))];
+    // If every car is in one category, the two choices would mean the same thing.
+    pills.hidden = cats.length < 3 && state.category === 'All';
+    pills.innerHTML = cats.map(cat => `<button type="button" data-cat="${esc(cat)}" aria-pressed="${state.category === cat}">${esc(stockCopy().categories[cat] || cat)}</button>`).join('');
   }
 
+  const filterDefaults = { category: 'All', statusFilter: 'all', maxPrice: null, maxBudgetFilter: null, showroomFilter: null, savedOnly: false };
+  function renderActiveStockFilters() {
+    const c = stockCopy(), buttons = [];
+    const count = state.vehicles.filter(car => state.savedIds.includes(car.id)).length;
+    if (count) buttons.push(`<button type="button" id="toggleSavedOnlyBtn" aria-pressed="${state.savedOnly}"><span aria-hidden="true">♥</span> ${c.saved} (${count})</button>`);
+    function add(key, label) {
+      buttons.push(`<button type="button" data-clear-stock="${key}" aria-label="${esc(c.remove + ': ' + label)}">${esc(label)} <span aria-hidden="true">×</span></button>`);
+    }
+    if (state.category !== 'All') add('category', c.categories[state.category] || state.category);
+    if (state.statusFilter !== 'all') add('statusFilter', statusLabel(state.statusFilter));
+    if (state.maxPrice !== null) add('maxPrice', '≤ ' + formatRM(state.maxPrice));
+    if (state.maxBudgetFilter) add('maxBudgetFilter', `≤ ${formatRM(state.maxBudgetFilter)}/${c.month}`);
+    if (state.showroomFilter) add('showroomFilter', SHOWROOMS.find(sr => sr.id === state.showroomFilter)?.name || state.showroomFilter);
+    const active = Object.keys(filterDefaults).filter(key => state[key] !== filterDefaults[key]).length;
+    if (state.sort !== 'featured') add('sort', c.sortSelect[state.sort]);
+    if (active > 1 || (active && state.search.trim())) buttons.push(`<button type="button" data-clear-stock="all">${c.clear}</button>`);
+    document.getElementById('stockFilterToggle').classList.toggle('has-filters', Boolean(active || state.sort !== 'featured'));
+    document.getElementById('activeStockFilters').innerHTML = buttons.join('');
+    return active > 0 || Boolean(state.search.trim());
+  }
+
+  // Do not let the legacy editor's default year or showroom become a buyer-facing fact.
+  function stockYear(car) {
+    if (car._raw && !car._raw.manufactureYear && !car._raw.year) return null;
+    return Number.isInteger(car.year) && car.year > 0 ? car.year : null;
+  }
+  function stockLocation(car) {
+    const raw = car._raw;
+    if (raw && !raw.showroomId) {
+      const location = String(raw.location || '').trim();
+      return SHOWROOMS.find(sr => sr.label === location)?.name || location;
+    }
+    return SHOWROOMS.find(sr => sr.id === car.showroomId)?.name || raw?.location || '';
+  }
+  function stockMileage(car) {
+    const raw = car._raw?.mileageKm;
+    const value = raw != null && raw !== '' ? String(raw) : String(car.mileage || '');
+    const match = value.trim().match(/^([\d,]+(?:\.\d+)?)\s*(?:km)?$/i);
+    return match ? Number(match[1].replaceAll(',', '')) : null;
+  }
   function getFiltered() {
-    const q = state.search.trim().toLowerCase();
-    let list = state.vehicles.filter((v) => {
+    const terms = state.search.trim().toLowerCase().replace(/#\s+/g, '#').split(/\s+/).filter(Boolean);
+    const list = state.vehicles.filter(v => {
       if (state.category !== 'All' && v.category !== state.category) return false;
       if (state.statusFilter !== 'all' && v.status !== state.statusFilter) return false;
+      if (state.maxPrice !== null && !(v.price > 0 && v.price <= state.maxPrice)) return false;
       if (state.maxBudgetFilter && (v.price <= 0 || calcMonthly(v.price) > state.maxBudgetFilter)) return false;
       if (state.showroomFilter && (v.showroomId || 'mai-auto') !== state.showroomFilter) return false;
       if (state.savedOnly && !state.savedIds.includes(v.id)) return false;
-      if (q && !`${v.brand} ${v.model} ${v.variant} ${v.year} ${v.color} ${v.engine}`.toLowerCase().includes(q)) return false;
-      return true;
+      if (!terms.length) return true;
+      const stock = getVehicleStockId(v).toLowerCase();
+      const text = [v.brand, v.model, v.variant, stockYear(v), v.color, v.engine, stockLocation(v), v._raw?.location, stock].join(' ').toLowerCase();
+      return terms.every(s => s.startsWith('#') ? s.length > 1 && stock.includes(s.slice(1)) : text.includes(s));
     });
-    if (state.sort === 'price-asc') list = [...list].sort((a, b) => a.price - b.price);
-    else if (state.sort === 'price-desc') list = [...list].sort((a, b) => b.price - a.price);
-    else if (state.sort === 'year-desc') list = [...list].sort((a, b) => b.year - a.year);
-    return list;
+    if (state.sort === 'featured') return list;
+    const value = state.sort === 'year-desc' ? stockYear : state.sort === 'mileage-asc' ? stockMileage : v => v.price > 0 ? v.price : null;
+    const direction = state.sort.endsWith('-desc') ? -1 : 1;
+    // An unpriced car is not the cheapest, and missing mileage is not zero.
+    return list.sort((a, b) => {
+      const av = value(a), bv = value(b);
+      if (av == null || bv == null) return Number(av == null) - Number(bv == null);
+      return direction * (av - bv);
+    });
+  }
+
+  function stockFacts(car) {
+    const c = compareCopy(), labels = stockCopy();
+    const interiorOnly = car._raw?.interiorGrade && !car._raw.auctionGrade && !car._raw.grade;
+    const km = stockMileage(car);
+    const mileage = km != null ? km.toLocaleString('en-MY') + ' km' : car.mileage;
+    const facts = [[c.year, stockYear(car)], [c.mileage, mileage], [interiorOnly ? labels.inside : labels.grade, car.grade]];
+    return facts.map(([label, value]) => {
+      const known = value && !/^(?:-|—|n\/?a|not (?:listed|provided))$/i.test(value);
+      return `<div><dt>${label}</dt><dd>${known ? esc(value) : `<span class="sr-only">${c.unknown}</span><span aria-hidden="true">—</span>`}</dd></div>`;
+    }).join('');
+  }
+
+  function updateStockEnquiry() {
+    const c = stockCopy(), entries = [];
+    const search = state.search.replace(/\s+/g, ' ').trim().slice(0, 120);
+    const showroom = SHOWROOMS.find(sr => sr.id === state.showroomFilter)?.name;
+    if (search) entries.push([c.searchDetail, search]);
+    if (state.category !== 'All') entries.push([c.categoryDetail, c.categories[state.category] || state.category]);
+    if (state.maxPrice > 0) entries.push([c.cashLimit, formatRM(state.maxPrice)]);
+    if (state.maxBudgetFilter > 0) entries.push([c.monthlyLimit, formatRM(state.maxBudgetFilter)]);
+    if (showroom) entries.push([c.showroomDetail, showroom]);
+    if (state.statusFilter !== 'all') entries.push([c.status, statusLabel(state.statusFilter)]);
+    const prompt = document.getElementById('stockEnquiryPrompt');
+    const summary = document.getElementById('stockEnquirySummary');
+    const link = document.getElementById('stockEnquiryLink');
+    prompt.textContent = c.noMatchHelp;
+    const details = entries.map(([label, value]) => label + ': ' + value);
+    summary.textContent = details.join(' · ');
+    summary.hidden = !details.length;
+    link.textContent = c.askStock;
+    link.href = waUrl([c.askOpening, ...details].join('\n'));
   }
 
   function renderGrid() {
     const list = getFiltered();
     const grid = document.getElementById('vehicleGrid'), empty = document.getElementById('emptyGridState');
-    document.getElementById('liveStockPill').textContent = `${state.vehicles.filter((v) => v.status === 'In Stock').length} Available`;
-    if (!list.length) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+    const filtered = renderActiveStockFilters();
+    const pill = document.getElementById('liveStockPill');
+    pill.textContent = filtered ? stockCopy().results(list.length) : `${state.vehicles.filter((v) => v.status === 'In Stock').length} ${t('available')}`;
+    if (!list.length) {
+      grid.innerHTML = '';
+      const message = empty.querySelector('[data-i18n="noMatch"]');
+      if (message) message.textContent = state.vehicles.length ? stockCopy().noMatch : stockCopy().empty;
+      document.getElementById('clearFiltersBtn').hidden = !state.vehicles.length;
+      updateStockEnquiry();
+      empty.classList.remove('hidden');
+      return;
+    }
     empty.classList.add('hidden');
     grid.innerHTML = list.map((car) => {
-      const isHero = car.id === state.heroId, isComp = state.compareIds.includes(car.id), isSaved = state.savedIds.includes(car.id);
+      const isComp = state.compareIds.includes(car.id), isSaved = state.savedIds.includes(car.id);
       const photoClass = car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable';
-      const idx = state.vehicles.findIndex((v) => v.id === car.id);
-      return `<article class="showroom-card rounded-[1.75rem] overflow-hidden flex flex-col">
-        <div class="relative aspect-[4/3] overflow-hidden bg-zinc-950 cursor-pointer" data-open-detail="${esc(car.id)}">
-          <img src="${displayMediaSrc(car.image)}" alt="${esc(car.brand + ' ' + car.model)}" loading="lazy" decoding="async" class="card-img-zoom w-full h-full object-cover ${photoClass}" style="object-position:${car.focalX ?? 50}% ${car.focalY ?? 50}%;transform-origin:${car.focalX ?? 50}% ${car.focalY ?? 50}%;transform:scale(${(car.zoom ?? 100) / 100});" />
-          <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between pointer-events-none">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider backdrop-blur-md ${statusPillClass(car.status)}"><span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span>${esc(car.status)}</span>
-            <div class="flex items-center gap-1.5">${isHero ? `<span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-[var(--accent)] text-[var(--accent-fg)]">HERO</span>` : ''}<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/65 text-white backdrop-blur-md">${car.year}</span></div>
-          </div>
+      const stockNo = getVehicleStockId(car);
+      const locationName = stockLocation(car);
+      const name = `${displayMake(car.brand)} ${car.model}`;
+      const identity = esc(name + (stockNo ? ' #' + stockNo : ''));
+      // The static build keeps owner framing on the gallery photo, not the car.
+      const cover = car.gallery?.find(g => g.id && g.id === car.coverPhotoId && sameMediaUrl(g.src, car.image));
+      const x = Number(cover?.focalX ?? car.focalX ?? 50), y = Number(cover?.focalY ?? car.focalY ?? 50);
+      const zoom = Number(cover?.focalZoom ?? car.zoom ?? 100);
+      return `<article class="showroom-card showroom-stock-card overflow-hidden flex flex-col" aria-label="${identity}">
+        <div class="showroom-card-cover" data-open-detail="${esc(car.id)}">
+          <span${car.image ? ' hidden' : ''}>${stockCopy().noPhoto}</span>
+          <img ${car.image ? `src="${esc(car.image)}"` : 'hidden'} alt="${identity}" loading="lazy" decoding="async" class="card-img-zoom ${photoClass}" style="object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${zoom / 100});" />
         </div>
-        <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
-          <div>
-            <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--text-secondary)]"><span>${esc(car.brand)}</span><span>${esc(car.mileage)}</span></div>
-            <h3 class="mt-1 text-xl sm:text-2xl font-bold tracking-tight cursor-pointer hover:opacity-80 transition-opacity" style="color:var(--title-tone);" data-open-detail="${esc(car.id)}">${esc(car.model)}</h3>
-            <div class="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-medium text-[var(--text-secondary)]"><span class="px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)]">${esc(car.engine)}</span><span class="px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)]">${esc(car.color)}</span></div>
+        <div class="showroom-card-badges">
+          <span class="stock-status ${statusPillClass(car.status)}"><span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span>${esc(statusLabel(car.status))}</span>
+          ${stockNo ? `<span class="showroom-card-stock">#${esc(stockNo)}</span>` : ''}
+        </div>
+        <div class="showroom-card-body">
+          <div class="showroom-card-identity">
+            <h3 class="showroom-card-title">${esc(name)}</h3>
+            ${locationName ? `<p class="showroom-card-spec"><i data-lucide="map-pin" aria-hidden="true"></i>${esc(locationName)}</p>` : ''}
           </div>
-          <div class="pt-4 border-t border-[var(--border-subtle)] flex items-end justify-between gap-2">
-            <div><div class="text-xl sm:text-2xl font-bold tracking-tight" style="color:var(--price-tone);">${formatPrice(car.price)}</div><div class="text-[11px] text-[var(--text-secondary)]">${car.price > 0 ? `${formatRM(calcMonthly(car.price))}/mo` : 'Upon request'}</div></div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-toggle-save="${esc(car.id)}" class="tap-target w-11 h-11 rounded-xl border text-sm font-bold flex items-center justify-center transition-colors ${isSaved ? 'border-rose-500/50 bg-rose-500/15 text-rose-500' : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-rose-400'}" aria-label="Save">${isSaved ? '♥' : '♡'}</button>
-              <button type="button" data-toggle-compare="${esc(car.id)}" class="hover-reveal tap-target px-3 rounded-xl border text-xs font-semibold flex items-center justify-center ${isComp ? 'border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)] !opacity-100' : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'}" aria-label="Compare"><i data-lucide="git-compare" class="w-4 h-4"></i></button>
-              <button type="button" data-open-detail="${esc(car.id)}" class="tap-target px-4 rounded-xl bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 text-xs font-bold hover:opacity-90 flex items-center gap-1.5"><span>${t('inspect')}</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></button>
-            </div>
+          <dl class="showroom-card-facts">${stockFacts(car)}</dl>
+          <div class="showroom-card-asking">
+            <strong>${car.price > 0 ? formatPrice(car.price) : compareCopy().enquire}</strong>
+            ${car.price > 0 ? `<small>${t('estimate')} ${formatRM(calcMonthly(car.price))}/${stockCopy().month}</small>` : ''}
+          </div>
+          <div class="showroom-card-actions">
+            <button type="button" data-open-detail="${esc(car.id)}" class="showroom-primary" aria-label="${t('viewCar')}: ${identity}"><span>${t('viewCar')}</span><svg class="danny-diagonal-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M6 4h6v6"/></svg></button>
+            <button type="button" data-toggle-compare="${esc(car.id)}" class="showroom-card-button" aria-label="${t('compare')}: ${identity}" aria-pressed="${isComp}">${t('compare')}</button>
+            <button type="button" data-toggle-save="${esc(car.id)}" class="showroom-card-button showroom-card-save" aria-label="${t('saveCar')}: ${identity}" aria-pressed="${isSaved}"><span aria-hidden="true">${isSaved ? '♥' : '♡'}</span></button>
           </div>
           ${state.ownerAuthed && state.ownerMode ? `<div class="pt-3 border-t border-dashed border-[var(--accent)]/40 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
               <button type="button" data-owner-edit="${esc(car.id)}" class="tap-target px-3.5 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold flex items-center gap-1.5"><i data-lucide="sliders" class="w-3.5 h-3.5"></i><span>${t('adjust')}</span></button>
-              <button type="button" data-owner-cycle="${esc(car.id)}" class="tap-target px-3 rounded-xl bg-[var(--bg-subtle)] text-xs font-semibold">Status ↻</button>
-              <button type="button" data-owner-pin="${esc(car.id)}" class="tap-target w-11 h-11 rounded-xl bg-[var(--bg-subtle)] inline-flex items-center justify-center" title="Pin Hero"><i data-lucide="sparkles" class="w-4 h-4"></i></button>
-            </div>
-            <div class="flex items-center gap-1">
-              <button type="button" data-owner-move="${esc(car.id)}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} class="w-9 h-9 rounded-lg bg-[var(--bg-subtle)] flex items-center justify-center disabled:opacity-30" aria-label="Up"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
-              <button type="button" data-owner-move="${esc(car.id)}" data-dir="1" ${idx === state.vehicles.length - 1 ? 'disabled' : ''} class="w-9 h-9 rounded-lg bg-[var(--bg-subtle)] flex items-center justify-center disabled:opacity-30" aria-label="Down"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
-              <button type="button" data-owner-dup="${esc(car.id)}" class="w-9 h-9 rounded-lg bg-[var(--bg-subtle)] flex items-center justify-center" aria-label="Duplicate"><i data-lucide="copy-plus" class="w-3.5 h-3.5"></i></button>
+              <button type="button" data-owner-pin="${esc(car.id)}" class="tap-target px-3 rounded-xl bg-[var(--bg-subtle)] text-xs font-semibold">Preview hero</button>
             </div>
           </div>` : ''}
         </div>
@@ -1163,44 +1333,54 @@
 
   function updateBudgetBento() {
     const budget = Number(document.getElementById('bentoBudgetSlider').value) || 4500;
-    document.getElementById('bentoBudgetValue').innerHTML = `${formatRM(budget)}<span class="text-sm font-normal text-[var(--text-secondary)]">/mo</span>`;
+    document.getElementById('bentoBudgetValue').textContent = formatRM(budget);
     const matches = state.vehicles.filter((v) => v.status === 'In Stock' && v.price > 0 && calcMonthly(v.price) <= budget);
     document.getElementById('bentoMatchCount').textContent = matches.length;
-    document.getElementById('bentoMatchChips').innerHTML = matches.slice(0, 4).map((v) => `<span class="shrink-0 px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[11px] font-semibold">${esc(v.model)}</span>`).join('') || `<span class="text-xs text-[var(--text-secondary)]">—</span>`;
+    const fin = state.publishedDocument?.finance || {};
+    const num = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
+    const basis = document.getElementById('budgetBasis');
+    if (basis) basis.textContent = `${t('estimate')} · ${num(fin.downPayment, 10)}% ${t('downLabel')} · ${num(fin.tenure, 9)} ${t('yearsLabel')} · ${num(fin.rate, 2.5)}%`;
+    document.getElementById('bentoBudgetSlider').setAttribute('aria-valuetext', formatRM(budget));
+    document.getElementById('bentoFilterJumpBtn').disabled = !matches.length;
   }
 
   function getDeliveries() {
-    const rawStories = state.cmsDocument?.stories;
-    if (Array.isArray(rawStories) && rawStories.length) {
-      const mapped = rawStories
-        .filter((s) => s && s.visible !== false && (s.imageUrl || s.image || s.img || s.photo))
-        .map((s) => {
-          const u = s.imageUrl || s.image || s.img || s.photo;
-          const img = /^(https?:|data:)/.test(u) ? u : (u.startsWith('/') ? BASE + u : `${BASE}/${u}`);
-          return {
-            title: s.vehicle || s.title || s.model || 'Customer Handover',
-            sub: s.customerName || s.location || s.sub || s.date || 'Verified Delivery',
-            img,
-            video: s.videoUrl || s.video || '',
-          };
-        });
-      if (mapped.length) return mapped;
-    }
-    return DELIVERIES;
+    // Public API projections omit approval fields after checking consent.
+    // Never substitute a real customer's photo for an empty or withdrawn story.
+    const stories = state.publicDocument?.stories;
+    if (!Array.isArray(stories)) return [];
+    return stories
+      .filter((s) => s && s.visible !== false && s.published !== false &&
+        (s.consent === undefined || s.consent === 'approved') && (s.imageUrl || s.image || s.img || s.photo))
+      .map((s) => ({
+        title: s.vehicle || s.title || s.model || t('deliveriesTitle'),
+        sub: s.location || s.sub || s.date || '',
+        img: fixMediaAsset(s.imageUrl || s.image || s.img || s.photo),
+        video: s.videoUrl || s.video || '',
+      }));
   }
 
+  function syncDeliveryControls() {
+    const rail = document.getElementById('deliveryRail');
+    const end = rail.scrollWidth - rail.clientWidth;
+    document.getElementById('deliveryControls').hidden = !(end > 1);
+    document.getElementById('deliveryPrev').disabled = rail.scrollLeft <= 1;
+    document.getElementById('deliveryNext').disabled = rail.scrollLeft >= end - 1;
+  }
   function renderDeliveries() {
     const list = getDeliveries();
-    const vCnt = document.getElementById('handoversVerifiedCount');
-    if (vCnt) vCnt.textContent = `${list.length} Verified`;
+    document.getElementById('bentoHandoversTile').classList.toggle('hidden', !state.siteConfig.showHandovers || !list.length);
     document.getElementById('deliveryRail').innerHTML = list.map((d, i) => `
-      <button type="button" data-lightbox-idx="${i}" class="handover-acc-item ${i === 0 ? 'is-expanded' : ''} text-left">
-        <img src="${d.img}" alt="${esc(d.title)}" loading="lazy" decoding="async" />
-        <div class="handover-acc-meta text-white"><div class="text-xs font-bold truncate">${esc(d.title)}</div><div class="text-[10px] text-zinc-300">${esc(d.sub)}${d.video ? ' · TikTok' : ''}</div></div>
+      <button type="button" data-lightbox-idx="${i}" class="handover-acc-item text-left" aria-label="${esc([d.title, d.sub].filter(Boolean).join(' · '))}">
+        <img src="${esc(d.img)}" alt="${esc(d.title)}" loading="lazy" decoding="async" />
+        <span class="handover-acc-meta"><strong>${esc(d.title)}</strong>${d.sub ? `<span>${esc(d.sub)}</span>` : ''}</span>
       </button>`).join('');
+    requestAnimationFrame(syncDeliveryControls);
   }
 
   function renderTintBento() {
+    // The Visual Tint component owns the quote, including “Not sure” mode.
+    if (document.getElementById('vtCarPicker')) return;
     const pkg = TINT_PACKAGES.find((p) => p.id === state.tintId) || TINT_PACKAGES[0];
     const price = pkg.prices[state.tintSize], sizeLabel = state.tintSize === 'Standard' ? 'Sedan' : state.tintSize;
     document.querySelectorAll('.tint-size-btn').forEach((btn) => {
@@ -1223,27 +1403,27 @@
   }
   function updateLocateBadge() {
     const txt = document.getElementById('locateMeText');
-    if (!txt || !state.userCoords) return;
+    if (!txt) return;
+    if (!state.userCoords) { txt.textContent = t('nearest'); return; }
     const sr = SHOWROOMS.find((x) => x.id === state.activeLocId) || SHOWROOMS[0];
     const km = haversineKm(state.userCoords.lat, state.userCoords.lng, sr.lat, sr.lng);
-    txt.textContent = `${km.toFixed(1)} km · ~${Math.max(3, Math.round(km * 2.1))} min`;
+    txt.textContent = `≈ ${km.toFixed(1)} km`;
   }
-  let mapActivated = false;
-  function updateGoogleMap(forceLoad = true) {
+  function updateGoogleMap() {
     const frame = document.getElementById('googleMapFrame');
     if (!frame) return;
     const sr = SHOWROOMS.find((x) => x.id === state.activeLocId) || SHOWROOMS[0];
     const mode = state.mapStyle || 'dark', zoom = state.mapZoom || 16, tParam = mode === 'satellite' ? 'k' : 'm';
     const nextSrc = `https://maps.google.com/maps?q=${sr.lat},${sr.lng}(${encodeURIComponent(sr.name)})&t=${tParam}&z=${zoom}&output=embed&iwloc=`;
+    frame.setAttribute('title', t('previewMap') + ': ' + sr.label);
     frame.setAttribute('data-deferred-src', nextSrc);
-    if ((forceLoad || mapActivated) && frame.getAttribute('data-current-src') !== nextSrc) {
-      mapActivated = true;
+    if (document.getElementById('showroomMapPanel')?.open && frame.getAttribute('data-current-src') !== nextSrc) {
       frame.src = nextSrc;
       frame.setAttribute('data-current-src', nextSrc);
     }
     frame.style.filter = mode === 'dark' ? 'invert(93%) hue-rotate(180deg) brightness(94%) contrast(94%) saturate(85%)' : 'none';
-    document.querySelectorAll('.map-style-btn').forEach((b) => { b.className = 'map-style-btn px-2.5 py-1 rounded-full transition-all ' + (b.dataset.mapStyle === mode ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'); });
-    document.querySelectorAll('.map-zoom-btn').forEach((b) => { b.className = 'map-zoom-btn px-2.5 py-1 rounded-full transition-all ' + (Number(b.dataset.mapZoom) === zoom ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'); });
+    document.querySelectorAll('.map-style-btn').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.mapStyle === mode)); b.className = 'map-style-btn px-2.5 py-1 rounded-full transition-all ' + (b.dataset.mapStyle === mode ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'); });
+    document.querySelectorAll('.map-zoom-btn').forEach((b) => { b.setAttribute('aria-pressed', String(Number(b.dataset.mapZoom) === zoom)); b.className = 'map-zoom-btn px-2.5 py-1 rounded-full transition-all ' + (Number(b.dataset.mapZoom) === zoom ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'); });
     updateLocateBadge();
   }
   function renderLocations() {
@@ -1253,19 +1433,69 @@
     document.querySelectorAll('.loc-tab').forEach((btn) => {
       const act = btn.dataset.locId === sr.id;
       btn.className = 'loc-tab flex-1 tap-target px-2.5 rounded-xl text-xs font-bold transition-colors ' + (act ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]');
-      btn.setAttribute('aria-selected', String(act));
-      if (act) { const pill = document.getElementById('showroomSlidingPill'); if (pill) { pill.style.width = btn.offsetWidth + 'px'; pill.style.transform = `translate3d(${btn.offsetLeft}px, 0, 0)`; } }
+      btn.setAttribute('aria-pressed', String(act));
     });
+    document.getElementById('showroomTabs').setAttribute('aria-label', t('visitTitle') + ' · Shah Alam');
     document.getElementById('locTitle').textContent = sr.label;
     document.getElementById('locAddress').textContent = sr.address;
     document.getElementById('locMapsLink').href = 'https://www.google.com/maps/search/?api=1&query=' + q;
     document.getElementById('locWazeLink').href = 'https://waze.com/ul?q=' + q + '&navigate=yes';
-    document.getElementById('locUnitsBadge').textContent = `${count} ${count === 1 ? 'Unit' : 'Units'}`;
-    updateGoogleMap(mapActivated);
+    document.getElementById('locUnitsBadge').textContent = `${count} ${t('available')}`;
+    document.getElementById('locCarsHereBtn').disabled = !count;
+    updateGoogleMap();
   }
+  const COMPARE_COPY = {
+    en: {
+      diff: 'Differences only', all: 'Show all', share: 'Share', shortlist: 'Share shortlist', copied: 'Shortlist link copied',
+      close: 'Close comparison', clear: 'Clear comparison', stock: 'Stock', selected: n => `${n} Selected`,
+      first: 'Pick one more car to compare', max: 'Max 3 cars', added: 'Added ✓', same: 'No other listed differences.',
+      unknown: 'Not listed', enquire: 'Enquire', lowest: 'Lowest listed',
+      against: 'Key differences vs', differences: 'Key differences', ask: 'Ask', noPhoto: 'No photo',
+      less: n => `${n} km less`, more: n => `${n} km more`, equal: 'Same mileage',
+      gradePair: 'Auction Grade / Interior',
+      price: 'Price', mileage: 'Mileage', year: 'Year', grade: 'Auction Grade', options: 'Verified Options',
+      showroom: 'Showroom', status: 'Status', monthly: 'Est. / mo', roadtax: 'Road Tax', color: 'Color', engine: 'Engine',
+    },
+    zh: {
+      diff: '只看差异', all: '显示全部', share: '分享', shortlist: '分享对比清单', copied: '已复制对比链接',
+      close: '关闭对比', clear: '清空对比', stock: '编号', selected: n => `已选 ${n} 辆`,
+      first: '再选一辆即可对比', max: '最多可对比 3 辆车', added: '已加入 ✓', same: '未列出其他差异。',
+      unknown: '未列明', enquire: '询价', lowest: '最低标价',
+      against: '主要差异 · 对比', differences: '主要差异', ask: '询问', noPhoto: '暂无照片',
+      less: n => `少 ${n} km`, more: n => `多 ${n} km`, equal: '里程相同',
+      gradePair: '拍卖评级 / 内饰',
+      price: '售价', mileage: '里程', year: '年份', grade: '拍卖评级', options: '已确认配置',
+      showroom: '展厅', status: '车辆状态', monthly: '预估月供', roadtax: '路税', color: '颜色', engine: '引擎',
+    },
+    ms: {
+      diff: 'Perbezaan sahaja', all: 'Semua', share: 'Kongsi', shortlist: 'Kongsi senarai', copied: 'Pautan disalin',
+      close: 'Tutup perbandingan', clear: 'Kosongkan perbandingan', stock: 'Stok', selected: n => `${n} dipilih`,
+      first: 'Pilih satu lagi untuk dibandingkan', max: 'Maksimum 3 kereta', added: 'Ditambah ✓', same: 'Tiada perbezaan lain yang disenaraikan.',
+      unknown: 'Tiada maklumat', enquire: 'Tanya harga', lowest: 'Harga terendah',
+      against: 'Beza berbanding', differences: 'Perbezaan utama', ask: 'Tanya', noPhoto: 'Tiada foto',
+      less: n => `${n} km kurang`, more: n => `${n} km lebih`, equal: 'Perbatuan sama',
+      gradePair: 'Gred lelongan / Dalaman',
+      price: 'Harga', mileage: 'Perbatuan', year: 'Tahun', grade: 'Gred lelongan', options: 'Ciri disahkan',
+      showroom: 'Bilik pameran', status: 'Status', monthly: 'Anggaran / bln', roadtax: 'Cukai jalan', color: 'Warna', engine: 'Enjin',
+    },
+  };
+  const compareCopy = () => COMPARE_COPY[state.lang] || COMPARE_COPY.en;
   function renderCompareDock() {
+    const copy = compareCopy();
     document.getElementById('compareDock').classList.toggle('hidden', state.compareIds.length < 2);
-    document.getElementById('compareCountText').textContent = `${state.compareIds.length} Selected`;
+    document.getElementById('compareCountText').textContent = copy.selected(state.compareIds.length);
+    document.getElementById('clearCompareBtn').setAttribute?.('aria-label', copy.clear);
+    document.getElementById('closeCompareBtn').setAttribute?.('aria-label', copy.close);
+    // Keep photographs, focus and the current scroll position intact while selecting.
+    document.querySelectorAll('[data-toggle-compare]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(state.compareIds.includes(btn.dataset.toggleCompare)));
+    });
+  }
+  function toggleCompareCar(id) {
+    const adding = !state.compareIds.includes(id);
+    if (adding && state.compareIds.length >= 3) { showToast(compareCopy().max); return; }
+    state.compareIds = adding ? [...state.compareIds, id] : state.compareIds.filter(x => x !== id);
+    renderCompareDock();
   }
 
   const MODAL_IDS = ['detailModal', 'ownerDrawer', 'compareModal', 'cmdPalette', 'lightboxModal', 'ownerLoginModal', 'adminPanelModal', 'deleteConfirmModal', 'publishConfirmModal', 'restoreStatusModal'];
@@ -1281,7 +1511,7 @@
     if (!locked && modalHistoryPushed) {
       modalHistoryPushed = false;
       try {
-        if (location.hash.startsWith('#car/') || location.hash === '#admin' || (history.state && history.state.drsModal)) {
+        if (location.hash.startsWith('#car/') || location.hash === '#admin' || location.hash.startsWith('#edit=') || (history.state && history.state.drsModal)) {
           history.replaceState(null, '', location.pathname + location.search);
         }
       } catch (e) {}
@@ -1299,15 +1529,27 @@
   }
   let lightboxFromDetail = false;
   function closeLightboxOnly() {
+    document.getElementById('lightboxModal').removeAttribute('data-car-viewer');
+    document.getElementById('detailModal').inert = false;
+    document.getElementById('detailExpandBtn').focus?.({ preventScroll: true });
     lightboxFromDetail = false;
     document.getElementById('lightboxModal')?.classList.remove('open');
     syncBodyScrollLock();
   }
   let detailReturnScrollY = null;
+  let detailReturnFocus = null;
   function closeAllModals(fromPop = false, keepHistory = false) {
+    const wasOwnerEdit = document.getElementById('ownerDrawer')?.classList.contains('open');
     const wasDetailOpen = Boolean(document.getElementById('detailModal')?.classList.contains('open'));
+    const returnToCompare = !wasDetailOpen && !keepHistory && document.getElementById('compareModal')?.classList.contains('open');
     const restoreScrollY = wasDetailOpen && detailReturnScrollY != null ? detailReturnScrollY : null;
-    if (wasDetailOpen) detailReturnScrollY = null;
+    const restoreFocus = wasDetailOpen ? detailReturnFocus : null;
+    if (wasDetailOpen) {
+      detailReturnScrollY = null;
+      detailReturnFocus = null;
+      activeImgSwapSeq += 1;
+      if (lightboxFromDetail) closeLightboxOnly();
+    }
     lightboxFromDetail = false;
     closeAppleSelectMenu();
     if (document.getElementById('ownerDrawer')?.classList.contains('open') && (state.editSnapshot || state.editIsNew)) {
@@ -1317,11 +1559,12 @@
     MODAL_IDS.forEach((id) => {
       const el = document.getElementById(id); if (el) el.classList.remove('open');
     });
+    if (returnToCompare) document.getElementById('openCompareModalBtn')?.focus?.({ preventScroll: true });
     suppressHashCheck = true;
     if (!keepHistory) {
       modalHistoryPushed = false;
       try {
-        if (location.hash.startsWith('#car/') || location.hash === '#admin' || (history.state && history.state.drsModal)) {
+        if (location.hash.startsWith('#car/') || location.hash === '#admin' || location.hash.startsWith('#edit=') || (history.state && history.state.drsModal)) {
           history.replaceState(null, '', location.pathname + location.search);
         }
       } catch (e) {}
@@ -1332,12 +1575,65 @@
     if (restoreScrollY != null && typeof window.scrollTo === 'function') {
       try { window.scrollTo(0, restoreScrollY); } catch (e) {}
     }
+    if (restoreFocus?.isConnected) restoreFocus.focus({ preventScroll: true });
+    else if (returnToCompare) document.getElementById('openCompareModalBtn')?.focus?.({ preventScroll: true });
+    if (wasOwnerEdit && !keepHistory && !fromPop) returnToAdmin();
+    if (fromPop || !state.ownerAuthed) adminReturnToRow = null;
     setTimeout(() => { suppressHashCheck = false; }, 120);
   }
   document.addEventListener('click', (e) => { const btn = e.target.closest('[data-close-modal]'); if (btn) { e.preventDefault(); e.stopPropagation(); if (btn.id === 'closeLightboxBtn' && lightboxFromDetail) closeLightboxOnly(); else closeAllModals(); } }, true);
   window.addEventListener('popstate', () => {
     if (hasOpenModal()) closeAllModals(true);
   });
+
+  const detailText = (en, zh, ms) => state.lang === 'zh' ? zh : state.lang === 'ms' ? ms : en;
+  const photoGroup = (cat) => ({
+    All: detailText('All', '全部', 'Semua'), Exterior: detailText('Exterior', '外观', 'Luaran'),
+    Interior: detailText('Interior', '内饰', 'Dalaman'), Engine: t('specEngine'),
+    Docs: detailText('Documents', '文件', 'Dokumen'),
+  })[cat] || cat;
+  function localizeQuickView(car) {
+    const tr = detailText;
+    const copy = compareCopy();
+    const ask = car.status === 'Sold' ? tr('Ask about similar cars', '询问同款', 'Tanya kereta serupa')
+      : !car.price ? copy.enquire : tr('Ask about this car', '询问这辆车', 'Tanya kereta ini');
+    const labels = {
+      detailReference: getVehicleStockId(car) ? copy.stock + ' #' + getVehicleStockId(car) : '',
+      detailWhatsappLabel: ask, detailFullLabel: tr('Full details', '完整车况与配置', 'Butiran penuh'),
+      detailFinanceLabel: tr('Finance estimate', '月供估算', 'Anggaran ansuran'),
+      detailMonthlyLabel: tr('Monthly payment', '每月供款', 'Ansuran bulanan'),
+      detailEstimateLabel: tr('Estimate', '估算', 'Anggaran'), detailTaxLabel: copy.roadtax + tr(' / yr', ' / 年', ' / thn'),
+      detailDownLabel: tr('Down payment', '首付', 'Deposit'), detailTenureLabel: tr('Tenure', '贷款年限', 'Tempoh'),
+      detailRateLabel: tr('Rate', '年利率', 'Kadar'), detailViewingLabel: tr('Visit showroom', '到店看车', 'Lawat bilik pameran'),
+      detailAskViewingLabel: tr('Ask about a viewing', '询问看车时间', 'Tanya waktu lawatan'),
+      detailPhotoError: tr('Photo unavailable', '照片暂不可用', 'Foto tidak tersedia'),
+      detailImgRetryBtn: tr('Retry', '重试', 'Cuba lagi'), detailShareLabel: tr('Copy link', '复制链接', 'Salin pautan'),
+    };
+    for (const [id, value] of Object.entries(labels)) document.getElementById(id).textContent = value;
+    const prev = tr('Previous photo', '上一张照片', 'Foto sebelumnya');
+    const next = tr('Next photo', '下一张照片', 'Foto seterusnya');
+    const close = tr('Close', '关闭', 'Tutup');
+    for (const [id, value] of Object.entries({
+      detailPrevPhotoBtn: prev, detailNextPhotoBtn: next, detailZoomPrev: prev, detailZoomNext: next,
+      detailPrevCarBtn: t('prevCar'), detailNextCarBtn: t('nextCar'), closeDetailBtn: close, closeLightboxBtn: close,
+      detailExpandBtn: tr('View full screen', '查看大图', 'Skrin penuh'), detailShareLinkBtn: labels.detailShareLabel,
+      detailGalleryThumbs: tr('Photos', '照片', 'Foto'),
+    })) {
+      const el = document.getElementById(id);
+      el.setAttribute('aria-label', value);
+      if (el.title) el.title = value;
+    }
+    const link = document.getElementById('detailFullLink');
+    const stock = getVehicleStockId(car);
+    link.hidden = !stock || !state.vehicles.some(v => v.id === car.id) || !/^[a-z0-9_-]+$/i.test(stock);
+    if (!link.hidden) {
+      const campaign = new URLSearchParams();
+      for (const [key, value] of new URLSearchParams(location.search)) {
+        if (/^utm_(source|medium|campaign|term|content|id)$/i.test(key)) campaign.set(key, value);
+      }
+      link.href = BASE + '/stock/' + encodeURIComponent(stock) + '/' + (campaign.toString() ? '?' + campaign : '');
+    }
+  }
 
   function isPdfAsset(url) {
     const s = String(url || '').trim();
@@ -1355,39 +1651,63 @@
     if (Array.isArray(car.gallery)) {
       car.gallery.forEach((g) => { if (g && isPdfAsset(g.src)) addDoc(g.src, g.label || 'Vehicle Document (PDF)'); });
     }
-    if (car.auctionSheet && isPdfAsset(car.auctionSheet)) {
+    if (car._raw?.auctionReport?.visible !== false && car.auctionSheet && isPdfAsset(car.auctionSheet)) {
       addDoc(car.auctionSheet, car._raw?.auctionReport?.name || 'Original Auction Report (PDF)');
     }
     return docs;
   }
   function getCarFullGallery(car) {
-    const realGal = Array.isArray(car.gallery) ? car.gallery.filter((g) => g && !isPlaceholderMedia(g.src) && !isPdfAsset(g.src)) : [];
+    const realGal = Array.isArray(car.gallery) ? car.gallery.filter((g) => g && !g._rawItem?.video && !isPlaceholderMedia(g.src) && !isPdfAsset(g.src)) : [];
     const baseList = realGal.length ? realGal : (!isPlaceholderMedia(car.image) && !isPdfAsset(car.image) ? [{ label: 'Exterior', cat: 'Exterior', src: car.image }] : [{ label: 'No Photo', cat: 'Exterior', src: NO_PHOTO_PLACEHOLDER, isPlaceholder: true }]);
     const list = baseList.map((g) => ({
       ...g, cat: g.cat || (g.isDoc ? 'Docs' : /cockpit|interior|seat|climate|boot/i.test(g.label) ? 'Interior' : /engine/i.test(g.label) ? 'Engine' : 'Exterior'),
     }));
-    if (car.auctionSheet && !isPdfAsset(car.auctionSheet)) list.push({ label: 'Auction Sheet', cat: 'Docs', src: car.auctionSheet, isDoc: true });
+    const cover = list.findIndex(g => sameMediaUrl(g.src, car.image));
+    if (cover > 0) list.unshift(...list.splice(cover, 1));
+    if (car._raw?.auctionReport?.visible !== false && car.auctionSheet && !isPdfAsset(car.auctionSheet) && !list.some(g => sameMediaUrl(g.src, car.auctionSheet))) list.push({ label: 'Auction Sheet', cat: 'Docs', src: car.auctionSheet, isDoc: true });
     return list;
   }
   const preloadedImgs = new Map();
+  const lowDataGallery = () => Boolean(navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType || ''));
+  function rememberDetailPhoto(src, image) {
+    preloadedImgs.delete(src);
+    preloadedImgs.set(src, image);
+    if (preloadedImgs.size > 24) preloadedImgs.delete(preloadedImgs.keys().next().value);
+  }
   function warmImage(src) {
-    if (!src || preloadedImgs.has(src)) return;
+    if (!src || preloadedImgs.has(src) || lowDataGallery()) return;
     const im = new Image();
     im.decoding = 'async';
+    im.fetchPriority = 'low';
+    im.onerror = () => { if (preloadedImgs.get(src) === im) preloadedImgs.delete(src); };
+    rememberDetailPhoto(src, im);
     im.src = src;
-    preloadedImgs.set(src, im);
-    if (typeof im.decode === 'function') im.decode().catch(() => {});
   }
-  function preloadNeighbors(list, idx) {
-    if (!list || !list.length) return;
-    [idx + 1, idx - 1, idx + 2].forEach((n) => {
-      const item = list[(n + list.length) % list.length];
-      if (item && item.src) warmImage(item.src);
-    });
-  }
+  const taggedInterior = (photos) => photos.find((photo) => photo.cat === 'Interior' && !photo.isDoc);
   let activeImgSwapSeq = 0;
   let lastGalleryKey = '';
   let lastDetailSrc = '';
+  // Retain only committed photos for this tab. Never resume a failed load or a removed photo.
+  const recentDetailPhotos = new Map();
+  function resumeDetailPhoto(car) {
+    state.galleryCat = 'All';
+    state.galleryIdx = 0;
+    const saved = recentDetailPhotos.get(car.id);
+    if (!saved) return;
+    const visible = getCarFullGallery(car).filter(g => saved.group === 'All' || g.cat === saved.group);
+    const idx = visible.findIndex(g => g.src === saved.src);
+    if (idx !== -1) {
+      state.galleryCat = saved.group;
+      state.galleryIdx = idx;
+    }
+  }
+  function revealPhotoButton(button) {
+    const strip = button?.parentElement;
+    if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+    const bounds = strip.getBoundingClientRect(), item = button.getBoundingClientRect();
+    if (item.left < bounds.left || item.right > bounds.right)
+      strip.scrollLeft += item.left - bounds.left - (bounds.width - item.width) / 2;
+  }
   function syncDetailFitUI(car = null) {
     const frame = document.getElementById('detailStageFrame');
     if (frame) frame.classList.remove('is-fit-mode');
@@ -1414,9 +1734,11 @@
       zoom: item && item.focalZoom != null ? Number(item.focalZoom) : Number(fallbackZ),
     };
   }
-  function setDetailMainImage(src, car, dir = 0) {
+  function setDetailMainImage(src, car, dir = 0, onCommit, retry = false) {
+    const loadSrc = retry && !/^(?:blob|data):/i.test(src)
+      ? src.replace(/^[^#]*/, part => part + (part.includes('?') ? '&' : '?') + '_retry=' + Date.now())
+      : src;
     const img = document.getElementById('detailImage');
-    const ambient = document.getElementById('detailAmbientBg');
     const frame = document.getElementById('detailStageFrame');
     const shimmer = document.getElementById('detailStageShimmer');
     const seq = ++activeImgSwapSeq;
@@ -1424,118 +1746,100 @@
     const zoom = (f.zoom ?? 100) / 100;
     const origin = `${f.focalX ?? 50}% ${f.focalY ?? 50}%`;
     const pos = `${f.focalX ?? 50}% ${f.focalY ?? 50}%`;
+    const item = car.gallery.find(g => g.src === src);
     const fitCls = 'object-cover';
     const baseCls = `relative z-[2] w-full h-full ${fitCls} ` + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
     if (frame) frame.classList.remove('is-fit-mode');
-    if (ambient) {
-      ambient.src = src;
-      ambient.classList.toggle('is-unavail', car.status !== 'In Stock');
-    }
-    const commitSwap = () => {
-      if (seq !== activeImgSwapSeq) return;
-      if (shimmer) shimmer.classList.add('hidden');
-      const prevSrc = lastDetailSrc;
-      const shouldAnimate = Boolean(prevSrc && prevSrc !== src && frame);
-      frame?.querySelectorAll('.detail-stage-underlay').forEach((n) => n.remove());
-      if (shouldAnimate) {
-        const under = document.createElement('img');
-        under.src = prevSrc;
-        under.alt = '';
-        under.className = `detail-stage-underlay absolute inset-0 z-[1] w-full h-full ${fitCls} pointer-events-none ` + (car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable');
-        under.style.objectPosition = img.style.objectPosition || pos;
-        under.style.transformOrigin = img.style.transformOrigin || origin;
-        under.style.transform = img.style.transform || `scale(${zoom})`;
-        frame.insertBefore(under, img);
-        const shift = dir > 0 ? 22 : dir < 0 ? -22 : 0;
-        under.style.transition = 'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 340ms cubic-bezier(0.22, 1, 0.36, 1)';
-        under.style.opacity = '1';
-        img.style.transition = 'none';
-        img.style.opacity = '0';
-        img.style.objectPosition = pos;
-        img.style.transformOrigin = origin;
-        img.style.transform = `translate3d(${shift}px, 0, 0) scale(${zoom * 1.015})`;
-        img.className = baseCls;
-        img.src = src;
-        lastDetailSrc = src;
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          if (seq !== activeImgSwapSeq) return;
-          under.style.opacity = '0';
-          under.style.transform = `translate3d(${-shift * 0.45}px, 0, 0) scale(${zoom * 0.99})`;
-          img.style.transition = 'opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 360ms cubic-bezier(0.22, 1, 0.36, 1)';
-          img.style.opacity = '1';
-          img.style.transform = `translate3d(0, 0, 0) scale(${zoom})`;
-          setTimeout(() => { if (under.parentNode) under.remove(); }, 370);
-        }));
-      } else {
-        img.style.transition = 'none';
-        img.style.opacity = '1';
-        img.style.objectPosition = pos;
-        img.style.transformOrigin = origin;
-        img.style.transform = `scale(${zoom})`;
-        img.className = baseCls;
-        img.src = src;
-        lastDetailSrc = src;
-      }
-    };
-    const cached = preloadedImgs.get(src);
-    if (cached && cached.complete && cached.naturalWidth > 0) { commitSwap(); return; }
-    if (shimmer) shimmer.classList.remove('hidden');
-    const loader = new Image();
-    loader.decoding = 'async';
     const errOv = document.getElementById('detailImgErrorOverlay');
     if (errOv) errOv.classList.add('hidden');
+    const commitSwap = (loaded) => {
+      if (seq !== activeImgSwapSeq) return;
+      if (shimmer) shimmer.classList.add('hidden');
+      img.style.transition = 'none';
+      img.style.opacity = '1';
+      const whole = item?.framing === 'full' || item?.isDoc || item?.cat === 'Docs' || src === car.auctionSheet
+        || (loaded.naturalWidth < loaded.naturalHeight && item?.framing !== 'crop');
+      frame.classList.toggle('is-fit-mode', whole);
+      img.style.objectPosition = whole ? '50% 50%' : pos;
+      img.style.transformOrigin = origin;
+      img.style.transform = whole ? 'none' : `scale(${zoom})`;
+      img.className = baseCls;
+      img.src = loadSrc;
+      lastDetailSrc = src;
+      onCommit?.();
+    };
+    const cached = retry ? null : preloadedImgs.get(src);
+    if (cached && cached.complete && cached.naturalWidth > 0) { commitSwap(cached); return; }
+    if (shimmer) shimmer.classList.remove('hidden');
+    const loader = cached || new Image();
+    loader.decoding = 'async';
     loader.onload = () => {
-      preloadedImgs.set(src, loader);
+      if (seq !== activeImgSwapSeq) return;
+      rememberDetailPhoto(src, loader);
       if (errOv) errOv.classList.add('hidden');
-      if (typeof loader.decode === 'function') loader.decode().catch(() => {}).finally(commitSwap);
-      else commitSwap();
+      if (typeof loader.decode === 'function') loader.decode().catch(() => {}).finally(() => commitSwap(loader));
+      else commitSwap(loader);
     };
     loader.onerror = () => {
-      commitSwap();
+      if (seq !== activeImgSwapSeq) return;
+      if (shimmer) shimmer.classList.add('hidden');
+      preloadedImgs.delete(src);
+      if (lightboxFromDetail) closeLightboxOnly();
       if (errOv) {
         errOv.dataset.retrySrc = src;
         errOv.classList.remove('hidden');
       }
     };
-    loader.src = src;
+    if (!cached || cached.complete) loader.src = loadSrc;
   }
-  function renderDetailGallery(car, dir = 0) {
+  function renderDetailGallery(car, dir = 0, retry = false) {
     const full = getCarFullGallery(car), filtered = state.galleryCat === 'All' ? full : full.filter((g) => g.cat === state.galleryCat);
     const activeList = filtered.length ? filtered : full;
     if (state.galleryIdx >= activeList.length) state.galleryIdx = 0;
     const current = activeList[state.galleryIdx] || activeList[0];
-    if (current) setDetailMainImage(current.src, car, dir);
-    preloadNeighbors(activeList, state.galleryIdx);
     const multi = activeList.length > 1;
+    const count = state.galleryIdx + 1;
     const counter = document.getElementById('detailPhotoCounter');
-    counter.classList.toggle('hidden', !multi); counter.textContent = `${state.galleryIdx + 1} / ${activeList.length}`;
+    if (!multi || !lastDetailSrc) counter.classList.add('hidden');
+    if (current) setDetailMainImage(current.src, car, dir, () => {
+      counter.textContent = `${count} / ${activeList.length}`;
+      counter.classList.toggle('hidden', !multi);
+      document.getElementById('detailImage').alt = `${car.brand} ${car.model} · ${count} / ${activeList.length}`;
+      recentDetailPhotos.delete(car.id);
+      recentDetailPhotos.set(car.id, { group: state.galleryCat, src: current.src });
+      if (recentDetailPhotos.size > 24) recentDetailPhotos.delete(recentDetailPhotos.keys().next().value);
+      if (lightboxFromDetail) syncDetailZoom();
+      if (multi) warmImage(activeList[count % activeList.length]?.src);
+    }, retry);
     ['detailPrevPhotoBtn', 'detailNextPhotoBtn'].forEach((id) => { const b = document.getElementById(id); b.classList.toggle('hidden', !multi); b.classList.toggle('flex', multi); });
     const gKey = `${car.id}|${state.galleryCat}|${activeList.length}|${car.status}`;
     const thumbsEl = document.getElementById('detailGalleryThumbs');
     if (gKey !== lastGalleryKey) {
       lastGalleryKey = gKey;
       const tabsEl = document.getElementById('detailGalleryTabs');
-      const hasCockpit = full.length >= 2 && !full[1].isDoc;
-      if (full.length >= 4 || hasCockpit) {
-        const cats = full.length >= 4 ? ['All', ...new Set(full.map((g) => g.cat))] : [];
+      const hasCockpit = full[0].cat === 'Exterior' && Boolean(taggedInterior(full));
+      const groups = [...new Set(full.map((g) => g.cat))];
+      if (groups.length > 1 || hasCockpit) {
+        const cats = groups.length > 1 ? ['All', ...groups] : [];
         tabsEl.classList.remove('hidden');
         const pillsHtml = cats.map((cat) => {
           const cnt = cat === 'All' ? full.length : full.filter((g) => g.cat === cat).length, act = state.galleryCat === cat;
-          return `<button type="button" data-gal-cat="${esc(cat)}" class="px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition-all ${act ? 'bg-[var(--text-primary)] text-[var(--bg-base)]' : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}">${esc(cat)} <span class="opacity-70">${cnt}</span></button>`;
+          return `<button type="button" data-gal-cat="${esc(cat)}" aria-pressed="${act}" class="tap-target px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 transition-all ${act ? 'bg-[var(--text-primary)] text-[var(--bg-base)]' : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}">${esc(photoGroup(cat))} <span class="opacity-70">${cnt}</span></button>`;
         }).join('');
-        const splitBtn = hasCockpit ? `<button type="button" id="toggleSplitCompareBtn" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-[11px] font-bold hover:border-[var(--accent)] transition-colors"><i data-lucide="split-square-horizontal" class="w-3.5 h-3.5"></i><span>Split</span></button>` : '';
+        const splitBtn = hasCockpit ? `<button type="button" id="toggleSplitCompareBtn" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)] text-[11px] font-bold hover:border-[var(--accent)] transition-colors"><i data-lucide="split-square-horizontal" class="w-3.5 h-3.5"></i><span>${detailText('Split', '分屏', 'Pisah')}</span></button>` : '';
         tabsEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${pillsHtml}</div>${splitBtn}`;
       } else { tabsEl.classList.add('hidden'); tabsEl.innerHTML = ''; }
-      thumbsEl.innerHTML = full.length > 1
+      thumbsEl.innerHTML = multi
         ? activeList.map((g, gi) => {
             const tf = getPhotoFraming(car, g);
-            return `<button type="button" data-gallery-idx="${gi}" title="${esc(g.label)}" class="gal-thumb-btn relative aspect-[4/3] rounded-lg overflow-hidden bg-zinc-900 border-2 transition-all cursor-pointer ${gi === state.galleryIdx ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60 opacity-100 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'}"><img src="${g.src}" alt="${esc(g.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${tf.focalX}% ${tf.focalY}%;" /></button>`;
+            return `<button type="button" data-gallery-idx="${gi}" aria-label="${detailText('Photo', '照片', 'Foto')} ${gi + 1}" aria-pressed="${gi === state.galleryIdx}" class="gal-thumb-btn relative aspect-[4/3] rounded-lg overflow-hidden bg-zinc-900 border-2 transition-all cursor-pointer ${gi === state.galleryIdx ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/60 opacity-100 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'}"><img src="${esc(g.src)}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" style="object-position:${tf.focalX}% ${tf.focalY}%;" /></button>`;
           }).join('')
         : '';
       scheduleIcons();
     } else {
       thumbsEl.querySelectorAll('.gal-thumb-btn').forEach((btn, gi) => {
         const act = gi === state.galleryIdx;
+        btn.setAttribute('aria-pressed', String(act));
         btn.classList.toggle('border-[var(--accent)]', act);
         btn.classList.toggle('ring-1', act);
         btn.classList.toggle('ring-[var(--accent)]/60', act);
@@ -1545,6 +1849,7 @@
         btn.classList.toggle('opacity-70', !act);
       });
     }
+    revealPhotoButton(thumbsEl.querySelector?.('[aria-pressed="true"]'));
   }
   function renderDetailMoreRail(currentCar) {
     const wrap = document.getElementById('detailMoreWrap');
@@ -1575,7 +1880,7 @@
         <div class="relative aspect-[4/3] w-full overflow-hidden bg-zinc-950">
           <img src="${displayMediaSrc(v.image)}" alt="${esc(v.brand + ' ' + v.model)}" loading="lazy" decoding="async" class="w-full h-full object-cover ${photoCls}" style="object-position:${v.focalX ?? 50}% ${v.focalY ?? 50}%;" />
           <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-black/70 text-white backdrop-blur-md">${esc(v.year)}</span>
-          ${v.status !== 'In Stock' ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${statusPillClass(v.status)}">${esc(v.status)}</span>` : ''}
+          ${v.status !== 'In Stock' ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${statusPillClass(v.status)}">${esc(statusLabel(v.status))}</span>` : ''}
         </div>
         <div class="p-2.5 flex-1 flex flex-col justify-between gap-1">
           <div>
@@ -1593,13 +1898,24 @@
     const isSwitching = switchDir !== 0 && document.getElementById('detailModal').classList.contains('open');
     if (!isSwitching && !document.getElementById('detailModal').classList.contains('open')) {
       detailReturnScrollY = typeof window.scrollY === 'number' ? window.scrollY : 0;
+      detailReturnFocus = document.activeElement;
     }
-    state.activeDetailId = carId; state.galleryCat = 'All'; state.galleryIdx = 0; state.splitCompareActive = false; lastGalleryKey = '';
-    if (!isSwitching) lastDetailSrc = '';
+    state.activeDetailId = carId;
+    resumeDetailPhoto(car);
+    state.splitCompareActive = false;
+    lastGalleryKey = '';
+    localizeQuickView(car);
+    lastDetailSrc = '';
+    const mainPhoto = document.getElementById('detailImage');
+    mainPhoto.removeAttribute('src');
+    mainPhoto.alt = '';
     document.getElementById('compareSplitOverlay').classList.add('hidden');
+    document.getElementById('detailLoanCalcBox').open = false;
+    document.getElementById('detailViewingWrap').classList.add('hidden');
+    document.getElementById('detailViewingStock').textContent = '';
     syncDetailFitUI();
     const badge = document.getElementById('detailStatusBadge');
-    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span><span>${esc(car.status)}</span>`;
+    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${statusDotColor(car.status)}"></span><span>${esc(statusLabel(car.status))}</span>`;
     badge.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider whitespace-nowrap shrink-0 ' + statusPillClass(car.status);
     const brandTop = document.getElementById('detailBrandTop');
     const titleEl = document.getElementById('detailTitle');
@@ -1608,30 +1924,49 @@
     const specsEl = document.getElementById('detailSpecsGrid');
     const hiEl = document.getElementById('detailHighlights');
     const thumbsEl = document.getElementById('detailGalleryThumbs');
-    brandTop.textContent = `${car.brand} · ${car.year}`;
+    brandTop.textContent = /^bmw$/i.test(car.brand) ? 'BMW' : car.brand;
     titleEl.textContent = car.model;
-    variantEl.textContent = car.variant;
-    animateRMValue(priceEl, car.price, { fallback: 'Enquire', animate: isSwitching, duration: 420 });
+    variantEl.textContent = displayTrim(car.variant);
+    const copy = compareCopy();
+    priceEl.textContent = car.status === 'Sold' ? statusLabel(car.status) : car.price > 0 ? formatRM(car.price) : copy.enquire;
     renderDetailGallery(car, isSwitching ? switchDir : 0);
     hiEl.innerHTML = (car.highlights || []).map((h) => `<span class="px-3 py-1 rounded-full text-xs font-medium bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-subtle)]">${esc(h)}</span>`).join('');
-    const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
-    const specVal = (v) => {
-      const s = String(v ?? '').trim();
-      return (!s || s === '—' || s === '-') ? 'Not listed' : s;
-    };
-    const gradeVal = getVehicleGradeLabel(car);
-    const srLabel = getVehicleShowroomLabel(car) || sr.name;
+    const raw = car._raw;
+    const knownLocation = !raw || raw.showroomId || /mai auto|zaman motor|v ventures/i.test(raw.location || '');
+    const sr = knownLocation && SHOWROOMS.find(x => x.id === car.showroomId);
+    const value = v => /^(?:—|-|n\/a|not provided|not listed|null|undefined)?$/i.test(String(v ?? '').trim()) ? copy.unknown : v;
+    const year = raw ? raw.manufactureYear || raw.year : car.year;
+    const grade = raw && (raw.conditionExample || !(raw.auctionGrade || raw.grade)) ? '' : getVehicleGradeLabel(car);
+    const showroom = sr ? sr.label : raw?.location;
     specsEl.innerHTML = [
-      ['Mileage', specVal(car.mileage)],
-      ['Auction Grade', specVal(gradeVal)],
-      ['Showroom', specVal(srLabel)],
-      ['Year', specVal(car.year)],
-    ].map(([k, v]) => `<div class="rounded-xl p-3 bg-[var(--bg-subtle)]"><div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">${esc(k)}</div><div class="font-semibold mt-0.5 truncate">${esc(v)}</div></div>`).join('');
+      [copy.year, year], [copy.mileage, car.mileage], [copy.grade, grade], [copy.showroom, showroom],
+    ].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(value(v))}</dd></div>`).join('');
+    const gradeHelp = document.getElementById('detailAuctionGradeHelp');
+    if (gradeHelp) {
+      const published = state.vehicles.find(v => v.id === car.id)?._raw;
+      const report = published?.auctionReport;
+      const src = resolveMediaUrl(report);
+      const reportUrl = !published?.conditionExample && report?.visible !== false
+        && /^(?:\/(?:[a-z0-9_-]+\/)*assets\/[a-z0-9_./%-]+|https:\/\/[a-z0-9.-]+\/[a-z0-9_./%-]+)\.(?:pdf|webp|png|jpe?g)(?:\?[a-z0-9_=&%+.-]*)?$/i.test(src)
+        && !src.includes('..') ? fixMediaAsset(src) : '';
+      const hasGrade = Boolean(raw && grade && value(grade) !== copy.unknown);
+      gradeHelp.hidden = !hasGrade && !reportUrl;
+      gradeHelp.open = false;
+      const heading = hasGrade
+        ? detailText('What does the grade mean?', '这个等级是什么意思？', 'Apakah maksud gred ini?')
+        : detailText('Auction report', '拍卖报告', 'Laporan lelong');
+      const description = detailText(
+        'Auction grades describe condition at the time of auction. Interior grades describe the cabin. Grading varies by auction house.',
+        '拍卖等级反映当时的车况，内饰等级反映车厢状况。各拍卖行的评分标准可能不同。',
+        'Gred lelong menunjukkan keadaan kereta ketika dilelong. Gred dalaman merujuk kepada kabin. Skala berbeza mengikut rumah lelong.'
+      );
+      gradeHelp.innerHTML = `<summary>${heading}</summary>${hasGrade ? `<p>${description}</p>` : ''}${reportUrl ? `<a href="${esc(reportUrl)}" target="_blank" rel="noopener">${detailText('View this car’s auction report', '查看这辆车的拍卖报告', 'Lihat laporan lelong kereta ini')} ↗</a>` : ''}`;
+    }
     const docsWrap = document.getElementById('detailDocumentsWrap');
     if (docsWrap) {
       const pdfDocs = getCarPdfDocuments(car);
       docsWrap.classList.toggle('hidden', !pdfDocs.length);
-      docsWrap.innerHTML = pdfDocs.map((d) => `<a href="${esc(d.src)}" target="_blank" rel="noopener" data-pdf-document="true" class="tap-target inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text-primary)] transition-colors"><span>📄 ${esc(d.label)}</span><span class="text-[var(--accent)]">Open PDF ↗</span></a>`).join('');
+      docsWrap.innerHTML = pdfDocs.map((d) => `<a href="${esc(d.src)}" target="_blank" rel="noopener" data-pdf-document="true" class="tap-target inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--text-primary)] transition-colors"><span>${esc(d.label)}</span><span class="text-[var(--accent)]">${detailText('Open PDF','打开 PDF','Buka PDF')} ↗</span></a>`).join('');
     }
     if (isSwitching) {
       triggerDetailGlide(brandTop, switchDir);
@@ -1645,27 +1980,29 @@
     const editBtn = document.getElementById('detailEditBtn');
     editBtn.classList.toggle('hidden', !(state.ownerAuthed && state.ownerMode));
     editBtn.classList.toggle('flex', state.ownerAuthed && state.ownerMode);
-    document.getElementById('detailCompareLabel').textContent = state.compareIds.includes(carId) ? 'Added ✓' : 'Compare';
-    updateLoanCalc(isSwitching);
+    document.getElementById('detailCompareLabel').textContent = state.compareIds.includes(carId) ? compareCopy().added : t('compare');
+    document.getElementById('detailCompareToggleBtn').setAttribute?.('aria-pressed', String(state.compareIds.includes(carId)));
+    updateLoanCalc(false);
     renderDetailMoreRail(car);
-    document.getElementById('detailModal').classList.add('open');
+    const detailModal = document.getElementById('detailModal');
+    // One exact selection and one showroom address, even when several cars share a name.
+    detailModal.dataset.vehicleId = car.id;
+    detailModal.dataset.showroomName = sr?.name || '';
+    detailModal.dataset.showroomLabel = sr?.label || '';
+    detailModal.dataset.showroomAddress = sr?.address || '';
+    detailModal.classList.add('open');
+    document.getElementById('detailScroll').scrollTop = 0;
+    revealPhotoButton(thumbsEl.querySelector?.('[aria-pressed="true"]'));
+    revealPhotoButton(detailModal.querySelector?.('[data-gal-cat][aria-pressed="true"]'));
     markModalOpened('#car/' + car.id);
     scheduleIcons();
-    // Prefetch adjacent cars' cover photos for instant arrow stepping
-    const curIdx = state.vehicles.findIndex((v) => v.id === carId);
-    if (curIdx >= 0 && state.vehicles.length > 1) {
-      [curIdx + 1, curIdx - 1].forEach((n) => {
-        const adj = state.vehicles[(n + state.vehicles.length) % state.vehicles.length];
-        if (adj && adj.image) warmImage(adj.image);
-      });
-    }
-    if (!isSwitching) setTimeout(() => document.getElementById('closeDetailBtn')?.focus?.(), 60);
+    if (!isSwitching) document.getElementById('closeDetailBtn')?.focus?.({ preventScroll: true });
   }
   function updateLoanCalc(animateNums = false) {
     const car = findCarForDetail(state.activeDetailId); if (!car) return;
     const hasPrice = Number(car.price) > 0;
     const calcBox = document.getElementById('detailLoanCalcBox');
-    if (calcBox) calcBox.classList.toggle('hidden', !hasPrice);
+    if (calcBox) calcBox.classList.toggle('hidden', !hasPrice || car.status === 'Sold');
     const down = Number(document.getElementById('calcDownSlider').value) || 10, yrs = Number(document.getElementById('calcTenureSlider').value) || 9, rate = Number(document.getElementById('calcRateSlider').value) || 2.5;
     if (!hasPrice) {
       const downLabel = document.getElementById('calcDownLabel');
@@ -1683,9 +2020,9 @@
     const monthly = calcMonthly(car.price, down, yrs, rate);
     const downAmt = Math.round(car.price * down / 100);
     animateRMValue(document.getElementById('calcDownLabel'), downAmt, { prefixText: `${down}% (`, suffixText: ')', fallback: 'Enquire', animate: animateNums, duration: 400 });
-    document.getElementById('calcTenureLabel').textContent = `${yrs}Y`;
+    document.getElementById('calcTenureLabel').textContent = `${yrs} ${t('yearsLabel')}`;
     document.getElementById('calcRateLabel').textContent = `${rate.toFixed(1)}%`;
-    animateRMValue(document.getElementById('calcMonthlyOut'), monthly, { suffixHtml: '<span class="text-xs font-normal text-[var(--text-secondary)]">/mo</span>', fallback: 'Enquire', animate: animateNums, duration: 420 });
+    animateRMValue(document.getElementById('calcMonthlyOut'), monthly, { suffixHtml: `<span class="text-xs font-normal text-[var(--text-secondary)]">/${stockCopy().month}</span>`, fallback: 'Enquire', animate: animateNums, duration: 420 });
     const rt = calcRoadTax(car);
     animateRMValue(document.getElementById('calcRoadTaxOut'), rt != null ? rt : 0, { fallback: '—', animate: animateNums, duration: 380 });
     const loanSummary = car.status !== 'Sold' ? `Loan: ${down}% down, ${yrs} yrs (~${formatRM(monthly)}/mo).` : '';
@@ -1693,7 +2030,7 @@
   }
 
   function generateStoryPoster(carId) {
-    const car = state.vehicles.find((v) => v.id === carId); if (!car) return;
+    const car = state.ownerVehicles.find((v) => v.id === carId); if (!car) return;
     const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
     const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1920;
     const ctx = canvas.getContext('2d'); const img = new Image(); img.crossOrigin = 'anonymous';
@@ -1729,7 +2066,10 @@
     const navAdmin = document.getElementById('ownerModeToggleBtn'), navWa = document.getElementById('navPublicWhatsapp'), fLbl = document.getElementById('footerOwnerLabel');
     navAdmin.classList.toggle('hidden', !state.ownerAuthed); navAdmin.classList.toggle('flex', state.ownerAuthed);
     navWa.classList.toggle('hidden', state.ownerAuthed);
-    if (fLbl) fLbl.textContent = state.ownerAuthed ? 'Admin Panel' : 'Owner Login';
+    if (fLbl) {
+      fLbl.dataset.hdrI18n = state.ownerAuthed ? 'admin' : 'staff';
+      fLbl.textContent = state.ownerAuthed ? detailText('Website Admin', '网站管理', 'Pentadbir laman') : detailText('Staff access', '员工入口', 'Akses staf');
+    }
     if (!state.ownerAuthed) state.ownerMode = false;
     document.getElementById('ownerBar').classList.toggle('hidden', !(state.ownerAuthed && state.ownerMode));
   }
@@ -1765,66 +2105,114 @@
     if (capsEl) capsEl.classList.add('hidden');
     setLoginPassVisible(false);
     document.getElementById('ownerLoginModal').classList.add('open');
+    markModalOpened();
     setTimeout(() => { if (userEl) userEl.focus(); }, 60);
   }
+  let adminFilter = 'all';
+  let adminReturnToRow = null;
   function openAdminPanel() {
     if (!state.ownerAuthed) { openOwnerLogin(); return; }
     renderAdminPanel();
     document.getElementById('adminPanelModal').classList.add('open');
     markModalOpened();
+    document.getElementById('adminPanelTitle')?.focus?.({ preventScroll: true });
     scheduleIcons();
   }
-  function renderAdminPanel() {
-    const avail = state.vehicles.filter((v) => v.status === 'In Stock');
-    document.getElementById('adminKpiTotal').textContent = state.vehicles.length;
-    document.getElementById('adminKpiAvail').textContent = avail.length;
-    document.getElementById('adminKpiRes').textContent = state.vehicles.length - avail.length;
-    document.getElementById('adminKpiValue').textContent = formatRM(avail.reduce((a, v) => a + (Number(v.price) || 0), 0));
-    document.getElementById('adminLiveEditLabel').textContent = state.ownerMode ? 'Live Edit: ON' : 'Live Edit: OFF';
-    const pendingList = getPendingPublishVehicles();
-    const pendingById = new Map(pendingList.map((p) => [p.car.id, p]));
-    const pubLabelEl = document.getElementById('adminPublishNowLabel');
-    if (pubLabelEl) {
-      pubLabelEl.textContent = pendingList.length ? `Publish to website (${pendingList.length})` : 'Publish to website';
-    }
-    document.getElementById('adminInventoryList').innerHTML = state.vehicles.map((car) => {
-      const sr = SHOWROOMS.find((x) => x.id === car.showroomId) || SHOWROOMS[0];
-      const stockId = getVehicleStockId(car);
-      const pending = pendingById.get(car.id);
-      const draftTag = pending
-        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold ml-1.5">${pending.isNew ? 'Draft' : 'Draft changes'}</span>`
-        : '';
-      const publishBtn = pending
-        ? `<button type="button" data-admin-publish="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold">Publish</button>`
-        : '';
-      return `<div class="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-elevated)] hover:bg-[var(--bg-subtle)]">
-        <div class="flex items-center gap-3 min-w-0"><img src="${displayMediaSrc(car.image)}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 ${car.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(car.brand)} ${esc(car.model)} (${car.year})${draftTag}</div><div class="text-xs text-[var(--text-secondary)]">${stockId ? `Stock #${esc(stockId)} · ` : ''}${formatPrice(car.price)} · ${esc(sr.name)}</div></div></div>
-        <div class="flex items-center gap-1.5">${publishBtn}<button type="button" data-admin-status="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${statusPillClass(car.status)}">${esc(car.status)} ↻</button><button type="button" data-admin-edit="${esc(car.id)}" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold">Edit</button><button type="button" data-admin-poster="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] text-xs font-semibold">9:16</button><button type="button" data-admin-delete="${esc(car.id)}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 text-xs font-semibold">Delete</button></div>
-      </div>`;
-    }).join('');
-    const delSection = document.getElementById('adminDeletedSection');
-    const delCount = document.getElementById('adminDeletedCount');
-    const delList = document.getElementById('adminDeletedList');
-    if (delSection && delList) {
-      const items = state.deletedVehicles || [];
-      delSection.classList.toggle('hidden', !items.length);
-      if (delCount) delCount.textContent = String(items.length);
-      delList.innerHTML = items.map((entry) => {
-        const car = entry.car;
-        const stockId = getVehicleStockId(car);
-        const label = formatDeleteVehicleLabel(car);
-        const statusNote = entry.localOnly
-          ? 'Unsaved draft'
-          : entry.needsStatusChoice
-            ? 'Archived · choose status on restore'
-            : `Hidden from website · ${car.status || 'Saved status'}`;
-        return `<div class="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-elevated)]">
-          <div class="flex items-center gap-3 min-w-0 opacity-75"><img src="${displayMediaSrc(car.image)}" alt="${esc(car.model)}" class="w-16 h-11 rounded-xl object-cover shrink-0 grayscale" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(label)}</div><div class="text-xs text-[var(--text-secondary)]">${stockId ? `Stock #${esc(stockId)} · ` : ''}${esc(statusNote)}</div></div></div>
-          <button type="button" data-admin-restore="${esc(entry.id)}" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 text-xs font-bold">${entry.needsStatusChoice ? 'Restore…' : 'Undo / Restore'}</button>
-        </div>`;
-      }).join('');
-    }
+
+  function adminMatches(car, query) {
+    const text = [getVehicleStockId(car), car.model, car.brand, car.year, car.status, getVehicleShowroomLabel(car)].join(' ').toLowerCase();
+    return query.every(part => text.includes(part));
   }
+
+  function adminRow(car, pending, removed = null) {
+    const id = esc(car.id);
+    const stock = getVehicleStockId(car) || car.id;
+    const pub = state.publishedDocument?.vehicles?.find(v => v.id === car.id);
+    const onWeb = isWebsiteListing(pub);
+    const mood = removed ? 'removed' : (pending ? 'draft' : (onWeb ? 'live' : 'offline'));
+    const label = removed ? (removed.localOnly ? 'Unsaved' : 'Removed')
+      : car._localUnsaved ? 'Unsaved' : pending ? (onWeb ? 'Draft changes' : 'Draft only') : onWeb ? 'On website' : 'Not listed';
+    const name = [displayMake(car.brand), car.model].filter(Boolean).join(' ') || 'New vehicle';
+    const identity = esc(name + ' · Stock #' + stock);
+    const stateText = removed?.needsStatusChoice ? 'Choose status to restore' : car.status;
+    const published = onWeb && pending ? mapCmsVehicle(pub) : null;
+    let draftChange = '';
+    if (published && car.price !== published.price) draftChange = 'Website: ' + formatPrice(published.price);
+    else if (published && car.mileage !== published.mileage) {
+      draftChange = 'Mileage ' + (car.mileage || 'not listed') + ' · website ' + (published.mileage || 'not listed');
+    } else if (published && car.status !== published.status) draftChange = 'Website: ' + published.status;
+    const draftNote = draftChange ? '<p class="ow-diff">' + esc(draftChange) + '</p>' : '';
+    const canArchive = Boolean(pub && !['draft','unavailable'].includes(pub.status)) || car._localUnsaved;
+    const actions = removed
+      ? `<button type="button" data-admin-restore="${id}" aria-label="Restore ${identity}">${removed.needsStatusChoice ? 'Restore…' : 'Undo / Restore'}</button>`
+      : `<button type="button" data-admin-edit="${id}" aria-label="Edit ${identity}">Edit</button>
+         ${pending ? `<button type="button" data-admin-publish="${id}" aria-label="Review website changes for ${identity}">Review</button>` : ''}
+         <button type="button" data-admin-poster="${id}" aria-label="Download 9:16 poster for ${identity}">Poster</button>
+         ${canArchive ? `<button type="button" data-admin-delete="${id}" aria-label="Delete ${identity}">Delete</button>` : ''}`;
+    return `<article class="ow-row" data-owner-record="${id}" data-owner-state="${mood}">
+      <img src="${esc(displayMediaSrc(car.image))}" alt="" loading="lazy" decoding="async" />
+      <div class="ow-car"><h3>${esc(name)}</h3>
+        <p>Stock #${esc(stock)} · ${esc(car.year)}</p>
+        <p class="ow-location">${esc(stockLocation(car))}</p>
+      </div>
+      <div class="ow-price">
+        <strong>${formatPrice(car.price)}</strong>
+        <div class="ow-badges"><span class="ow-tag">${label}</span><span>${esc(stateText)}</span></div>
+        ${draftNote}
+      </div>
+      <div class="ow-actions">${actions}</div>
+    </article>`;
+  }
+
+  function renderAdminPanel() {
+    if (!state.ownerAuthed) return;
+    const avail = state.vehicles.filter(v => v.status === 'In Stock');
+    const pendingList = getPendingPublishVehicles();
+    const pendingById = new Map(pendingList.map(p => [p.car.id, p]));
+    const removed = state.deletedVehicles || [];
+    const query = String(document.getElementById('adminStockSearch')?.value || '').trim().toLowerCase().replace(/#/g, '').split(/\s+/).filter(Boolean);
+    const visible = state.ownerVehicles.filter(v =>
+      adminFilter !== 'removed' && (adminFilter !== 'draft' || pendingById.has(v.id)) && adminMatches(v, query));
+    const deleted = removed.filter(entry => adminFilter !== 'draft' && adminMatches(entry.car, query));
+    const priceKnown = avail.length && avail.every(v => Number(v.price) > 0);
+    const count = visible.length + deleted.length;
+    const counts = {
+      adminKpiTotal: state.ownerVehicles.length, adminDraftCount: pendingList.length,
+      adminKpiAvail: avail.length, adminKpiRes: state.vehicles.length - avail.length,
+      adminKpiValue: priceKnown ? formatRM(avail.reduce((n, v) => n + Number(v.price), 0)) : '—',
+      adminRemovedCount: removed.length, adminDeletedCount: deleted.length,
+      adminSearchCount: count + (count === 1 ? ' matching vehicle' : ' matching vehicles'),
+    };
+    for (const [id, text] of Object.entries(counts)) document.getElementById(id).textContent = String(text);
+    document.getElementById('adminLiveEditLabel').textContent = state.ownerMode ? 'On-page tools: on' : 'On-page tools: off';
+    document.getElementById('adminToggleLiveEditBtn').setAttribute('aria-pressed', String(state.ownerMode));
+    document.querySelectorAll('[data-owner-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ownerFilter === adminFilter)));
+    const review = document.getElementById('adminPublishNowBtn');
+    review.hidden = !pendingList.length || adminFilter === 'removed' || Boolean(query.length);
+    document.getElementById('adminPublishNowLabel').textContent = pendingList.length > 1 ? 'Review drafts' : 'Review draft';
+    document.getElementById('adminInventoryList').innerHTML = visible.map(car => adminRow(car, pendingById.get(car.id))).join('');
+    document.getElementById('adminDeletedSection').classList.toggle('hidden', !deleted.length);
+    document.getElementById('adminDeletedList').innerHTML = deleted.map(entry => adminRow(entry.car, null, entry)).join('');
+    document.getElementById('adminEmpty').hidden = count > 0;
+    document.getElementById('adminEmptyLabel').textContent = query.length ? 'No matching cars'
+      : adminFilter === 'removed' ? 'No removed listings' : adminFilter === 'draft' ? 'No pending drafts' : 'No vehicles yet';
+    document.getElementById('adminClearFilter').hidden = !query.length && adminFilter === 'all';
+  }
+  function editFromAdmin(id, isNew = false) {
+    adminReturnToRow = id || 'new';
+    closeAllModals(false, true);
+    if (isNew) addNewCar();
+    else openOwnerDrawer(id);
+  }
+  function returnToAdmin() {
+    if (!adminReturnToRow || !state.ownerAuthed) return;
+    const id = adminReturnToRow;
+    adminReturnToRow = null;
+    openAdminPanel();
+    const button = [...document.querySelectorAll('[data-admin-edit]')].find(b => b.dataset.adminEdit === id);
+    (button || document.getElementById('adminPanelTitle'))?.focus?.({ preventScroll: true });
+  }
+
   function setOwnerMode(en) {
     if (en && !state.ownerAuthed) { openOwnerLogin(); return; }
     state.ownerMode = Boolean(en && state.ownerAuthed);
@@ -1837,7 +2225,6 @@
     if (badge) badge.classList.toggle('hidden', !(state.editDirty || state.editIsNew));
   }
   function cancelOwnerEdit(silent = false) {
-    clearTimeout(savePublishTimer);
     const wasDirty = state.editDirty;
     const wasNew = state.editIsNew;
     const targetId = state.activeEditId;
@@ -1851,13 +2238,13 @@
     state.activeEditId = null;
     updateEditDirtyUI();
     if (wasNew && targetId) {
-      state.vehicles = state.vehicles.filter((v) => v.id !== targetId);
+      state.ownerVehicles = state.ownerVehicles.filter((v) => v.id !== targetId);
       state.heroId = prevHero || state.vehicles[0]?.id || null;
       renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations();
       if (!silent) showToast('New vehicle discarded');
     } else if (snap && targetId) {
-      const idx = state.vehicles.findIndex((v) => v.id === targetId);
-      if (idx >= 0) state.vehicles[idx] = snap;
+      const idx = state.ownerVehicles.findIndex((v) => v.id === targetId);
+      if (idx >= 0) state.ownerVehicles[idx] = snap;
       if (prevHero) state.heroId = prevHero;
       renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations();
       if (wasDirty && !silent) showToast('Changes discarded');
@@ -1888,8 +2275,7 @@
   }
   function openOwnerDrawer(carId, isNew = false, initialPhotoSrc = null) {
     if (!state.ownerAuthed) { openOwnerLogin(); return; }
-    const car = state.vehicles.find((v) => v.id === carId); if (!car) return;
-    clearTimeout(savePublishTimer);
+    const car = state.ownerVehicles.find((v) => v.id === carId); if (!car) return;
     state.activeEditId = carId;
     const gal = ensureCarGallery(car);
     let initIdx = initialPhotoSrc ? gal.findIndex((g) => g.src === initialPhotoSrc) : -1;
@@ -1901,7 +2287,14 @@
     state.editAuctionChanged = false;
     state.editPrevHeroId = state.heroId;
     updateEditDirtyUI();
-    document.getElementById('ownerDrawerTitle').textContent = `${car.brand} ${car.model}`;
+    const pub = state.publishedDocument?.vehicles?.find(v => v.id === car.id);
+    const stock = getVehicleStockId(car) || car.id;
+    const liveSummary = isWebsiteListing(pub)
+      ? `Website: ${formatPrice(pub.priceRm ?? pub.price)} · ${mapCmsVehicle(pub).status}` : 'Not on website';
+    document.getElementById('ownerDrawerContext').textContent = `#${stock} · ${liveSummary}`;
+    document.getElementById('deleteCarBtn').hidden = !(pub && !['draft','unavailable'].includes(pub.status)) && !car._localUnsaved;
+    document.getElementById('pinHeroFromDrawerBtn').hidden = !isWebsiteListing(pub);
+    document.getElementById('ownerDrawerTitle').textContent = [displayMake(car.brand), car.model].filter(Boolean).join(' ') || 'New car';
     document.getElementById('editBrand').value = car.brand; document.getElementById('editModel').value = car.model;
     document.getElementById('editPrice').value = car.price; document.getElementById('editYear').value = car.year;
     document.getElementById('editMileage').value = car.mileage || ''; document.getElementById('editColor').value = car.color || '';
@@ -1913,6 +2306,9 @@
     syncAppleSelect(document.getElementById('editShowroom'));
     syncOwnerPreview(car);
     document.getElementById('ownerDrawer').classList.add('open');
+    const scroll = document.querySelector('#ownerDrawer .modal-scroll-area');
+    if (scroll) scroll.scrollTop = 0;
+    document.getElementById('ownerDrawerTitle')?.focus?.({ preventScroll: true });
     markModalOpened();
     scheduleIcons();
   }
@@ -1986,7 +2382,7 @@
       const h = getSizeHealth(bytes);
       badge.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${h.badgeCls}`;
       badge.textContent = `${formatFileSize(bytes)} · ${h.label}`;
-      badge.title = bytes > 600 * 1024 ? 'Heavy image — may slow mobile loading. Use Optimize Photos in Admin Panel.' : 'Image file size';
+      badge.title = bytes > 600 * 1024 ? 'Heavy image — may slow mobile loading. Use Optimize next to the gallery.' : 'Image file size';
     };
 
     const activeSrc = getActiveEditPhoto(car)?.src || car.image;
@@ -2068,6 +2464,7 @@
     const pill = document.getElementById('ownerPreviewStatusPill'); pill.textContent = car.status; pill.className = 'absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ' + statusPillClass(car.status);
     document.querySelectorAll('.edit-status-btn').forEach((b) => {
       const act = b.dataset.editStatus === car.status;
+      b.setAttribute('aria-pressed', String(act));
       b.className = 'edit-status-btn tap-target rounded-xl border text-xs font-bold ' + (act ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]' : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]');
     });
     const strip = document.getElementById('ownerGalleryStrip');
@@ -2080,7 +2477,7 @@
     refreshOwnerImageSizes(car);
   }
   function commitEdit(ev = null) {
-    const car = state.vehicles.find((v) => v.id === state.activeEditId); if (!car) return;
+    const car = state.ownerVehicles.find((v) => v.id === state.activeEditId); if (!car) return;
     const srcId = ev && ev.target && ev.target.id ? ev.target.id : '';
     const isFocalInput = !srcId || srcId === 'editFocalX' || srcId === 'editFocalY' || srcId === 'editZoom';
     if (!srcId || !['editFocalX', 'editFocalY', 'editZoom'].includes(srcId)) {
@@ -2114,12 +2511,22 @@
     }
     state.editDirty = true;
     updateEditDirtyUI();
-    document.getElementById('ownerDrawerTitle').textContent = `${car.brand} ${car.model}`;
-    syncOwnerPreview(car); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations();
+    document.getElementById('ownerDrawerTitle').textContent = [displayMake(car.brand), car.model].filter(Boolean).join(' ') || 'New car';
+    // Form edits are private. Avoid re-rendering the entire showroom on each keystroke.
+    if (isFocalInput) {
+      const img = document.getElementById('ownerPreviewImg');
+      const x = document.getElementById('editFocalX').value, y = document.getElementById('editFocalY').value;
+      const zoom = document.getElementById('editZoom').value;
+      img.style.objectPosition = img.style.transformOrigin = `${x}% ${y}%`;
+      img.style.transform = `scale(${Number(zoom) / 100})`;
+      const dot = document.getElementById('ownerFocalDot');
+      dot.style.left = x + '%'; dot.style.top = y + '%';
+      document.getElementById('ownerFocalReadout').textContent = `${x}% · ${y}% · ${zoom}%`;
+    }
   }
   function addNewCar() {
     const u = { id: 'drs-' + Date.now(), _localUnsaved: true, showroomId: state.activeLocId || 'mai-auto', brand: '', model: '', variant: 'Japan Spec', category: 'Sports', year: new Date().getFullYear(), price: 0, status: 'In Stock', origin: 'Japan Spec', mileage: '', engine: '', color: '', image: '', coverPhotoId: '', gallery: [], focalX: 50, focalY: 54, zoom: 100, highlights: [] };
-    state.vehicles.unshift(u); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); openOwnerDrawer(u.id, true);
+    state.ownerVehicles.unshift(u); openOwnerDrawer(u.id, true);
   }
 
   function getVehicleShowroomLabel(car) {
@@ -2146,94 +2553,147 @@
     u.searchParams.set('compare', cars.map((c) => getVehicleStockId(c) || c.id).join(','));
     return u.toString();
   }
-  function renderCompareBody() {
+  // Only compare measured kilometres. A range, miles or an absent reading isn't a number.
+  function compareKilometres(car) {
+    const reading = String(car.mileage || '').trim();
+    const match = reading.match(/^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*km$/i);
+    if (match) return Number(match[1].replace(/,/g, ''));
+    if (reading && !/^[—-]$/.test(reading)) return null;
+    const km = car._raw?.mileageKm;
+    return km != null && /^\d+(?:\.\d+)?$/.test(String(km)) ? Number(km) : null;
+  }
+  function renderCompareBody(rowsOnly = false) {
+    const copy = compareCopy();
     const cars = state.compareIds.slice(0, 3).map((id) => state.vehicles.find((v) => v.id === id)).filter(Boolean);
     if (cars.length < 2) return false;
     const missing = (val) => {
       const s = String(val ?? '').trim();
-      return (!s || s === '—' || s === '-' || /^not provided$/i.test(s)) ? 'Not listed' : s;
+      return (!s || /^(—|-|n\/a|not provided|not listed|unknown)$/i.test(s)) ? copy.unknown : s;
     };
     const norm = (val) => missing(val).toLowerCase().replace(/\s+/g, ' ');
-    const validPrices = cars.map((c) => Number(c.price)).filter((n) => Number.isFinite(n) && n > 0);
-    const minPrice = validPrices.length ? Math.min(...validPrices) : null;
-    const hasPriceGap = validPrices.length >= 2 && new Set(validPrices.map((n) => Math.round(n))).size > 1;
-    const renderPriceCell = (c) => {
-      const p = Number(c.price);
-      if (!Number.isFinite(p) || p <= 0) return '<span class="font-bold">Enquire</span>';
-      const gap = hasPriceGap && minPrice != null
-        ? (Math.round(p) === Math.round(minPrice)
-          ? '<div class="text-[10px] font-bold text-emerald-500 mt-0.5">Lowest</div>'
-          : `<div class="text-[10px] font-bold text-amber-500 mt-0.5">+RM ${Math.round(p - minPrice).toLocaleString('en-MY')}</div>`)
-        : '';
-      return `<div class="font-bold tabular-nums">${formatPrice(p)}</div>${gap}`;
+    const num = n => n.toLocaleString('en-MY');
+    const price = c => Number.isFinite(c.price) && Math.round(c.price) > 0 ? Math.round(c.price) : null;
+    // The homepage mapper has legacy defaults. Never use them as facts in a comparison.
+    const year = c => c._raw && !/^\d{4}$/.test(String(c._raw.manufactureYear || c._raw.year)) ? copy.unknown : missing(c.year);
+    const showroom = c => c._raw && !String(c._raw.location || '').trim() && !c._raw.showroomId
+      ? copy.unknown : missing(getVehicleShowroomLabel(c));
+    const status = c => c._raw && !/^(available|in stock|reserved|booked|sold)$/i.test(c._raw.status || '')
+      ? copy.unknown : statusLabel(missing(c.status));
+    const mileage = c => {
+      const km = compareKilometres(c);
+      return km == null ? (c._raw && !c._raw.mileage ? copy.unknown : missing(c.mileage)) : num(km) + ' km';
     };
-    const getVerifiedOptions = (c) => {
-      const opts = Array.isArray(c.highlights) ? c.highlights.map((x) => String(x || '').trim()).filter(Boolean) : [];
-      return opts.length ? opts.join(' · ') : 'Not listed';
+    const hasInterior = cars.some(c => c._raw?.interiorGrade);
+    const grade = c => {
+      if (!hasInterior) return missing(getVehicleGradeLabel(c));
+      const ext = missing(c._raw ? (c._raw.auctionGrade || c._raw.grade) : c.grade);
+      const int = missing(c._raw?.interiorGrade);
+      return ext === copy.unknown && int === copy.unknown ? copy.unknown : ext + ' / ' + int;
     };
-    const rows = [
-      { key: 'price', label: 'Price', raw: (c) => (Number(c.price) > 0 ? String(Math.round(Number(c.price))) : 'enquire'), render: renderPriceCell },
-      { key: 'mileage', label: 'Mileage', raw: (c) => norm(c.mileage), render: (c) => esc(missing(c.mileage)) },
-      { key: 'year', label: 'Year', raw: (c) => norm(c.year), render: (c) => esc(missing(c.year)) },
-      { key: 'grade', label: 'Auction Grade', raw: (c) => norm(getVehicleGradeLabel(c)), render: (c) => esc(missing(getVehicleGradeLabel(c))) },
-      { key: 'options', label: 'Verified Options', raw: (c) => norm(getVerifiedOptions(c)), render: (c) => esc(getVerifiedOptions(c)) },
-      { key: 'showroom', label: 'Showroom', raw: (c) => norm(getVehicleShowroomLabel(c)), render: (c) => esc(missing(getVehicleShowroomLabel(c))) },
-      { key: 'status', label: 'Status', raw: (c) => norm(c.status), render: (c) => `<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${statusPillClass(c.status)}">${esc(missing(c.status))}</span>` },
-      { key: 'monthly', label: 'Est. / mo', raw: (c) => (Number(c.price) > 0 ? String(calcMonthly(c.price)) : 'not listed'), render: (c) => (Number(c.price) > 0 ? formatRM(calcMonthly(c.price)) : 'Not listed') },
-      { key: 'roadtax', label: 'Road Tax', raw: (c) => { const rt = calcRoadTax(c); return rt != null ? String(rt) : 'not listed'; }, render: (c) => { const rt = calcRoadTax(c); return rt != null ? formatRM(rt) : 'Not listed'; } },
-      { key: 'color', label: 'Color', raw: (c) => norm(c.color), render: (c) => esc(missing(c.color)) },
-      { key: 'engine', label: 'Engine', raw: (c) => norm(c.engine), render: (c) => esc(missing(c.engine)) },
+    const options = c => {
+      const badges = new Set(Array.isArray(c._raw?.specialBadges) ? c._raw.specialBadges.map(norm) : []);
+      const features = (c.highlights || []).filter(x => typeof x === 'string' && x.trim() && !badges.has(norm(x)) && !/^low\s*km$/i.test(x.trim()));
+      return missing(features.join(' · '));
+    };
+    const model = c => [displayMake(c.brand), c.model].filter(Boolean).join(' ');
+    const inName = model(cars[0]).length <= 26 && cars.every(c => norm(model(c)) === norm(model(cars[0]))
+      && missing(c.color) !== copy.unknown && year(c) !== copy.unknown);
+    const identity = c => inName ? [year(c), c.color].join(' · ') : model(c);
+    const columnLabel = i => getVehicleStockId(cars[i]) ? '#' + getVehicleStockId(cars[i]) : String.fromCharCode(65 + i);
+    const specsList = [
+      ['mileage', mileage],
+      ['grade', grade, hasInterior ? copy.gradePair : copy.grade],
+      ['year', year],
+      ['status', status],
+      ['showroom', showroom],
+      ['monthly', c => price(c) && calcMonthly(price(c)) > 0 ? formatRM(calcMonthly(price(c))) : copy.unknown],
+      ['color', c => missing(c.color)],
+      ['options', options],
+      ['engine', c => missing(c.engine)],
+      ['roadtax', c => c.cc > 0 && calcRoadTax(c) != null ? formatRM(calcRoadTax(c)) : copy.unknown],
     ];
-    const analyzed = rows.map((row) => {
-      const distinct = new Set(cars.map((c) => row.raw(c)));
-      return { ...row, isDiff: distinct.size > 1 };
-    });
-    const diffRows = analyzed.filter((r) => r.isDiff);
-    const diffLabels = diffRows.map((r) => r.label);
-    const visibleRows = (state.compareMode === 'diff' && diffRows.length) ? diffRows : analyzed;
-    const colsCls = cars.length === 3 ? 'compare-cols-3 grid-cols-3' : 'compare-cols-2 grid-cols-2';
-    const shortlistUrl = buildCompareShortlistUrl(cars);
-
-    const toolbar = `<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="inline-flex p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-bold" role="group" aria-label="Compare filter">
-        <button type="button" data-compare-mode="diff" class="px-3 py-1 rounded-full transition-colors ${state.compareMode === 'diff' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--text-secondary)]'}">Differences only</button>
-        <button type="button" data-compare-mode="all" class="px-3 py-1 rounded-full transition-colors ${state.compareMode === 'all' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--text-secondary)]'}">Show all</button>
-      </div>
-      <button type="button" id="shareCompareShortlistBtn" data-shortlist-url="${esc(shortlistUrl)}" class="px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent)] text-[11px] font-bold text-[var(--text-primary)]">Share shortlist</button>
-    </div>`;
-
-    const diffBanner = diffLabels.length
-      ? `<div data-compare-diff-summary="true" class="mb-3 px-3 py-2 rounded-2xl bg-[var(--accent)]/10 border border-[var(--accent)]/25 flex flex-wrap items-center gap-1.5 text-[11px]"><span class="font-bold uppercase tracking-wider text-[10px] text-[var(--accent)]">Key differences</span><span class="text-[var(--text-primary)] font-medium">${diffLabels.map((l) => esc(l)).join(' · ')}</span></div>`
-      : `<div data-compare-diff-summary="true" class="mb-3 px-3 py-2 rounded-2xl bg-[var(--bg-subtle)] text-[11px] text-[var(--text-secondary)]">All compared specs match.</div>`;
-
-    const headerCards = `<div class="grid ${colsCls} gap-2 sm:gap-3 mb-3">${cars.map((c) => {
-      const sid = getVehicleStockId(c) || c.id;
-      return `<div class="min-w-0 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] p-2 sm:p-3 flex flex-col">
-        <img src="${displayMediaSrc(c.image)}" alt="${esc(c.model)}" class="compare-card-img w-full aspect-[4/3] object-cover rounded-xl mb-1.5 ${c.status === 'In Stock' ? 'car-photo-instock' : 'car-photo-unavailable'}" />
-        <span data-compare-stock-id="${esc(sid)}" class="inline-block self-start px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[9px] sm:text-[10px] font-mono font-bold text-[var(--text-primary)] mb-1 truncate max-w-full">Stock #${esc(sid)}</span>
-        <div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] truncate">${esc(c.brand)}</div>
-        <div class="text-xs sm:text-sm font-bold leading-snug break-words">${esc(c.model)}</div>
-      </div>`;
-    }).join('')}</div>`;
-
-    const rowsHtml = visibleRows.map((row) => {
-      const rowCls = row.isDiff ? 'bg-[var(--accent)]/8 border-[var(--accent)]/20' : 'bg-[var(--bg-subtle)]/50 border-[var(--border-subtle)]';
-      const diffBadge = row.isDiff ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-[var(--accent)]/20 text-[var(--accent)] text-[9px] font-bold uppercase tracking-wider">Diff</span>` : '';
-      return `<div data-compare-row="${esc(row.key)}" data-compare-diff="${row.isDiff ? 'true' : 'false'}" class="rounded-2xl border p-2.5 sm:p-3 ${rowCls}">
-        <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">${esc(row.label)}${diffBadge}</div>
-        <div class="grid ${colsCls} gap-2 sm:gap-3 text-xs sm:text-sm">
-          ${cars.map((c) => `<div class="compare-cell min-w-0 break-words ${row.isDiff ? 'font-semibold text-[var(--text-primary)]' : 'text-[var(--text-primary)]'}">${row.render(c)}</div>`).join('')}
+    const cols = `compare-cols-${cars.length}`;
+    const body = document.getElementById('compareBody');
+    const renderRow = (key, label, values) => {
+      const isDiff = new Set(values.map(norm)).size > 1;
+      if (state.compareMode === 'diff' && key !== 'price' && (!isDiff || (inName && ['year', 'color'].includes(key)))) return '';
+      return `<section data-compare-row="${key}" data-compare-diff="${isDiff}">
+        <h3 id="compare-${key}">${label}</h3>
+        <div class="${cols}">${values.map((value, i) => `
+          <div class="compare-cell" data-stock-label="${esc(columnLabel(i))}" role="group" aria-labelledby="compare-${key} compare-stock-${i}">${esc(value)}</div>`).join('')}
         </div>
-      </div>`;
-    }).join('');
-
-    document.getElementById('compareBody').innerHTML = `${toolbar}${diffBanner}${headerCards}<div class="space-y-2">${rowsHtml}</div>`;
+      </section>`;
+    };
+    const rowsHtml = specsList.map(([key, value, label]) => renderRow(key, label || copy[key], cars.map(value))).join('')
+      || `<p class="compare-match">${copy.same}</p>`;
+    // Filter in place: no lost keyboard focus, scroll jump, or reloading three covers.
+    const specs = body.querySelector?.('.compare-specs');
+    if (rowsOnly && specs?.parentElement === body) {
+      specs.innerHTML = rowsHtml;
+      body.querySelectorAll('[data-compare-mode]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.compareMode === state.compareMode));
+      });
+      return true;
+    }
+    const prices = cars.map(price);
+    const known = prices.filter(n => n != null);
+    const priceRow = renderRow('price', copy.price, prices.map(n => n ? formatPrice(n) : copy.enquire));
+    // Keep the buyer's order. Reference the lowest *listed* price, never an unpriced car.
+    const basePrice = known.length ? Math.min(...known) : null;
+    const base = basePrice == null ? null : cars[prices.indexOf(basePrice)];
+    const sid = getVehicleStockId(base);
+    const baseKm = base && compareKilometres(base);
+    const hasGap = new Set(known).size > 1;
+    const insights = hasGap ? `<section class="compare-insights" data-compare-base="${esc(sid)}">
+      <h3 id="compare-against">${sid ? copy.against + ' #' + esc(sid) : copy.differences}</h3>
+      <div class="${cols}">${cars.map((c, i) => {
+        const km = compareKilometres(c);
+        const change = km == null || baseKm == null ? null : Math.round((km - baseKm) * 1000) / 1000;
+        const delta = !prices[i] ? copy.unknown : prices[i] === basePrice ? copy.lowest : '+' + formatRM(prices[i] - basePrice);
+        const distance = !sid || c === base || change == null ? mileage(c) :
+          change === 0 ? copy.equal : (change < 0 ? copy.less : copy.more)(num(Math.abs(change)));
+        return `<div role="group" data-stock-label="${esc(columnLabel(i))}" aria-labelledby="compare-against compare-stock-${i}">
+          <strong>${esc(delta)}</strong><span>${esc(distance)}</span></div>`;
+      }).join('')}</div>
+    </section>` : '';
+    const toolbar = `<div class="compare-tools">
+      <div role="group" aria-label="${t('compare')}">
+        <button type="button" data-compare-mode="diff" aria-pressed="${state.compareMode === 'diff'}">${copy.diff}</button>
+        <button type="button" data-compare-mode="all" aria-pressed="${state.compareMode === 'all'}">${copy.all}</button>
+      </div>
+      <button type="button" id="shareCompareShortlistBtn" data-shortlist-url="${esc(buildCompareShortlistUrl(cars))}" aria-label="${copy.shortlist}">
+        <svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>
+        <span>${copy.share}</span>
+      </button>
+    </div>
+    <input id="compareShareUrl" hidden readonly aria-label="${copy.shortlist}">`;
+    const photos = `<div class="compare-photos ${cols}">${cars.map(car => {
+      const src = !isPlaceholderMedia(car.image) && !isPdfAsset(car.image) ? car.image : '';
+      const { focalX, focalY } = getPhotoFraming(car, src);
+      return `<div class="compare-cover">${src
+        ? `<img class="compare-card-img" src="${esc(src)}" alt="" decoding="async" style="object-position:${focalX}% ${focalY}%">` : copy.noPhoto}</div>`;
+    }).join('')}</div>`;
+    const names = `<div class="compare-names ${cols}">${cars.map((car, i) => {
+      const sid = getVehicleStockId(car);
+      return `<div id="compare-stock-${i}"><strong>${esc(identity(car))}</strong>
+        <span data-compare-stock-id="${esc(sid)}">${sid ? `${copy.stock} #${esc(sid)}` : columnLabel(i) + ' · ' + copy.unknown}</span></div>`;
+    }).join('')}</div>`;
+    const enquiries = `<div class="compare-actions ${cols}">${cars.map((car, i) => {
+      const messageCar = { ...car, brand: displayMake(car.brand), year: year(car) === copy.unknown ? '' : car.year, price: price(car) };
+      return `<a class="compare-enquiry" href="${esc(waUrl(buildVehicleWhatsappText(messageCar)))}" target="_blank" rel="noopener noreferrer"
+        aria-label="${esc(copy.ask + ' ' + columnLabel(i) + ' · ' + model(car) + ' · WhatsApp')}">
+        <img width="16" height="16" src="${ASSETS}/icons/whatsapp-official.svg" alt=""><span>${copy.ask} ${esc(columnLabel(i))}</span></a>`;
+    }).join('')}</div>`;
+    document.getElementById('compareTitle').textContent = t('compare') + (inName ? ' · ' + model(cars[0]) : '');
+    body.innerHTML = `${toolbar}<div class="compare-lineup">${photos}${names}</div>${priceRow}${insights}<div class="compare-specs">${rowsHtml}</div>${enquiries}`;
     return true;
   }
   function openCompareModal() {
     state.compareMode = 'diff';
     if (!renderCompareBody()) return;
     document.getElementById('compareModal').classList.add('open'); markModalOpened();
+    document.getElementById('compareBody').scrollTop = 0;
+    document.getElementById('closeCompareBtn')?.focus?.({ preventScroll: true });
   }
 
   function openCmdPalette() {
@@ -2255,49 +2715,168 @@
   // Event Wiring
   document.getElementById('brandHomeBtn').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
   document.getElementById('themeToggleBtn').addEventListener('click', () => { const o = ['obsidian', 'titanium', 'porcelain']; triggerThemeSwitch(o[(o.indexOf(state.theme) + 1) % 3]); });
-  document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => { state.lang = b.dataset.lang; savePref(LANG_KEY, state.lang); applyLanguage(); renderGrid(); }));
-  document.getElementById('mobileLangBtn').addEventListener('click', () => { const o = ['en', 'zh', 'ms']; state.lang = o[(o.indexOf(state.lang) + 1) % 3]; savePref(LANG_KEY, state.lang); applyLanguage(); renderGrid(); });
+  document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => { state.lang = b.dataset.lang; savePref(LANG_KEY, state.lang); applyLanguage(); renderCategories(); renderHero(); renderGrid(); }));
+  document.getElementById('mobileLangBtn').addEventListener('click', () => { const o = ['en', 'zh', 'ms']; state.lang = o[(o.indexOf(state.lang) + 1) % 3]; savePref(LANG_KEY, state.lang); applyLanguage(); renderCategories(); renderHero(); renderGrid(); });
   document.getElementById('ownerModeToggleBtn').addEventListener('click', openAdminPanel);
   document.getElementById('footerOwnerBtn').addEventListener('click', openAdminPanel);
   document.getElementById('heroInspectBtn').addEventListener('click', () => openDetailModal(state.heroId));
   document.getElementById('heroQuickEditBtn').addEventListener('click', () => openOwnerDrawer(state.heroId));
-  document.getElementById('heroSwitcherDock').addEventListener('click', (e) => { const b = e.target.closest('[data-hero-switch]'); if (b) { state.heroId = b.dataset.heroSwitch; renderHero(); renderGrid(); } });
-
-  document.getElementById('categoryPills').addEventListener('click', (e) => {
-    if (e.target.id === 'clearBudgetChip') { state.maxBudgetFilter = null; renderCategories(); renderGrid(); return; }
-    if (e.target.id === 'clearShowroomChip') { state.showroomFilter = null; renderCategories(); renderGrid(); return; }
-    if (e.target.closest('#toggleSavedOnlyBtn')) { state.savedOnly = !state.savedOnly; renderCategories(); renderGrid(); return; }
-    const b = e.target.closest('[data-cat]'); if (b) { state.category = b.dataset.cat; state.maxBudgetFilter = null; state.showroomFilter = null; state.savedOnly = false; renderCategories(); renderGrid(); }
+  document.getElementById('heroSwitcherDock').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-hero-step]');
+    if (button) stepHero(Number(button.dataset.heroStep));
   });
-  let searchTimer = null;
-  document.getElementById('searchInput').addEventListener('input', (e) => { state.search = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(renderGrid, 100); });
-  document.getElementById('statusFilter').addEventListener('change', (e) => { state.statusFilter = e.target.value; renderGrid(); });
-  document.getElementById('sortSelect').addEventListener('change', (e) => { state.sort = e.target.value; renderGrid(); });
-  document.getElementById('clearFiltersBtn').addEventListener('click', () => { state.category = 'All'; state.statusFilter = 'all'; state.search = ''; state.maxBudgetFilter = null; state.showroomFilter = null; state.savedOnly = false; document.getElementById('searchInput').value = ''; document.getElementById('statusFilter').value = 'all'; syncAppleSelect(document.getElementById('statusFilter')); renderCategories(); renderGrid(); });
+  const stockFilterToggle = document.getElementById('stockFilterToggle');
+  const stockFilterPanel = document.getElementById('stockFilterPanel');
+  stockFilterToggle.addEventListener('click', () => {
+    stockFilterPanel.hidden = !stockFilterPanel.hidden;
+    stockFilterToggle.setAttribute('aria-expanded', String(!stockFilterPanel.hidden));
+  });
+  stockFilterPanel.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || activeAppleSelect) return;
+    e.stopPropagation();
+    stockFilterPanel.hidden = true;
+    stockFilterToggle.setAttribute('aria-expanded', 'false');
+    stockFilterToggle.focus();
+  });
 
-  document.getElementById('layoutMorphBtn').addEventListener('click', () => {
-    const grid = document.getElementById('vehicleGrid'), cards = Array.from(grid.children), first = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
-    state.layoutMode = state.layoutMode === 'grid' ? 'list' : 'grid';
-    grid.classList.toggle('layout-list', state.layoutMode === 'list');
-    document.getElementById('layoutMorphBtn').innerHTML = state.layoutMode === 'list' ? '<i data-lucide="layout-grid" class="w-4 h-4"></i>' : '<i data-lucide="layout-list" class="w-4 h-4"></i>';
+  const priceCeiling = document.getElementById('stockMaxPrice');
+  const stockSearch = document.getElementById('searchInput');
+  let searchTimer;
+  function setStockPriceError(message) {
+    priceCeiling.setCustomValidity?.(message);
+    priceCeiling.setAttribute('aria-invalid', String(Boolean(message)));
+    document.getElementById('stockPriceHint').textContent = message;
+  }
+  function resetStockFilters(key = 'all') {
+    clearTimeout(searchTimer);
+    if (key === 'all') {
+      Object.assign(state, filterDefaults, { search: '' });
+      stockSearch.value = '';
+    } else if (key === 'sort') state.sort = 'featured';
+    else if (Object.hasOwn(filterDefaults, key)) state[key] = filterDefaults[key];
+    if (key === 'all' || key === 'maxPrice') {
+      priceCeiling.value = '';
+      setStockPriceError('');
+    }
+    for (const [id, value] of [['statusFilter', state.statusFilter], ['sortSelect', state.sort]]) {
+      const select = document.getElementById(id);
+      select.value = value;
+      syncAppleSelect(select);
+    }
+    renderCategories();
+    renderGrid();
+  }
+
+  document.getElementById('categoryPills').addEventListener('click', e => {
+    const button = e.target.closest('[data-cat]');
+    if (!button) return;
+    state.category = button.dataset.cat;
+    button.parentNode.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    renderGrid();
+  });
+  document.getElementById('activeStockFilters').addEventListener('click', e => {
+    if (e.target.closest('#toggleSavedOnlyBtn')) {
+      state.savedOnly = !state.savedOnly;
+      renderGrid();
+      document.getElementById('toggleSavedOnlyBtn')?.focus({ preventScroll: true });
+      return;
+    }
+    const button = e.target.closest('[data-clear-stock]');
+    if (!button) return;
+    resetStockFilters(button.dataset.clearStock);
+    stockFilterToggle.focus({ preventScroll: true });
+  });
+  document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+    resetStockFilters();
+    stockSearch.focus();
+  });
+  function queueStockSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderGrid, 100);
+  }
+  stockSearch.addEventListener('input', () => { state.search = stockSearch.value; queueStockSearch(); });
+  priceCeiling.addEventListener('input', () => {
+    const text = priceCeiling.value.normalize('NFKC').trim().replace(/^rm\s*/i, '');
+    const match = text.match(/^(\d+|\d{1,3}(?:,\d{3})+)\s*(k)?$/i);
+    const amount = match && Number(match[1].replaceAll(',', '')) * (match[2] ? 1000 : 1);
+    if (priceCeiling.value.trim() && (!Number.isSafeInteger(amount) || amount <= 0)) {
+      setStockPriceError(stockCopy().invalidPrice);
+      return;
+    }
+    setStockPriceError('');
+    state.maxPrice = amount || null;
+    queueStockSearch();
+  });
+  priceCeiling.addEventListener('blur', () => {
+    if (priceCeiling.validity.valid && state.maxPrice) priceCeiling.value = state.maxPrice.toLocaleString('en-MY');
+  });
+  [stockSearch, priceCeiling].forEach(input => input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing || !input.validity.valid) return;
+    clearTimeout(searchTimer);
+    renderGrid();
+    input.blur();
+  }));
+  document.getElementById('statusFilter').addEventListener('change', e => { state.statusFilter = e.target.value; syncAppleSelect(e.target); renderGrid(); });
+  document.getElementById('sortSelect').addEventListener('change', e => { state.sort = e.target.value; syncAppleSelect(e.target); renderGrid(); });
+
+  document.getElementById('layoutMorphBtn').addEventListener('click', e => {
+    const list = state.layoutMode !== 'list';
+    state.layoutMode = list ? 'list' : 'grid';
+    document.getElementById('vehicleGrid').classList.toggle('layout-list', list);
+    e.currentTarget.setAttribute('aria-pressed', String(list));
+    e.currentTarget.innerHTML = list ? '<i data-lucide="layout-grid" class="w-4 h-4"></i>' : '<i data-lucide="layout-list" class="w-4 h-4"></i>';
     scheduleIcons();
-    cards.forEach((c) => { const f = first.get(c), l = c.getBoundingClientRect(); const dx = f.left - l.left, dy = f.top - l.top; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) { c.style.transition = 'none'; c.style.transform = `translate3d(${dx}px,${dy}px,0)`; requestAnimationFrame(() => { c.style.transition = 'transform 0.45s cubic-bezier(0.22,1,0.36,1)'; c.style.transform = 'translate3d(0,0,0)'; }); } });
   });
 
-  document.getElementById('vehicleGrid').addEventListener('click', (e) => {
+  // Preserve the active stock view when an explicit stock result opens its own page.
+  document.addEventListener('danny:read-stock-preferences', ({detail}) => {
+    if (!detail) return;
+    for (const key of ['maxPrice', 'maxBudgetFilter', 'showroomFilter', 'savedOnly', 'layoutMode']) detail[key] = state[key];
+  });
+  document.addEventListener('danny:restore-stock-preferences', ({detail}) => {
+    if (!detail || typeof detail !== 'object') return;
+    const positive = value => Number.isSafeInteger(value) && value > 0 ? value : null;
+    state.maxPrice = positive(detail.maxPrice);
+    state.maxBudgetFilter = positive(detail.maxBudgetFilter);
+    state.showroomFilter = state.vehicles.some(v => v.showroomId === detail.showroomFilter) ? detail.showroomFilter : null;
+    state.savedOnly = detail.savedOnly === true && state.vehicles.some(car => state.savedIds.includes(car.id));
+    if ((detail.layoutMode === 'list') !== (state.layoutMode === 'list')) document.getElementById('layoutMorphBtn').click();
+    priceCeiling.value = state.maxPrice?.toLocaleString('en-MY') || '';
+    setStockPriceError('');
+    clearTimeout(searchTimer);
+    renderGrid();
+  });
+
+  const stockGrid = document.getElementById('vehicleGrid');
+  stockGrid.addEventListener('error', e => {
+    if (!e.target.matches?.('.showroom-card-cover img')) return;
+    e.target.hidden = true;
+    e.target.previousElementSibling.hidden = false;
+  }, true);
+  stockGrid.addEventListener('click', (e) => {
     const save = e.target.closest('[data-toggle-save]');
-    if (save) { const id = save.dataset.toggleSave; state.savedIds = state.savedIds.includes(id) ? state.savedIds.filter((x) => x !== id) : [...state.savedIds, id]; if (!state.savedIds.length) state.savedOnly = false; saveSavedIds(); renderCategories(); renderGrid(); return; }
+    if (save) {
+      const id = save.dataset.toggleSave, adding = !state.savedIds.includes(id);
+      state.savedIds = adding ? [...state.savedIds, id] : state.savedIds.filter(x => x !== id);
+      saveSavedIds();
+      if (state.savedOnly) {
+        if (!state.vehicles.some(car => state.savedIds.includes(car.id))) state.savedOnly = false;
+        renderGrid();
+        (document.getElementById('toggleSavedOnlyBtn') || stockFilterToggle).focus({ preventScroll: true });
+      } else {
+        // Keep the current card and its loaded photo in place, including keyboard focus.
+        save.setAttribute('aria-pressed', String(adding));
+        save.querySelector('span').textContent = adding ? '♥' : '♡';
+        renderActiveStockFilters();
+      }
+      return;
+    }
     const open = e.target.closest('[data-open-detail]'); if (open) { openDetailModal(open.dataset.openDetail); return; }
     const comp = e.target.closest('[data-toggle-compare]');
-    if (comp) { const id = comp.dataset.toggleCompare; if (state.compareIds.includes(id)) state.compareIds = state.compareIds.filter((x) => x !== id); else if (state.compareIds.length < 3) state.compareIds.push(id); else { showToast('Max 3 cars'); return; } renderCompareDock(); renderGrid(); return; }
+    if (comp) { toggleCompareCar(comp.dataset.toggleCompare); return; }
     const edit = e.target.closest('[data-owner-edit]'); if (edit) { openOwnerDrawer(edit.dataset.ownerEdit); return; }
-    const cyc = e.target.closest('[data-owner-cycle]');
-    if (cyc) { const car = state.vehicles.find((v) => v.id === cyc.dataset.ownerCycle); if (!car) return; const prev = car.status; car.status = prev === 'In Stock' ? 'Booked' : prev === 'Booked' ? 'Sold' : 'In Stock'; saveVehicles({ vehicleId: car.id, editedFields: new Set(['status']), cmsFields: ['status'] }); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); showToast(`${car.model} → ${car.status}`, () => { car.status = prev; saveVehicles({ vehicleId: car.id, editedFields: new Set(['status']), cmsFields: ['status'] }); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); }); return; }
-    const pin = e.target.closest('[data-owner-pin]'); if (pin) { state.heroId = pin.dataset.ownerPin; renderHero(); renderGrid(); showToast('Hero updated'); return; }
-    const mv = e.target.closest('[data-owner-move]');
-    if (mv) { const i = state.vehicles.findIndex((v) => v.id === mv.dataset.ownerMove), to = i + Number(mv.dataset.dir); if (i >= 0 && to >= 0 && to < state.vehicles.length) { const [it] = state.vehicles.splice(i, 1); state.vehicles.splice(to, 0, it); saveVehicles(); renderHero(); renderGrid(); } return; }
-    const dup = e.target.closest('[data-owner-dup]');
-    if (dup) { const o = state.vehicles.find((v) => v.id === dup.dataset.ownerDup); if (o) { const copy = { ...structuredClone(o), id: 'drs-' + Date.now(), model: o.model + ' (Copy)' }; state.vehicles.push(copy); saveVehicles({ vehicleId: copy.id, isNew: true }); renderHero(); renderGrid(); showToast('Duplicated'); } }
+    const pin = e.target.closest('[data-owner-pin]');
+    if (pin) { state.heroId = pin.dataset.ownerPin; renderHero(); showToast('Hero preview on this device only'); }
   });
 
   function stepDetailCar(dir) { if (!state.activeDetailId) return; const i = state.vehicles.findIndex((v) => v.id === state.activeDetailId); openDetailModal(state.vehicles[(i + dir + state.vehicles.length) % state.vehicles.length].id, dir); }
@@ -2318,12 +2897,22 @@
     const nextIdx = state.vehicles.findIndex((v) => v.id === nextId);
     const dir = nextIdx >= curIdx ? 1 : -1;
     openDetailModal(nextId, dir);
-    const scroller = document.querySelector('#detailModal .modal-scroll-area');
-    if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('closeDetailBtn').focus?.({ preventScroll: true });
   });
   document.getElementById('detailPrevPhotoBtn').addEventListener('click', (e) => { e.stopPropagation(); stepDetailPhoto(-1); });
   document.getElementById('detailNextPhotoBtn').addEventListener('click', (e) => { e.stopPropagation(); stepDetailPhoto(1); });
   document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') closeAllModals(); });
+  document.getElementById('detailModal').addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || !e.currentTarget.classList.contains('open')) return;
+    const tabbable = [...e.currentTarget.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),summary')]
+      .filter((el) => el.tabIndex >= 0 && el.getClientRects().length);
+    if (!tabbable.length) return;
+    const first = tabbable[0], last = tabbable.at(-1);
+    if ((e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  });
   document.getElementById('detailEditBtn').addEventListener('click', () => {
     const id = state.activeDetailId;
     const car = state.vehicles.find((v) => v.id === id);
@@ -2344,33 +2933,34 @@
   ['calcDownSlider', 'calcTenureSlider', 'calcRateSlider'].forEach((id) => document.getElementById(id).addEventListener('input', () => updateLoanCalc(false)));
   document.getElementById('detailCompareToggleBtn').addEventListener('click', () => {
     const id = state.activeDetailId; if (!id) return;
-    if (state.compareIds.includes(id)) state.compareIds = state.compareIds.filter((x) => x !== id);
-    else if (state.compareIds.length < 3) state.compareIds.push(id); else { showToast('Max 3 cars'); return; }
-    document.getElementById('detailCompareLabel').textContent = state.compareIds.includes(id) ? 'Added ✓' : 'Compare';
-    renderCompareDock(); renderGrid();
+    toggleCompareCar(id);
+    document.getElementById('detailCompareLabel').textContent = state.compareIds.includes(id) ? compareCopy().added : t('compare');
+    document.getElementById('detailCompareToggleBtn').setAttribute?.('aria-pressed', String(state.compareIds.includes(id)));
   });
   document.getElementById('detailGalleryTabs').addEventListener('click', (e) => {
     const car = findCarForDetail(state.activeDetailId);
     if (!car) return;
     if (e.target.closest('#toggleSplitCompareBtn')) {
-      const full = getCarFullGallery(car); if (full.length < 2) return;
+      const full = getCarFullGallery(car), interior = taggedInterior(full); if (!interior) return;
       state.splitCompareActive = !state.splitCompareActive;
       const ov = document.getElementById('compareSplitOverlay');
-      if (state.splitCompareActive) { setDetailMainImage(full[0].src, car); document.getElementById('compareSplitTopImg').src = full[1].src; ov.classList.remove('hidden'); document.getElementById('magnifierLoupe').classList.remove('active'); } else { ov.classList.add('hidden'); syncDetailFitUI(car); }
+      if (state.splitCompareActive) { setDetailMainImage(full[0].src, car); document.getElementById('compareSplitTopImg').src = interior.src; ov.classList.remove('hidden'); } else { ov.classList.add('hidden'); syncDetailFitUI(car); }
       return;
     }
     const b = e.target.closest('[data-gal-cat]');
-    if (b) { state.splitCompareActive = false; document.getElementById('compareSplitOverlay').classList.add('hidden'); state.galleryCat = b.dataset.galCat; state.galleryIdx = 0; renderDetailGallery(car); }
+    if (b) {
+      state.splitCompareActive = false;
+      document.getElementById('compareSplitOverlay').classList.add('hidden');
+      state.galleryCat = b.dataset.galCat;
+      state.galleryIdx = 0;
+      renderDetailGallery(car);
+      const selected = e.currentTarget.querySelector('[data-gal-cat][aria-pressed="true"]');
+      revealPhotoButton(selected);
+      selected?.focus({ preventScroll: true });
+    }
   });
   document.getElementById('detailGalleryThumbs').addEventListener('click', (e) => {
     const car = findCarForDetail(state.activeDetailId); if (!car) return;
-    if (e.target.closest('#toggleSplitCompareBtn')) {
-      const full = getCarFullGallery(car); if (full.length < 2) return;
-      state.splitCompareActive = !state.splitCompareActive;
-      const ov = document.getElementById('compareSplitOverlay');
-      if (state.splitCompareActive) { setDetailMainImage(full[0].src, car); document.getElementById('compareSplitTopImg').src = full[1].src; ov.classList.remove('hidden'); document.getElementById('magnifierLoupe').classList.remove('active'); } else { ov.classList.add('hidden'); syncDetailFitUI(car); }
-      return;
-    }
     const b = e.target.closest('[data-gallery-idx]');
     if (b) { state.splitCompareActive = false; document.getElementById('compareSplitOverlay').classList.add('hidden'); const nextIdx = Number(b.dataset.galleryIdx) || 0; const dir = nextIdx === state.galleryIdx ? 0 : (nextIdx > state.galleryIdx ? 1 : -1); state.galleryIdx = nextIdx; renderDetailGallery(car, dir); }
   });
@@ -2384,88 +2974,112 @@
   splitOv.addEventListener('touchmove', (e) => { if (splitDrag) moveSplit(e); }, { passive: true });
   window.addEventListener('touchend', () => { splitDrag = false; });
 
+  // The enlarged view follows the same committed image as the sheet.
+  function syncDetailZoom() {
+    const image = document.getElementById('detailImage');
+    const zoom = document.getElementById('lightboxImg');
+    zoom.src = image.src;
+    zoom.alt = image.alt;
+    document.getElementById('lightboxTitle').textContent = image.alt;
+    const single = document.getElementById('detailNextPhotoBtn').classList.contains('hidden');
+    for (const id of ['detailZoomPrev','detailZoomNext']) document.getElementById(id).hidden = single;
+  }
   function openDetailPhotoLightbox() {
-    const car = findCarForDetail(state.activeDetailId);
-    if (!car) return;
-    const full = getCarFullGallery(car);
-    const filtered = state.galleryCat === 'All' ? full : full.filter((g) => g.cat === state.galleryCat);
-    const list = filtered.length ? filtered : full;
-    const cur = list[state.galleryIdx] || list[0];
-    if (!cur) return;
+    if (!lastDetailSrc || state.splitCompareActive || !document.getElementById('detailImgErrorOverlay').classList.contains('hidden')) return;
     lightboxFromDetail = true;
-    document.getElementById('lightboxImg').src = cur.src;
-    document.getElementById('lightboxTitle').textContent = `${car.brand} ${car.model} · ${cur.label} (${state.galleryIdx + 1}/${list.length})`;
+    syncDetailZoom();
     document.getElementById('lightboxVideoLink')?.classList.add('hidden');
-    document.getElementById('lightboxModal').classList.add('open');
+    const viewer = document.getElementById('lightboxModal');
+    viewer.dataset.carViewer = 'true';
+    viewer.classList.add('open');
+    document.getElementById('detailModal').inert = true;
+    document.getElementById('closeLightboxBtn').focus?.({ preventScroll: true });
   }
-  document.getElementById('detailExpandBtn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    openDetailPhotoLightbox();
+  document.getElementById('detailExpandBtn').addEventListener('click', openDetailPhotoLightbox);
+  document.getElementById('detailImage').addEventListener('click', openDetailPhotoLightbox);
+  document.getElementById('detailZoomPrev').addEventListener('click', () => stepDetailPhoto(-1));
+  document.getElementById('detailZoomNext').addEventListener('click', () => stepDetailPhoto(1));
+  document.getElementById('lightboxModal').addEventListener('keydown', e => {
+    if (!lightboxFromDetail) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      e.stopPropagation();
+      stepDetailPhoto(e.key === 'ArrowLeft' ? -1 : 1);
+    } else if (e.key === 'Tab') {
+      const controls = [...e.currentTarget.querySelectorAll('button:not([hidden])')];
+      const step = e.shiftKey ? -1 : 1;
+      e.preventDefault();
+      controls[(controls.indexOf(document.activeElement) + step + controls.length) % controls.length]?.focus();
+    }
   });
-  const stageFrame = document.getElementById('detailStageFrame'), loupe = document.getElementById('magnifierLoupe');
-  if (window.matchMedia('(pointer: fine)').matches) {
-    stageFrame.addEventListener('mousemove', (e) => {
-      if (state.splitCompareActive || e.target.closest('button')) { loupe.classList.remove('active'); return; }
-      const img = document.getElementById('detailImage'), r = stageFrame.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      if (x < 62 || x > r.width - 62) { loupe.classList.remove('active'); return; }
-      loupe.style.left = (x - 75) + 'px'; loupe.style.top = (y - 75) + 'px';
-      loupe.style.backgroundImage = `url("${img.src}")`; loupe.style.backgroundSize = `${r.width * 2}px ${r.height * 2}px`; loupe.style.backgroundPosition = `${(x / r.width) * 100}% ${(y / r.height) * 100}%`;
-      loupe.classList.add('active');
-    });
-    stageFrame.addEventListener('mouseleave', () => loupe.classList.remove('active'));
-  }
 
-  // Hover/touch prefetch of car gallery photos for 0ms modal open
+  // Only warm a cover on intentional desktop hover; never on touch or Save-Data.
   document.getElementById('vehicleGrid').addEventListener('pointerenter', (e) => {
+    if (e.pointerType !== 'mouse') return;
     const card = e.target.closest('[data-open-detail]');
     if (!card) return;
     const car = state.vehicles.find((v) => v.id === card.dataset.openDetail);
     if (!car) return;
-    getCarFullGallery(car).slice(0, 4).forEach((g) => warmImage(g.src));
+    warmImage(getCarFullGallery(car)[0]?.src);
   }, true);
 
+  // The number in the service card is an in-stock count, independent of a previous search.
+  function openServiceStock({ budget = null, showroom = null }) {
+    Object.assign(state, { category: 'All', search: '', savedOnly: false, statusFilter: 'In Stock',
+      maxPrice: null, maxBudgetFilter: budget, showroomFilter: showroom });
+    priceCeiling.value = stockSearch.value = '';
+    setStockPriceError('');
+    const status = document.getElementById('statusFilter');
+    status.value = state.statusFilter;
+    syncAppleSelect(status);
+    renderCategories();
+    renderGrid();
+    document.getElementById('showroom').scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'instant' : 'smooth' });
+  }
   document.getElementById('bentoBudgetSlider').addEventListener('input', updateBudgetBento);
-  document.getElementById('bentoFilterJumpBtn').addEventListener('click', () => { state.maxBudgetFilter = Number(document.getElementById('bentoBudgetSlider').value) || 4500; state.category = 'All'; renderCategories(); renderGrid(); document.getElementById('showroom').scrollIntoView({ behavior: 'smooth' }); });
-  let handoverHoverTimer = null;
+  document.getElementById('bentoFilterJumpBtn').addEventListener('click', () => openServiceStock({ budget: Number(document.getElementById('bentoBudgetSlider').value) }));
   const deliveryRailEl = document.getElementById('deliveryRail');
-  deliveryRailEl.addEventListener('pointerover', (e) => {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
-    const item = e.target.closest('.handover-acc-item');
-    if (!item || item.classList.contains('is-expanded')) return;
-    clearTimeout(handoverHoverTimer);
-    handoverHoverTimer = setTimeout(() => {
-      deliveryRailEl.querySelectorAll('.handover-acc-item.is-expanded').forEach((n) => n.classList.remove('is-expanded'));
-      item.classList.add('is-expanded');
-    }, 110);
-  });
-  deliveryRailEl.addEventListener('pointerleave', () => { clearTimeout(handoverHoverTimer); });
+  deliveryRailEl.addEventListener('scroll', syncDeliveryControls, { passive: true });
+  if (typeof ResizeObserver === 'function') new ResizeObserver(syncDeliveryControls).observe(deliveryRailEl);
+  else window.addEventListener('resize', syncDeliveryControls);
+  for (const [key, direction] of [['deliveryPrev', -1], ['deliveryNext', 1]]) {
+    document.getElementById(key).addEventListener('click', () => {
+      const [first, second] = deliveryRailEl.children;
+      if (!second) return;
+      const step = second.offsetLeft - first.offsetLeft;
+      deliveryRailEl.scrollBy({ left: step * direction, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    });
+  }
   deliveryRailEl.addEventListener('click', (e) => {
     const b = e.target.closest('[data-lightbox-idx]'); if (!b) return;
     const d = getDeliveries()[Number(b.dataset.lightboxIdx)];
     if (!d) return;
-    document.getElementById('lightboxImg').src = d.img; document.getElementById('lightboxTitle').textContent = `${d.title} · ${d.sub}`;
+    document.getElementById('lightboxImg').src = d.img;
+    document.getElementById('lightboxTitle').textContent = [d.title, d.sub].filter(Boolean).join(' · ');
     const vl = document.getElementById('lightboxVideoLink'); if (d.video) { vl.href = d.video; vl.classList.remove('hidden'); } else vl.classList.add('hidden');
     lightboxFromDetail = false;
+    document.getElementById('lightboxImg').alt = d.title;
     document.getElementById('lightboxModal').classList.add('open'); markModalOpened();
   });
   document.getElementById('lightboxModal').addEventListener('click', (e) => { if (e.target.id === 'lightboxModal') { if (lightboxFromDetail) closeLightboxOnly(); else closeAllModals(); } });
   document.getElementById('tintSizeToggle').addEventListener('click', (e) => { const b = e.target.closest('[data-size]'); if (b) { state.tintSize = b.dataset.size; renderTintBento(); } });
   document.getElementById('tintPackageGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-tint-id]'); if (b) { state.tintId = b.dataset.tintId; renderTintBento(); } });
   document.getElementById('showroomTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-loc-id]'); if (b) { state.activeLocId = b.dataset.locId; renderLocations(); } });
-  document.getElementById('copyAddressBtn').addEventListener('click', () => { const sr = SHOWROOMS.find((x) => x.id === state.activeLocId) || SHOWROOMS[0]; copyText(`${sr.label} — ${sr.address}`, `${sr.name} address copied`); });
-  document.getElementById('locCarsHereBtn').addEventListener('click', () => { state.showroomFilter = state.activeLocId; state.category = 'All'; renderCategories(); renderGrid(); document.getElementById('showroom').scrollIntoView({ behavior: 'smooth' }); });
+  document.getElementById('copyAddressBtn').addEventListener('click', () => { const sr = SHOWROOMS.find((x) => x.id === state.activeLocId) || SHOWROOMS[0]; copyText(`${sr.label} — ${sr.address}`, t('copied')); });
+  document.getElementById('locCarsHereBtn').addEventListener('click', () => openServiceStock({ showroom: state.activeLocId }));
+  document.getElementById('showroomMapPanel')?.addEventListener('toggle', updateGoogleMap);
   document.querySelectorAll('.map-style-btn').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); state.mapStyle = b.dataset.mapStyle; updateGoogleMap(); }));
   document.querySelectorAll('.map-zoom-btn').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); state.mapZoom = Number(b.dataset.mapZoom); updateGoogleMap(); }));
   document.getElementById('locateMeBtn').addEventListener('click', () => {
     const txt = document.getElementById('locateMeText');
-    if (!navigator.geolocation) { showToast('Location unavailable'); return; }
-    txt.textContent = 'Locating…';
+    if (!navigator.geolocation) { showToast(t('unavailable')); return; }
+    txt.textContent = t('locating');
     navigator.geolocation.getCurrentPosition((pos) => {
       state.userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       let nearest = SHOWROOMS[0], best = Infinity;
       SHOWROOMS.forEach((s) => { const d = haversineKm(state.userCoords.lat, state.userCoords.lng, s.lat, s.lng); if (d < best) { best = d; nearest = s; } });
-      state.activeLocId = nearest.id; renderLocations(); updateLocateBadge(); showToast(`Nearest: ${nearest.name} (${best.toFixed(1)} km)`);
-    }, () => { txt.textContent = 'Distance'; showToast('Allow location access'); }, { timeout: 6000 });
+      state.activeLocId = nearest.id; renderLocations(); updateLocateBadge(); showToast(`${nearest.name} · ≈ ${best.toFixed(1)} km`);
+    }, () => { updateLocateBadge(); showToast(t('permission')); }, { timeout: 6000 });
   });
 
   // === REAL SERVER-SIDE CLOUDFLARE WORKER LOGIN & LOGOUT ===
@@ -2524,11 +3138,14 @@
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
-        state.ownerAuthed = true;
-        state.ownerMode = true;
+        if (!await checkServerSession()) {
+          errEl.textContent = 'Could not load your stock. Please try again.';
+          errEl.classList.remove('hidden');
+          return;
+        }
         document.getElementById('ownerLoginModal').classList.remove('open');
-        await checkServerSession();
-        syncAuthChrome(); renderHero(); renderGrid(); openAdminPanel();
+        if (location.hash.startsWith('#edit=')) checkDeepLink();
+        else openAdminPanel();
         showToast('Signed in ✓');
       } else {
         errEl.textContent = data.error || 'Incorrect owner ID or passcode.';
@@ -2547,104 +3164,78 @@
   document.getElementById('adminPanelModal').addEventListener('click', (e) => { if (e.target.id === 'adminPanelModal') closeAllModals(); });
   document.getElementById('adminToggleLiveEditBtn').addEventListener('click', () => setOwnerMode(!state.ownerMode));
   document.getElementById('adminSignOutBtn').addEventListener('click', async () => {
-    try { await fetch('/api/owner/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
-    state.ownerAuthed = false; state.ownerMode = false;
-    closeAllModals(); syncAuthChrome(); renderHero(); renderGrid();
-    showToast('Signed out & locked');
+    clearAdminSession();
+    try {
+      const res = await fetch('/api/owner/logout', { method: 'POST', credentials: 'same-origin' });
+      if (!res.ok) throw Error('Sign-out not confirmed');
+      showToast('Signed out');
+    } catch (e) { showToast('Sign-out not confirmed. Reconnect and try again.'); }
   });
   document.getElementById('addCarBtn').addEventListener('click', addNewCar);
-  document.getElementById('adminAddCarBtn').addEventListener('click', () => { closeAllModals(false, true); setOwnerMode(true); addNewCar(); });
-  document.getElementById('exportJsonBtn').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state.vehicles, null, 2)], { type: 'application/json' })); a.download = 'danny-recon-inventory.json'; a.click(); showToast('Exported JSON'); });
-  document.getElementById('adminExportBtn').addEventListener('click', () => document.getElementById('exportJsonBtn').click());
-  const importHandler = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (Array.isArray(d) && d.length) { state.vehicles = d; state.heroId = d[0].id; saveVehicles(); renderCategories(); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); renderAdminPanel(); showToast(`Imported ${d.length}`); } } catch (err) { showToast('Invalid JSON'); } }; r.readAsText(f); e.target.value = ''; };
-  document.getElementById('importJsonInput').addEventListener('change', importHandler);
-  document.getElementById('adminImportInput').addEventListener('change', importHandler);
-  document.getElementById('resetDemoBtn').addEventListener('click', () => { loadLivePublishedData(true); showToast('Reloaded live stock'); });
+  document.getElementById('ownerManageBtn').addEventListener('click', openAdminPanel);
+  document.getElementById('adminAddCarBtn').addEventListener('click', () => editFromAdmin(null, true));
+  document.getElementById('adminStockSearch').addEventListener('input', renderAdminPanel);
+  document.querySelectorAll('[data-owner-filter]').forEach(b => b.addEventListener('click', () => {
+    adminFilter = b.dataset.ownerFilter;
+    renderAdminPanel();
+  }));
+  document.getElementById('adminClearFilter').addEventListener('click', () => {
+    adminFilter = 'all';
+    document.getElementById('adminStockSearch').value = '';
+    renderAdminPanel();
+    document.getElementById('adminStockSearch').focus();
+  });
+  document.getElementById('adminExportBtn').addEventListener('click', () => {
+    if (!state.ownerAuthed) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(state.ownerVehicles, null, 2)], { type: 'application/json' }));
+    a.download = 'danny-recond-inventory.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  });
+  document.getElementById('adminImportInput').addEventListener('change', async (event) => {
+    const file = event.target.files?.[0];
+    if (!file || !state.ownerAuthed) return;
+    event.target.value = '';
+    try {
+      if (file.size > 2_000_000) throw Error('Use an inventory export under 2 MB.');
+      const rows = JSON.parse(await file.text());
+      if (!Array.isArray(rows) || !rows.length || rows.length > 500 || rows.some(car => !car || !/^[a-zA-Z0-9_-]{1,90}$/.test(car.id) || typeof car.model !== 'string' || !Array.isArray(car.gallery))) throw Error('Choose a Website Admin inventory export.');
+      if (!state.ownerAuthed) return;
+      const incoming = new Map(rows.map(car => [car.id, car]));
+      if (incoming.size !== rows.length) throw Error('Duplicate ID in inventory.');
+      const ids = new Set([...state.ownerVehicles, ...state.deletedVehicles].map(v => v.id));
+      const additions = rows.filter(v => !ids.has(v.id));
+      if (!additions.length) { showToast('Already in inventory. No cars changed.'); return; }
+      if (!window.confirm(`Import ${additions.length} new cars as local drafts? Existing cars stay unchanged.`)) return;
+      state.ownerVehicles.unshift(...additions.map(car => ({ ...car, _localUnsaved: true })));
+      adminFilter = 'draft';
+      document.getElementById('adminStockSearch').value = '';
+      document.querySelector('[data-admin-tab="stock"]')?.click();
+      renderAdminPanel();
+      showToast('Local drafts only. Open a car to save it.');
+    } catch (e) { showToast(e instanceof SyntaxError ? 'Invalid inventory JSON.' : e.message); }
+  });
   document.getElementById('adminPublishNowBtn')?.addEventListener('click', (e) => {
     e.preventDefault();
     openPublishConfirm(null, 'admin');
   });
-  document.getElementById('adminOptimizePhotosBtn')?.addEventListener('click', async () => {
-    if (!state.ownerAuthed) { openOwnerLogin(); return; }
-    const btn = document.getElementById('adminOptimizePhotosBtn');
-    const lbl = document.getElementById('adminOptimizeLabel');
-    const urls = new Set();
-    state.vehicles.forEach((v) => {
-      if (v.image && v.image.includes('/assets/uploads/')) urls.add(v.image);
-      (v.gallery || []).forEach((g) => { if (g.src && g.src.includes('/assets/uploads/') && g.cat !== 'Docs' && !g.isDoc) urls.add(g.src); });
-    });
-    (state.cmsDocument?.stories || []).forEach((s) => {
-      const su = s && (s.imageUrl || s.image || s.img || s.photo);
-      if (typeof su === 'string' && su.includes('/assets/uploads/')) urls.add(su);
-    });
-    const list = Array.from(urls);
-    if (!list.length) { showToast('No uploaded photos to optimize'); return; }
-    btn.disabled = true;
-    const replaced = new Map();
-    let savedBytes = 0, done = 0;
-    try {
-      for (const oldUrl of list) {
-        done++;
-        if (lbl) lbl.textContent = `Optimizing ${done}/${list.length}…`;
-        const resp = await fetch(oldUrl, { credentials: 'same-origin' });
-        if (!resp.ok) continue;
-        const origBlob = await resp.blob();
-        if (origBlob.size <= FAST_IMAGE_BYTES) {
-          imageSizeCache.set(oldUrl, origBlob.size);
-          continue;
-        }
-        const small = await compressImageForUpload(origBlob, 1600, 0.82);
-        if (!small || small.size >= origBlob.size * 0.88) {
-          imageSizeCache.set(oldUrl, origBlob.size);
-          continue;
-        }
-        const upRes = await fetch('/api/owner/media', { method: 'POST', headers: { 'Content-Type': small.type || 'image/jpeg' }, body: small, credentials: 'same-origin' });
-        if (!upRes.ok) continue;
-        const upData = await upRes.json().catch(() => ({}));
-        if (upData.url) {
-          imageSizeCache.set(upData.url, small.size);
-          replaced.set(oldUrl, upData.url);
-          savedBytes += (origBlob.size - small.size);
-        }
-      }
-      if (replaced.size > 0) {
-        state.vehicles.forEach((v) => {
-          if (replaced.has(v.image)) v.image = replaced.get(v.image);
-          (v.gallery || []).forEach((g) => { if (replaced.has(g.src)) g.src = replaced.get(g.src); });
-        });
-        (state.cmsDocument?.stories || []).forEach((s) => {
-          if (!s) return;
-          for (const k of ['imageUrl', 'image', 'img', 'photo']) {
-            if (typeof s[k] === 'string' && replaced.has(s[k])) s[k] = replaced.get(s[k]);
-          }
-        });
-        preloadedImgs.clear();
-        const published = await publishToCloudflare(true);
-        renderHero(); renderGrid(); renderDeliveries(); renderAdminPanel();
-        if (published) {
-          showToast(`Optimized ${replaced.size} photos (saved ${(savedBytes / (1024 * 1024)).toFixed(1)} MB) ✓`);
-        }
-      } else {
-        showToast('All photos are already fast & optimized ✓');
-      }
-    } catch (err) {
-      showToast('Optimization paused — please retry');
-    } finally {
-      btn.disabled = false;
-      if (lbl) lbl.textContent = 'Optimize Photos';
-    }
-  });
-
   document.getElementById('adminInventoryList').addEventListener('click', (e) => {
     const pb = e.target.closest('[data-admin-publish]'); if (pb) { openPublishConfirm(pb.dataset.adminPublish, 'admin'); return; }
-    const ed = e.target.closest('[data-admin-edit]'); if (ed) { closeAllModals(false, true); openOwnerDrawer(ed.dataset.adminEdit); return; }
-    const st = e.target.closest('[data-admin-status]'); if (st) { const c = state.vehicles.find((v) => v.id === st.dataset.adminStatus); if (c) { c.status = c.status === 'In Stock' ? 'Booked' : c.status === 'Booked' ? 'Sold' : 'In Stock'; saveVehicles({ vehicleId: c.id, editedFields: new Set(['status']), cmsFields: ['status'] }); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); renderAdminPanel(); } return; }
+    const ed = e.target.closest('[data-admin-edit]'); if (ed) { editFromAdmin(ed.dataset.adminEdit); return; }
     const ps = e.target.closest('[data-admin-poster]'); if (ps) { generateStoryPoster(ps.dataset.adminPoster); return; }
     const dl = e.target.closest('[data-admin-delete]'); if (dl) openDeleteConfirm(dl.dataset.adminDelete);
   });
+  document.querySelectorAll('[data-owner-section]').forEach(btn => btn.addEventListener('click', () => {
+    const section = document.getElementById(btn.dataset.ownerSection);
+    section?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+    const focus = btn.dataset.ownerSection === 'ownerPriceField' ? document.getElementById('editPrice') : section;
+    focus?.focus?.({ preventScroll: true });
+  }));
   document.querySelectorAll('.admin-tab-btn').forEach((btn) => btn.addEventListener('click', () => {
     const tab = btn.dataset.adminTab;
-    document.querySelectorAll('.admin-tab-btn').forEach((b) => { b.className = 'admin-tab-btn px-4 py-2.5 text-xs font-bold border-b-2 ' + (b.dataset.adminTab === tab ? 'border-[var(--accent)] text-[var(--text-primary)]' : 'border-transparent text-[var(--text-secondary)]'); });
+    document.querySelectorAll('.admin-tab-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.adminTab === tab)));
+    document.getElementById('adminWorkspaceScroll').scrollTop = 0;
     document.getElementById('adminTabStock').classList.toggle('hidden', tab !== 'stock');
     document.getElementById('adminTabWebsite').classList.toggle('hidden', tab !== 'website');
     document.getElementById('adminTabBrand').classList.toggle('hidden', tab !== 'brand');
@@ -2657,7 +3248,7 @@
     }
   }));
   const syncSite = () => {
-    state.siteConfig.brandTitle = document.getElementById('siteEditTitle').value.trim() || 'DANNY RECON';
+    state.siteConfig.brandTitle = document.getElementById('siteEditTitle').value.trim() || 'DANNY RECOND';
     state.siteConfig.brandSub = document.getElementById('siteEditSub').value.trim() || 'SELECT';
     state.siteConfig.whatsapp = document.getElementById('siteEditWa').value.replace(/[^\d]/g, '') || WA_PHONE;
     state.siteConfig.hours = document.getElementById('siteEditHours').value.trim() || 'Mon–Sat 10–5 · Sun 11–4';
@@ -2671,14 +3262,14 @@
   document.getElementById('adminPortraitUpload').addEventListener('change', async (e) => {
     const f = e.target.files?.[0]; if (!f) return;
     state.siteConfig.portrait = await uploadMediaToCloudflare(f);
-    saveSiteConfig(); applySiteConfig(); showToast('Portrait updated'); e.target.value = '';
+    saveSiteConfig(); applySiteConfig(); showToast('Portrait preview updated on this device'); e.target.value = '';
   });
-  document.getElementById('adminResetAllBtn').addEventListener('click', () => { loadLivePublishedData(true); showToast('Synced from Cloudflare'); });
 
   document.getElementById('saveDraftBtn')?.addEventListener('click', async () => {
     const btn = document.getElementById('saveDraftBtn');
-    const car = state.vehicles.find((v) => v.id === state.activeEditId);
+    const car = state.ownerVehicles.find((v) => v.id === state.activeEditId);
     if (!car) { closeAllModals(); return; }
+    if (!validateEditedMileage(car)) return;
     const isNew = Boolean(state.editIsNew || car._localUnsaved);
     const diff = (!isNew && state.editSnapshot)
       ? computeVehicleEditDiff(car, state.editSnapshot, state.editAuctionChanged)
@@ -2713,8 +3304,9 @@
   });
 
   document.getElementById('doneEditBtn').addEventListener('click', async () => {
-    const car = state.vehicles.find((v) => v.id === state.activeEditId);
+    const car = state.ownerVehicles.find((v) => v.id === state.activeEditId);
     if (!car) { closeAllModals(); return; }
+    if (!validateEditedMileage(car)) return;
     openPublishConfirm(car.id, 'drawer');
   });
   document.getElementById('cancelEditBtn')?.addEventListener('click', () => { closeAllModals(); });
@@ -2734,7 +3326,7 @@
       inp.dispatchEvent(new Event('input', { bubbles: true }));
     });
   });
-  document.querySelectorAll('.edit-status-btn').forEach((b) => b.addEventListener('click', () => { const c = state.vehicles.find((v) => v.id === state.activeEditId); if (c) { c.status = b.dataset.editStatus; state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); renderHero(); renderGrid(); updateBudgetBento(); renderLocations(); } }));
+  document.querySelectorAll('.edit-status-btn').forEach((b) => b.addEventListener('click', () => { const c = state.ownerVehicles.find((v) => v.id === state.activeEditId); if (c) { c.status = b.dataset.editStatus; state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); } }));
   document.querySelectorAll('.aspect-preset-btn').forEach((b) => b.addEventListener('click', () => {
     const f = document.getElementById('ownerPreviewFrame');
     f.classList.remove('aspect-[4/3]', 'aspect-[16/9]');
@@ -2753,10 +3345,11 @@
   const pFrame = document.getElementById('ownerPreviewFrame'); let pDrag = false;
   const setFocal = (e) => { const r = pFrame.getBoundingClientRect(), cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY; document.getElementById('editFocalX').value = Math.round(Math.max(0, Math.min(100, ((cx - r.left) / r.width) * 100))); document.getElementById('editFocalY').value = Math.round(Math.max(0, Math.min(100, ((cy - r.top) / r.height) * 100))); commitEdit(); };
   pFrame.addEventListener('mousedown', (e) => { if (e.target.closest('button')) return; pDrag = true; setFocal(e); }); window.addEventListener('mousemove', (e) => { if (pDrag) setFocal(e); }); window.addEventListener('mouseup', () => { pDrag = false; });
-  pFrame.addEventListener('touchstart', (e) => { if (e.target.closest('button')) return; pDrag = true; setFocal(e); }, { passive: true }); pFrame.addEventListener('touchmove', (e) => { if (pDrag) setFocal(e); }, { passive: true }); window.addEventListener('touchend', () => { pDrag = false; });
+  // Let a completed tap use the browser's compatibility mouse event. A vertical
+  // swipe must only scroll the editor, never change the cover's focal point.
   document.getElementById('ownerSetCoverBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    const c = state.vehicles.find((v) => v.id === state.activeEditId);
+    const c = state.ownerVehicles.find((v) => v.id === state.activeEditId);
     if (!c) return;
     const active = getActiveEditPhoto(c);
     if (!active) return;
@@ -2767,26 +3360,27 @@
       c.focalX = f.focalX; c.focalY = f.focalY; c.zoom = f.zoom;
     }
     state.editDirty = true; updateEditDirtyUI();
-    syncOwnerPreview(c); renderHero(); renderGrid();
-    showToast('Cover photo updated');
+    syncOwnerPreview(c);
+    showToast('Cover selected · Not saved yet');
   });
   document.getElementById('ownerPhotoUpload').addEventListener('change', async (e) => {
     const f = e.target.files?.[0]; if (!f) return;
-    const c = state.vehicles.find((v) => v.id === state.activeEditId); if (!c) return;
+    const c = state.ownerVehicles.find((v) => v.id === state.activeEditId); if (!c) return;
     showToast('Uploading photo…');
     const url = await uploadMediaToCloudflare(f);
     c.image = url;
+    c.coverPhotoId = '';
     const gal = ensureCarGallery(c);
     const existingIdx = gal.findIndex((g) => g.src === url);
-    if (existingIdx >= 0) { state.activeEditPhotoIdx = existingIdx; }
+    if (existingIdx >= 0) { state.activeEditPhotoIdx = existingIdx; c.coverPhotoId = gal[existingIdx].id || ''; }
     else { gal.unshift({ label: 'Exterior', cat: 'Exterior', src: url, focalX: c.focalX ?? 50, focalY: c.focalY ?? 50, focalZoom: c.zoom ?? 100 }); state.activeEditPhotoIdx = 0; }
     syncOwnerSlidersForActivePhoto(c);
     state.editDirty = true; updateEditDirtyUI();
-    syncOwnerPreview(c); renderHero(); renderGrid(); showToast('Cover ready — tap Save to publish'); e.target.value = '';
+    syncOwnerPreview(c); showToast('Cover added · Not saved yet'); e.target.value = '';
   });
   document.getElementById('ownerAuctionUpload').addEventListener('change', async (e) => {
     const f = e.target.files?.[0]; if (!f) return;
-    const c = state.vehicles.find((v) => v.id === state.activeEditId); if (!c) return;
+    const c = state.ownerVehicles.find((v) => v.id === state.activeEditId); if (!c) return;
     showToast('Uploading auction sheet…');
     const url = await uploadMediaToCloudflare(f, 2200, 0.88);
     c.auctionSheet = url;
@@ -2796,7 +3390,7 @@
     showToast('Auction sheet ready — tap Save'); e.target.value = '';
   });
   document.getElementById('ownerGalleryAdd').addEventListener('change', async (e) => {
-    const files = Array.from(e.target.files || []), c = state.vehicles.find((v) => v.id === state.activeEditId);
+    const files = Array.from(e.target.files || []), c = state.ownerVehicles.find((v) => v.id === state.activeEditId);
     if (!c || !files.length) return;
     if (!Array.isArray(c.gallery)) c.gallery = !isPlaceholderMedia(c.image) ? [{ label: 'Exterior', cat: 'Exterior', src: c.image }] : [];
     const cat = document.getElementById('ownerUploadCat').value || 'Exterior';
@@ -2807,7 +3401,7 @@
       if (isPlaceholderMedia(c.image)) c.image = url;
     }
     state.editDirty = true; updateEditDirtyUI();
-    syncOwnerPreview(c); showToast('Gallery ready — tap Save to publish'); e.target.value = '';
+    syncOwnerPreview(c); showToast('Photos added · Not saved yet'); e.target.value = '';
   });
   const ownerGalStrip = document.getElementById('ownerGalleryStrip');
   ownerGalStrip.addEventListener('wheel', (e) => {
@@ -2824,7 +3418,7 @@
   });
   document.getElementById('ownerOptimizeCarBtn')?.addEventListener('click', async () => {
     if (!state.ownerAuthed) { openOwnerLogin(); return; }
-    const car = state.vehicles.find((v) => v.id === state.activeEditId);
+    const car = state.ownerVehicles.find((v) => v.id === state.activeEditId);
     if (!car) return;
     const btn = document.getElementById('ownerOptimizeCarBtn');
     const lbl = document.getElementById('ownerOptimizeCarLabel');
@@ -2886,20 +3480,21 @@
     }
   });
   ownerGalStrip.addEventListener('click', (e) => {
-    const c = state.vehicles.find((v) => v.id === state.activeEditId); if (!c || !Array.isArray(c.gallery)) return;
+    const c = state.ownerVehicles.find((v) => v.id === state.activeEditId); if (!c || !Array.isArray(c.gallery)) return;
     const del = e.target.closest('[data-del-gal-idx]');
     if (del && c.gallery.length > 1) {
       const delIdx = Number(del.dataset.delGalIdx);
       const rm = c.gallery.splice(delIdx, 1)[0];
       if (rm && rm.src === c.image) {
         c.image = c.gallery[0].src;
+        c.coverPhotoId = c.gallery[0].id || '';
         const nf = getPhotoFraming(c, c.gallery[0]);
         c.focalX = nf.focalX; c.focalY = nf.focalY; c.zoom = nf.zoom;
       }
       if (state.activeEditPhotoIdx >= c.gallery.length) state.activeEditPhotoIdx = c.gallery.length - 1;
       else if (delIdx < state.activeEditPhotoIdx) state.activeEditPhotoIdx = Math.max(0, state.activeEditPhotoIdx - 1);
       syncOwnerSlidersForActivePhoto(c);
-      state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c); renderHero(); renderGrid();
+      state.editDirty = true; updateEditDirtyUI(); syncOwnerPreview(c);
       return;
     }
     const sel = e.target.closest('[data-select-gal-idx]');
@@ -2912,7 +3507,7 @@
       }
     }
   });
-  document.getElementById('pinHeroFromDrawerBtn').addEventListener('click', () => { if (state.activeEditId) { state.heroId = state.activeEditId; state.editDirty = true; updateEditDirtyUI(); renderHero(); renderGrid(); showToast('Hero pinned'); } });
+  document.getElementById('pinHeroFromDrawerBtn').addEventListener('click', () => { if (state.activeEditId) { state.heroId = state.activeEditId; renderHero(); showToast('Hero preview on this device only'); } });
   let pendingDeleteId = null;
   let deletingListing = false;
   let restoringListingId = null;
@@ -2945,7 +3540,7 @@
   function syncArchivedVehiclesFromCms(doc) {
     if (!doc || !Array.isArray(doc.vehicles)) return;
     const existingById = new Map((state.deletedVehicles || []).map((e) => [e.id, e]));
-    const activeIds = new Set(state.vehicles.map((v) => v.id));
+    const activeIds = new Set(state.ownerVehicles.map((v) => v.id));
     doc.vehicles.forEach((raw) => {
       if (!raw || activeIds.has(raw.id)) return;
       const isWebsiteHidden = Boolean(raw.websiteHidden);
@@ -2990,13 +3585,13 @@
   }
 
   function openDeleteConfirm(carId) {
-    const car = state.vehicles.find((v) => v.id === carId);
+    const car = state.ownerVehicles.find((v) => v.id === carId);
     if (!car) return;
     pendingDeleteId = car.id;
     const carName = formatDeleteVehicleLabel(car);
     const stockId = getVehicleStockId(car) || '—';
     const titleEl = document.getElementById('deleteConfirmTitle');
-    if (titleEl) titleEl.textContent = 'Remove from website?';
+    if (titleEl) titleEl.textContent = car._localUnsaved ? 'Discard local draft?' : 'Remove from website?';
     const infoEl = document.getElementById('deleteConfirmCarInfo');
     if (infoEl) infoEl.textContent = `${carName} · Stock #${stockId}`;
     const bodyEl = document.getElementById('deleteConfirmBody');
@@ -3011,11 +3606,17 @@
     if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Remove'; }
     const modal = document.getElementById('deleteConfirmModal');
     if (modal) modal.classList.add('open');
+    document.getElementById('cancelDeleteConfirmBtn')?.focus?.({ preventScroll: true });
     syncBodyScrollLock();
     scheduleIcons();
   }
 
   function removeDeletedVehicleFromClientState(carId) {
+    const ownerEditorWasOpen = state.activeEditId === carId && document.getElementById('ownerDrawer')?.classList.contains('open');
+    state.ownerVehicles = state.ownerVehicles.filter(v => v.id !== carId);
+    const raw = state.publishedDocument?.vehicles?.find(v => v.id === carId);
+    if (raw) raw.websiteHidden = true;
+    ++publicReadVersion;
     state.vehicles = state.vehicles.filter((v) => v.id !== carId);
     state.compareIds = state.compareIds.filter((id) => id !== carId);
     if (state.savedIds.includes(carId)) {
@@ -3055,6 +3656,7 @@
       renderCmdResults(document.getElementById('cmdInput')?.value || '');
     }
     syncBodyScrollLock();
+    if (ownerEditorWasOpen) returnToAdmin();
   }
 
   function recordDeletedVehicle(car, origIdx, localOnly) {
@@ -3086,12 +3688,19 @@
     }
     const carName = formatDeleteVehicleLabel(entry.car);
     const reinsertClientCar = () => {
-      if (!state.vehicles.some((v) => v.id === entry.id)) {
-        const idx = Math.max(0, Math.min(entry.index ?? 0, state.vehicles.length));
-        state.vehicles.splice(idx, 0, structuredClone(entry.car));
+      if (!state.ownerVehicles.some((v) => v.id === entry.id)) {
+        const idx = Math.max(0, Math.min(entry.index ?? 0, state.ownerVehicles.length));
+        state.ownerVehicles.splice(idx, 0, structuredClone(entry.car));
       }
       state.deletedVehicles = (state.deletedVehicles || []).filter((e) => e.id !== entry.id);
-      if (!state.heroId) state.heroId = entry.id;
+      if (!entry.localOnly) {
+        const pub = state.publishedDocument?.vehicles?.find(v => v.id === entry.id);
+        if (pub) {
+          pub.websiteHidden = false;
+          if (entry.restoreMode === 'archived') pub.status = entry.prevCmsStatus;
+        }
+        updatePublicRow(entry.id, entry.index);
+      }
       if (state.cmsDocument && Array.isArray(state.cmsDocument.vehicles)) {
         const cmsIdx = state.cmsDocument.vehicles.findIndex((x) => x && x.id === entry.id);
         if (cmsIdx >= 0) {
@@ -3134,7 +3743,7 @@
         }),
       });
       if (res.status === 401) {
-        state.ownerAuthed = false; state.ownerMode = false; syncAuthChrome();
+        clearAdminSession();
         showToast('Session expired — please sign in again.');
         return false;
       }
@@ -3158,8 +3767,8 @@
 
   async function confirmDeleteListing() {
     if (deletingListing || !pendingDeleteId) return;
-    const origIdx = state.vehicles.findIndex((v) => v.id === pendingDeleteId);
-    const car = origIdx >= 0 ? state.vehicles[origIdx] : null;
+    const origIdx = state.ownerVehicles.findIndex((v) => v.id === pendingDeleteId);
+    const car = origIdx >= 0 ? state.ownerVehicles[origIdx] : null;
     if (!car) { closeDeleteConfirm(); return; }
     const carName = formatDeleteVehicleLabel(car);
     const isUnsavedLocalNew = Boolean(
@@ -3170,7 +3779,7 @@
       recordDeletedVehicle(car, origIdx, true);
       removeDeletedVehicleFromClientState(car.id);
       closeDeleteConfirm();
-      showToast('Removed from website', () => undoDeleteListing(car.id));
+      showToast('Local draft removed', () => undoDeleteListing(car.id));
       return;
     }
     const confirmBtn = document.getElementById('confirmDeleteCarBtn');
@@ -3202,7 +3811,7 @@
     }
     try {
       if (res.status === 401) {
-        state.ownerAuthed = false; state.ownerMode = false; syncAuthChrome();
+        clearAdminSession();
         showDeleteError('Session expired — please sign in again.');
         return;
       }
@@ -3281,7 +3890,7 @@
   }
 
   function getPendingPublishVehicles() {
-    return state.vehicles
+    return state.ownerVehicles
       .map((car) => computePublishPreview(car, state.activeEditId === car.id ? 'drawer' : 'admin'))
       .filter((p) => p && p.hasChanges);
   }
@@ -3301,7 +3910,7 @@
 
   function renderPublishConfirmModal(carId, source = 'admin') {
     const allPending = getPendingPublishVehicles();
-    const targetCar = (carId ? state.vehicles.find((v) => v.id === carId) : null) || allPending[0]?.car || null;
+    const targetCar = (carId ? state.ownerVehicles.find((v) => v.id === carId) : null) || allPending[0]?.car || null;
     const preview = targetCar ? computePublishPreview(targetCar, source) : null;
     pendingPublishCarId = targetCar ? targetCar.id : null;
     pendingPublishSource = source;
@@ -3325,7 +3934,10 @@
       return;
     }
 
-    if (infoEl) infoEl.textContent = `${formatDeleteVehicleLabel(preview.car)} · Stock #${preview.stockId}`;
+    if (infoEl) {
+      infoEl.textContent = `${formatDeleteVehicleLabel(preview.car)} · Stock #${preview.stockId}`;
+      if (infoEl.dataset) Object.assign(infoEl.dataset, { vehicleId: preview.car.id, stockId: preview.stockId, coverPhotoId: preview.car.coverPhotoId || '', status: preview.car.status, price: preview.car.price, mileage: preview.car.mileage });
+    }
     if (pickerEl) {
       if (source === 'admin' && allPending.length > 1) {
         pickerEl.classList.remove('hidden');
@@ -3358,13 +3970,14 @@
     if (!state.ownerAuthed) { openOwnerLogin(); return; }
     renderPublishConfirmModal(carId, source);
     document.getElementById('publishConfirmModal')?.classList.add('open');
+    document.getElementById('cancelPublishConfirmBtn')?.focus?.({ preventScroll: true });
     syncBodyScrollLock();
     scheduleIcons();
   }
 
   async function confirmPublishSingleCar() {
     if (publishingSingleCar || !pendingPublishCarId) return;
-    const car = state.vehicles.find((v) => v.id === pendingPublishCarId);
+    const car = state.ownerVehicles.find((v) => v.id === pendingPublishCarId);
     if (!car) { closePublishConfirm(); return; }
     const preview = computePublishPreview(car, pendingPublishSource);
     if (!preview || !preview.hasChanges) { closePublishConfirm(); return; }
@@ -3407,7 +4020,7 @@
         return;
       }
       if (res.status === 401) {
-        state.ownerAuthed = false; state.ownerMode = false; syncAuthChrome();
+        clearAdminSession();
         if (errEl) { errEl.textContent = 'Session expired — please sign in again.'; errEl.classList.remove('hidden'); }
         return;
       }
@@ -3432,7 +4045,15 @@
       if (!state.cmsDocument) state.cmsDocument = { vehicles: [], stories: [], homepage: {}, profile: { name: 'Danny', phone: WA_PHONE }, finance: {}, articles: [], tintPackages: [] };
       if (!state.publishedDocument) state.publishedDocument = { vehicles: [], stories: [], homepage: {}, profile: { name: 'Danny', phone: WA_PHONE }, finance: {}, articles: [], tintPackages: [] };
       applyToDoc(state.cmsDocument);
+      if (okData.draftOnly || okData.published === false) {
+        if (errEl) {
+          errEl.textContent = 'Saved as a draft only. Reload to review the latest website version.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
       applyToDoc(state.publishedDocument);
+      updatePublicRow(car.id);
       car._raw = isFieldPatch && patchObj ? { ...(car._raw || {}), ...structuredClone(patchObj) } : structuredClone(updatedCmsCar);
       delete car._localUnsaved;
       delete car._newAuctionReport;
@@ -3453,7 +4074,8 @@
       document.getElementById('ownerDrawer')?.classList.remove('open');
       syncBodyScrollLock();
     }
-    renderHero(); renderGrid(); renderAdminPanel();
+    renderCategories(); renderHero(); renderGrid(); renderAdminPanel(); updateBudgetBento(); renderLocations();
+    if (wasDrawer) returnToAdmin();
     showToast(`Published Stock #${preview.stockId} to website ✓`);
   }
 
@@ -3502,24 +4124,43 @@
   document.getElementById('adminDeletedList')?.addEventListener('click', async (e) => { const btn = e.target.closest('[data-admin-restore]'); if (btn) await undoDeleteListing(btn.dataset.adminRestore); });
 
   document.getElementById('openCompareModalBtn').addEventListener('click', openCompareModal);
+  document.getElementById('compareBody')?.addEventListener('error', (e) => {
+    if (e.target.matches?.('.compare-card-img')) e.target.replaceWith(compareCopy().noPhoto);
+  }, true);
   document.getElementById('compareBody')?.addEventListener('click', async (e) => {
     const modeBtn = e.target.closest?.('[data-compare-mode]');
     if (modeBtn) {
       state.compareMode = modeBtn.dataset.compareMode === 'all' ? 'all' : 'diff';
-      renderCompareBody();
+      renderCompareBody(true);
       return;
     }
     const shareBtn = e.target.closest?.('#shareCompareShortlistBtn');
     if (shareBtn) {
-      const url = shareBtn.dataset.shortlistUrl || location.href;
-      try {
-        if (navigator.share) await navigator.share({ title: 'Danny Recon Select — Compare Shortlist', url });
-        else if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
-        showToast('Shortlist link copied');
-      } catch {
-        try { await navigator.clipboard?.writeText(url); showToast('Shortlist link copied'); } catch {}
+      const url = shareBtn.dataset.shortlistUrl;
+      if (navigator.share) {
+        try { await navigator.share({ title: document.title, url }); return; }
+        catch (err) { if (err.name === 'AbortError') return; }
       }
+      if (navigator.clipboard?.writeText) {
+        try { await navigator.clipboard.writeText(url); showToast(compareCopy().copied); return; }
+        catch { /* Present a selectable link instead. */ }
+      }
+      const field = document.getElementById('compareShareUrl');
+      if (!field || !shareBtn.isConnected) return;
+      field.hidden = false;
+      field.value = url;
+      field.focus();
+      field.select();
     }
+  });
+  document.getElementById('compareModal').addEventListener('keydown', e => {
+    if (e.key === 'Escape') return;
+    e.stopPropagation(); // Do not move the hero behind the sheet.
+    if (e.key !== 'Tab') return;
+    const controls = e.currentTarget.querySelectorAll('button:not(:disabled), input:not([hidden]), a[href]');
+    const first = controls[0], last = controls[controls.length - 1];
+    if (e.shiftKey && e.target === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && e.target === last) { e.preventDefault(); first.focus(); }
   });
   document.getElementById('detailImage')?.addEventListener('error', () => {
     const ov = document.getElementById('detailImgErrorOverlay');
@@ -3533,19 +4174,16 @@
     document.getElementById('detailImgErrorOverlay')?.classList.add('hidden');
   });
   document.getElementById('detailImgRetryBtn')?.addEventListener('click', () => {
-    const ov = document.getElementById('detailImgErrorOverlay');
-    const img = document.getElementById('detailImage');
-    if (!img) return;
-    if (ov) ov.classList.add('hidden');
-    const baseSrc = (ov?.dataset?.retrySrc || img.src || '').replace(/[?&]_retry=\d+/g, '');
-    if (baseSrc) {
-      preloadedImgs.delete(baseSrc);
-      const sep = baseSrc.includes('?') ? '&' : '?';
-      img.src = `${baseSrc}${sep}_retry=${Date.now()}`;
-    }
+    const car = findCarForDetail(state.activeDetailId);
+    if (car) renderDetailGallery(car, 0, true);
   });
   document.getElementById('compareModal').addEventListener('click', (e) => { if (e.target.id === 'compareModal') closeAllModals(); });
-  document.getElementById('clearCompareBtn').addEventListener('click', () => { state.compareIds = []; renderCompareDock(); renderGrid(); });
+  document.getElementById('clearCompareBtn').addEventListener('click', () => {
+    const selected = document.querySelector('[data-toggle-compare][aria-pressed="true"]');
+    state.compareIds = [];
+    renderCompareDock();
+    selected?.focus?.({ preventScroll: true });
+  });
   document.getElementById('navQuickSearchBtn').addEventListener('click', openCmdPalette);
   document.getElementById('cmdInput').addEventListener('input', (e) => renderCmdResults(e.target.value));
   document.getElementById('cmdPalette').addEventListener('click', (e) => { if (e.target.id === 'cmdPalette') closeAllModals(); });
@@ -3556,8 +4194,13 @@
     else if (e.shiftKey && e.key.toLowerCase() === 'e' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) openAdminPanel();
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
       const dir = e.key === 'ArrowRight' ? 1 : -1;
-      if (document.getElementById('detailModal').classList.contains('open')) stepDetailPhoto(dir);
-      else { const i = state.vehicles.findIndex((v) => v.id === state.heroId); state.heroId = state.vehicles[(i + dir + state.vehicles.length) % state.vehicles.length].id; renderHero(); renderGrid(); }
+      if (document.getElementById('detailModal').classList.contains('open') && e.target.closest?.('#detailModal') && !state.splitCompareActive) {
+        e.preventDefault();
+        stepDetailPhoto(dir);
+      } else if (!hasOpenModal() && e.target.closest?.('#heroSwitcherDock') && state.vehicles.length > 1) {
+        e.preventDefault();
+        stepHero(dir);
+      }
     }
   });
 
@@ -3566,31 +4209,12 @@
     el.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
     el.addEventListener('touchend', (e) => { if (!sx || state.splitCompareActive) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = 0; if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) { if (dx < 0) onLeft(); else onRight(); } }, { passive: true });
   }
-  bindSwipe(document.getElementById('hero'), () => { const i = state.vehicles.findIndex((v) => v.id === state.heroId); state.heroId = state.vehicles[(i + 1) % state.vehicles.length].id; renderHero(); renderGrid(); }, () => { const i = state.vehicles.findIndex((v) => v.id === state.heroId); state.heroId = state.vehicles[(i - 1 + state.vehicles.length) % state.vehicles.length].id; renderHero(); renderGrid(); });
+  bindSwipe(document.getElementById('heroStageWrap'), () => stepHero(1), () => stepHero(-1));
+  bindSwipe(document.getElementById('lightboxImg'), () => { if (lightboxFromDetail) stepDetailPhoto(1); }, () => { if (lightboxFromDetail) stepDetailPhoto(-1); });
   bindSwipe(document.getElementById('detailStageFrame'), () => { stepDetailPhoto(1); }, () => { stepDetailPhoto(-1); });
-
-  const prog = document.getElementById('scrollProgress'); let sRaf = false;
-  window.addEventListener('scroll', () => {
-    if (sRaf) return; sRaf = true;
-    requestAnimationFrame(() => {
-      const sy = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
-      prog.style.transform = `scaleX(${max > 0 ? Math.min(1, sy / max) : 0})`;
-      // Hero stays locked in place on scroll (prevents mobile address-bar jitter)
-      sRaf = false;
-    });
-  }, { passive: true });
-
-  if (window.matchMedia('(pointer: fine)').matches) {
-    const spot = document.getElementById('spotlight'); let pRaf = false;
-    window.addEventListener('pointermove', (e) => { if (pRaf) return; pRaf = true; requestAnimationFrame(() => { spot.style.setProperty('--mx', e.clientX + 'px'); spot.style.setProperty('--my', e.clientY + 'px'); spot.classList.add('active'); pRaf = false; }); }, { passive: true });
-    document.querySelectorAll('.bento-tile:not(.no-tilt):not(#location)').forEach((tile) => {
-      tile.addEventListener('mousemove', (e) => { const r = tile.getBoundingClientRect(); tile.style.setProperty('--tx', (e.clientX - r.left) + 'px'); tile.style.setProperty('--ty', (e.clientY - r.top) + 'px'); }, { passive: true });
-    });
-  }
 
   const obs = new IntersectionObserver((entries) => entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('is-visible'); obs.unobserve(en.target); } }), { threshold: 0.1 });
   document.querySelectorAll('.reveal').forEach((el) => obs.observe(el));
-  window.addEventListener('resize', renderLocations);
 
   // === CUSTOM APPLE-STYLE DROPDOWN PORTAL ===
   let activeAppleSelect = null;
@@ -3613,6 +4237,9 @@
     const opt = sel.options[sel.selectedIndex] || sel.options[0];
     const lbl = trigger.querySelector('.apple-select-label');
     if (lbl && opt) lbl.textContent = opt.textContent;
+    if (opt && (sel.id === 'statusFilter' || sel.id === 'sortSelect')) {
+      trigger.setAttribute('aria-label', `${sel.getAttribute('aria-label')}: ${opt.textContent}`);
+    }
   }
 
   function closeAppleSelectMenu() {
@@ -3647,9 +4274,11 @@
     }).join('');
 
     const anchorRect = (field || trigger).getBoundingClientRect();
-    const menuWidth = Math.max(anchorRect.width, 168);
+    const stockSelect = sel.id === 'statusFilter' || sel.id === 'sortSelect';
+    menu.classList.toggle('stock-select', stockSelect);
+    const menuWidth = Math.max(anchorRect.width, stockSelect ? 245 : 168);
     menu.style.width = `${Math.min(menuWidth, window.innerWidth - 16)}px`;
-    const estH = Math.min(260, sel.options.length * 40 + 14);
+    const estH = Math.min(260, sel.options.length * (stockSelect ? 46 : 40) + 14);
     const spaceBelow = window.innerHeight - anchorRect.bottom;
     const flipUp = spaceBelow < estH + 12 && anchorRect.top > estH + 12;
     menu.classList.toggle('flip-up', flipUp);
@@ -3662,11 +4291,30 @@
       menu.style.bottom = 'auto';
       menu.style.top = `${anchorRect.bottom + 6}px`;
     }
-    requestAnimationFrame(() => menu.classList.add('open'));
+    requestAnimationFrame(() => {
+      if (activeAppleSelect?.sel !== sel) return;
+      menu.classList.add('open');
+      if (stockSelect) menu.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });
+    });
   }
 
   function enhanceAppleSelects() {
     const menu = ensureAppleSelectMenu();
+    menu.addEventListener('keydown', e => {
+      if (!activeAppleSelect || !menu.classList.contains('stock-select')) return;
+      const options = [...menu.querySelectorAll('[data-opt-val]')];
+      const index = options.indexOf(e.target);
+      if (e.key === 'Escape' || e.key === 'Tab') {
+        e.stopPropagation();
+        activeAppleSelect.trigger.focus({ preventScroll: true });
+        closeAppleSelectMenu();
+        return;
+      }
+      const target = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: options.length - 1 }[e.key];
+      if (typeof target !== 'number') return;
+      e.preventDefault();
+      options[(target + options.length) % options.length]?.focus();
+    });
     menu.addEventListener('click', (e) => {
       const optBtn = e.target.closest('[data-opt-val]');
       if (!optBtn || !activeAppleSelect) return;
@@ -3739,7 +4387,6 @@
     document.documentElement.classList.remove('app-booting');
     // Stage 2: Populate below-the-fold on next frame so initial paint is 60/120fps smooth
     requestAnimationFrame(() => {
-      updateOpenStatus();
       renderCategories();
       renderGrid();
       updateBudgetBento();
@@ -3748,36 +4395,28 @@
       renderLocations();
       renderCompareDock();
       scheduleIcons();
-      const locEl = document.getElementById('location');
-      if (locEl && 'IntersectionObserver' in window) {
-        const mapObs = new IntersectionObserver((entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            mapObs.disconnect();
-            updateGoogleMap(true);
-          }
-        }, { rootMargin: '500px 0px' });
-        mapObs.observe(locEl);
-      } else {
-        updateGoogleMap(true);
-      }
     });
   });
 
   // Boot live Cloudflare data & verify real HttpOnly session cookie
   loadLivePublishedData();
-  checkServerSession();
+  checkServerSession().finally(() => {
+    ownerSessionPending = false;
+    if (/^#(?:admin$|edit=)/.test(location.hash)) checkDeepLink();
+  });
 
   function checkDeepLink() {
     if (suppressHashCheck) return;
+    if (ownerSessionPending && /^#(?:admin$|edit=)/.test(location.hash)) return;
     if (location.hash === '#admin') { openAdminPanel(); return; }
     const editMatch = String(location.hash || '').match(/^#edit=([a-zA-Z0-9_-]+)$/);
     if (editMatch?.[1]) {
       const editId = editMatch[1];
       if (state.ownerAuthed) {
-        if (state.vehicles.some((v) => v.id === editId)) openOwnerDrawer(editId);
+        if (state.ownerVehicles.some((v) => v.id === editId)) openOwnerDrawer(editId);
         else openAdminPanel();
       } else {
-        state.pendingEditCarId = editId;
+        openOwnerLogin();
       }
       return;
     }
@@ -3789,7 +4428,6 @@
       if (uniq.length >= 2) {
         state.compareIds = uniq;
         renderCompareDock();
-        renderGrid();
         openCompareModal();
         return;
       }

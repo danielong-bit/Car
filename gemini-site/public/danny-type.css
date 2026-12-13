@@ -1,0 +1,78 @@
+/* One installed type system across the buyer and owner surfaces; no webfont dependency. */
+:root {
+  --dr-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", Roboto, "Helvetica Neue", system-ui, Arial, "Noto Sans", sans-serif;
+  --dr-font-display: var(--dr-font-ui);
+  --dr-font-numeric: var(--dr-font-ui);
+  --dr-label-spacing: .09em;
+  --dr-display-spacing: -.048em;
+}
+html:lang(zh) {
+  --dr-font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC", "Droid Sans Fallback", system-ui, sans-serif;
+  --dr-label-spacing: .015em;
+  --dr-display-spacing: -.012em;
+}
+html body { font-family: var(--dr-font-ui); -webkit-font-smoothing: antialiased; }
+html body :is(input,button,select,textarea) { font-family: inherit; }
+html body header#top :is(button,a,select,.brand-wordmark-text) { font-family: var(--dr-font-ui) !important; }
+html body :is(h1,h2,h3,.showroom-card-title,#heroTitle) { font-family: var(--dr-font-display); }
+html body :is(#heroBrand,.eyebrow,.studio-eyebrow) { letter-spacing: var(--dr-label-spacing); }
+html body :is(#heroTitle,.detail-product-title) { letter-spacing: var(--dr-display-spacing); }
+html body :is(.showroom-hero-price,.showroom-card-asking strong,.compare-row,.detail-price,.tools-result,#tintPackagePrice) {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+html body .showroom-stock-heading h2 { letter-spacing: -.025em; }
+html:lang(zh) body .showroom-stock-heading h2 { letter-spacing: 0; }
+html body .danny-diagonal-arrow { display: inline-block; vertical-align: -.12em; flex: 0 0 auto; }
+html body .showroom-hero-price { font-weight: 560; letter-spacing: -.034em; }
+html body .showroom-card-asking strong { font-weight: 700; letter-spacing: -.036em; }
+html body .showroom-card-spec { line-height: 1.42; }
+html body #heroBrand { font-size: .81rem; font-weight: 650; text-wrap: wrap; }
+html body .showroom-hero h1 { text-wrap: balance; }
+html body .showroom-hero .showroom-hero-specs { line-height: 1.4; }
+html:lang(zh) body :is(.showroom-hero h1,#heroTitle,.showroom-card-title,.showroom-stock-heading h2,.detail-product-title) {
+  line-height: 1.22;
+}
+html body .compare-names strong { font-weight: 700; line-height: 1.25; }
+html body .compare-cover:has(.compare-card-img) { background-color: var(--bg-subtle); }
+html body :is(.studio-card,.showroom-card-body,.detail-facts-grid) { font-feature-settings: "kern"; }
+html body #ownerBar :is(a,button) { line-height: 1.2; }
+@media (max-width: 28rem) {
+  html body .showroom-card-badges { flex-wrap: wrap; }
+  html body .showroom-card-badges :is(.stock-status,.showroom-card-stock) {
+    min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+  }
+  html body .showroom-card-badges .stock-status { flex-shrink: 1; }
+  html body .showroom-card-actions { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 44px; }
+}
+@media (max-width: 21em) {
+  html body #heroBrand { padding-right: 0; margin-top: 2.4rem; }
+  html body .showroom-card-actions button { padding-inline: .35rem; }
+}
+@media (max-width: 14em) {
+  html body .showroom-card-actions { display: flex; flex-wrap: wrap; }
+  html body .showroom-card-actions button:not(.showroom-card-save) { flex: 1 1 8rem; }
+  html body .showroom-card-actions .showroom-card-save { flex: 0 0 44px; }
+}
+/* Accommodate a very large system font without shrinking the requested type. */
+@media (max-width: 18em) {
+  html body .showroom-search-row { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+  html body .showroom-search { grid-column: 1 / -1; }
+  html body #stockFilterToggle { width: auto; white-space: normal; }
+  html body #stockFilterToggle span { position: static; clip-path: none; }
+  html body #layoutMorphBtn { align-self: stretch; height: auto; }
+  html body .showroom-filter-controls { grid-template-columns: minmax(0,1fr); }
+  html body .showroom-card-facts { grid-template-columns: minmax(0,1fr); gap: .55rem; }
+  html body .showroom-card-facts > div { flex-direction: row; flex-wrap: wrap; gap: .1rem .6rem; align-items: baseline; }
+  html body .showroom-card-facts :is(dt,dd) { overflow-wrap: normal; }
+  html body .showroom-card-facts dd { font-weight: 600; }
+  html body #vehicleGrid:not(.layout-list) .showroom-card-badges { position: static; justify-content: flex-start; padding: .55rem .64rem 0; }
+  html body .showroom-card-badges :is(.stock-status,.showroom-card-stock) { padding: .21rem .4rem; }
+  html body #vehicleGrid.layout-list .showroom-stock-card { display: flex; align-items: stretch; gap: .55rem; }
+  html body #vehicleGrid.layout-list .showroom-card-cover { aspect-ratio: 2 / 1; }
+  html body #vehicleGrid.layout-list .showroom-card-asking strong { font-size: 1.25rem; }
+}
+@media (max-width: 379px) and (min-width: 18.01em) {
+  /* Do not leave the visually hidden label extending into adjacent controls. */
+  html body #stockFilterToggle { padding-inline: 0; flex: 0 0 44px; }
+  html body #stockFilterToggle span { inset: auto; width: 1px; height: 1px; overflow: hidden; }
+}

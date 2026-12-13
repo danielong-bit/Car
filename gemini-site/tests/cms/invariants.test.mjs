@@ -70,11 +70,11 @@ test('invariant: finance monthly payments obey monotonicity and principal conser
 
 test('invariant: zero-fabrication and draft isolation across vehicle states', () => {
   const doc = {
-    profile: {name: 'Danny Ong', phone: '60125686528', privateNote: 'secret-margin'},
+    profile: {name: 'Danny Ong', phone: '12025550123', privateNote: 'example-fixture-omit-from-public'},
     finance: {rate: 3.0, tenure: 7, downPayment: 10, method: 'reducing'},
     stories: [
       {id: 'pub-approved', title: 'Approved handover', published: true, consent: 'approved', image: '/assets/story.webp'},
-      {id: 'pending-story', title: 'Pending handover', published: true, consent: 'pending', customerPhone: '0190000000'},
+      {id: 'pending-story', title: 'Pending handover', published: true, consent: 'pending', customerPhone: '12025550124'},
     ],
     vehicles: [
       {
@@ -164,7 +164,7 @@ test('invariant: editorial Facebook tone across all 4 languages never fabricates
   };
 
   for (const lang of FB_COPY_LANGUAGES) {
-    const copy = generateFacebookPost(minimalCar, {name: 'Danny Ong', phone: '60125686528'}, 'https://danny.stocklist.workers.dev', {
+    const copy = generateFacebookPost(minimalCar, {name: 'Danny Ong', phone: '12025550123'}, 'https://danny.stocklist.workers.dev', {
       lang: lang.id,
       tone: 'editorial',
       includeMonthly: true,
@@ -174,14 +174,14 @@ test('invariant: editorial Facebook tone across all 4 languages never fabricates
   }
 
   const fullCar = {...minimalCar, year: 2024, priceRm: 368000, mileageKm: 11200, auctionGrade: '4.5', interiorGrade: 'A'};
-  const pack = buildMetaAdsManagerPack(fullCar, {name: 'Danny Ong', phone: '60125686528'}, 'https://danny.stocklist.workers.dev', {
+  const pack = buildMetaAdsManagerPack(fullCar, {name: 'Danny Ong', phone: '12025550123'}, 'https://danny.stocklist.workers.dev', {
     campaign: 'fb_feed_ad',
     tone: 'editorial',
     lang: 'en',
   });
   assert.match(pack.formattedPack, /Headline:/);
   assert.match(pack.formattedPack, /Destination URL: https:\/\/danny\.stocklist\.workers\.dev\/\?vehicle=minimal-1/);
-  assert.match(pack.formattedPack, /Click-to-WhatsApp URL: https:\/\/wa\.me\/60125686528/);
+  assert.match(pack.formattedPack, /Click-to-WhatsApp URL: https:\/\/wa\.me\/12025550123/);
 });
 
 test('invariant: gallery photo cache respects LRU maxEntries bound and evicts errors', async () => {
@@ -200,21 +200,27 @@ test('invariant: gallery photo cache respects LRU maxEntries bound and evicts er
   assert.equal(cache.size, 2, 'failed loads must still be evicted');
 });
 
-test('invariant: templates, apple-craft.css, and static builds enforce single-CSS bundle, touch targets, and correct origins', () => {
-  for (const tpl of ['index.html', 'cms-vehicle.html', 'audi.html', 'services.html', 'tools.html']) {
+test('invariant: active showroom and detail templates keep critical assets, touch targets and correct origins', () => {
+  for (const tpl of ['cms-vehicle.html', 'audi.html', 'services.html', 'tools.html']) {
     const html = readFileSync(new URL(`../../templates/${tpl}`, import.meta.url), 'utf8');
     assert.match(html, /apple-craft\.css/, `${tpl} must link apple-craft.css`);
     assert.match(html, /rel="preconnect" href="https:\/\/wa\.me"/, `${tpl} must preconnect WhatsApp`);
   }
   const indexTpl = readFileSync(new URL('../../templates/index.html', import.meta.url), 'utf8');
-  assert.match(indexTpl, /class="showroom-hero flagship-hero"/);
-  assert.match(indexTpl, /data-flagship-stage/);
-  assert.match(indexTpl, /data-open-spotlight/);
-  assert.match(indexTpl, /id="heroTitle"/);
-  assert.match(indexTpl, /id="heroWhatsApp"/);
-  assert.match(indexTpl, /id="heroStockCount"/);
-  assert.match(indexTpl, /id="profilePhoto"[^>]*loading="lazy"/);
-
+  assert.match(indexTpl, /href="\/apple-showroom\.css/);
+  assert.match(indexTpl, /src="\/apple-showroom\.js/);
+  for (const id of ['heroStageWrap', 'heroTitle', 'heroSwitcherDock', 'heroInspectBtn', 'liveStockPill', 'searchInput', 'vehicleGrid']) {
+    assert.ok(indexTpl.includes(`id="${id}"`), `missing showroom hook: ${id}`);
+  }
+  // WhatsApp only opens on demand on the homepage; check the actual destination and tab safety.
+  assert.match(indexTpl, /id="heroWhatsappLink"[^>]*href="https:\/\/wa\.me\/\d+"[^>]*target="_blank"[^>]*rel="noopener"/);
+  assert.match(indexTpl, /id="heroImage"[^>]*fetchpriority="high"/);
+  assert.match(indexTpl, /id="dannyPortraitImg"[^>]*loading="lazy"/);
+  const homeCss = readFileSync(new URL('../../public/apple-showroom.css', import.meta.url), 'utf8');
+  assert.match(homeCss, /\.tap-target\s*\{[^}]*min-height:\s*44px[^}]*min-width:\s*44px/);
+  assert.match(homeCss, /\.showroom-primary[^{]*\{[^}]*min-height:\s*44px/);
+  assert.match(homeCss, /prefers-reduced-motion:\s*reduce/);
+  assert.match(homeCss, /content-visibility:\s*auto/);
   const appleCss = readFileSync(new URL('../../public/apple-craft.css', import.meta.url), 'utf8');
   assert.match(appleCss, /min-height:\s*44px/);
   assert.match(appleCss, /html body #inventory #viewToggle button/);
@@ -226,16 +232,20 @@ test('invariant: templates, apple-craft.css, and static builds enforce single-CS
 
   if (existsSync(new URL('../../dist-pages/index.html', import.meta.url))) {
     const builtPagesIdx = readFileSync(new URL('../../dist-pages/index.html', import.meta.url), 'utf8');
-    const links = builtPagesIdx.match(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi) || [];
-    assert.equal(links.length, 1, 'dist-pages/index.html must bundle all CSS into 1 stylesheet');
-    assert.match(links[0], /bundle-[a-f0-9]+\.css/);
-    assert.match(builtPagesIdx, /og:locale/);
-    assert.match(builtPagesIdx, /og:image:width/);
+    // GitHub Pages ships a redirect, not the full storefront bundle.
+    assert.match(builtPagesIdx, /location\.replace\(/);
+    assert.match(builtPagesIdx, /rel="canonical" href="https:\/\/danny\.stocklist\.workers\.dev\/"/);
   }
   if (existsSync(new URL('../../dist-cloudflare/index.html', import.meta.url))) {
     const builtCfIdx = readFileSync(new URL('../../dist-cloudflare/index.html', import.meta.url), 'utf8');
     assert.doesNotMatch(builtCfIdx, /danielong-bit\.github\.io/, 'Cloudflare build must never emit GitHub Pages canonical URLs');
-    assert.match(builtCfIdx, /https:\/\/danny\.stocklist\.workers\.dev\//);
+    assert.match(builtCfIdx, /rel="canonical" href="https:\/\/danny\.stocklist\.workers\.dev\/"/);
+    assert.match(builtCfIdx, /og:locale/);
+    assert.match(builtCfIdx, /og:image:width/);
+    const localStyles = (builtCfIdx.match(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi) || [])
+      .filter(tag => !/href=["'](?:https?:)?\/\//i.test(tag));
+    assert.equal(localStyles.length, 1, 'the live storefront must bundle local CSS into one stylesheet');
+    assert.match(localStyles[0], /href="\/bundle-[a-f0-9]+\.css"/);
   }
 });
 
@@ -253,7 +263,7 @@ test('invariant: all public CSS files compile with zero esbuild warnings and bal
   }
 });
 
-test('invariant: bundled CSS keeps desktop logo, contact-map, footer, and apple-craft at top-level cascade', t => {
+test('invariant: storefront bundle keeps the desktop header, inventory and tint at top-level cascade', t => {
   const brandCss = readFileSync(new URL('../../public/brand-system.css', import.meta.url), 'utf8');
   const productCss = readFileSync(new URL('../../public/product-system.css', import.meta.url), 'utf8');
   const mapCss = readFileSync(new URL('../../public/contact-map.css', import.meta.url), 'utf8');
@@ -268,11 +278,11 @@ test('invariant: bundled CSS keeps desktop logo, contact-map, footer, and apple-
   }
   assert.equal(depth, 0, 'product-system.css must end at brace depth 0');
 
-  if (existsSync(new URL('../../dist-pages/index.html', import.meta.url))) {
-    const html = readFileSync(new URL('../../dist-pages/index.html', import.meta.url), 'utf8');
-    const match = html.match(/href="\/Car-Recond-Japan\/(bundle-[a-f0-9]+\.css)"/);
-    assert.ok(match, 'dist-pages/index.html must reference bundle-*.css');
-    const bundle = readFileSync(new URL(`../../dist-pages/${match[1]}`, import.meta.url), 'utf8');
+  if (existsSync(new URL('../../dist-cloudflare/index.html', import.meta.url))) {
+    const html = readFileSync(new URL('../../dist-cloudflare/index.html', import.meta.url), 'utf8');
+    const match = html.match(/href="\/(bundle-[a-f0-9]+\.css)"/);
+    assert.ok(match, 'Cloudflare storefront must reference bundle-*.css');
+    const bundle = readFileSync(new URL(`../../dist-cloudflare/${match[1]}`, import.meta.url), 'utf8');
     // Every minified stylesheet line in the bundle must start and end at brace depth 0
     for (const [lineIdx, line] of bundle.split('\n').entries()) {
       let d = 0;
@@ -284,7 +294,7 @@ test('invariant: bundled CSS keeps desktop logo, contact-map, footer, and apple-
       assert.equal(d, 0, `bundle line ${lineIdx + 1} must end at brace depth 0`);
     }
     // Check that each critical desktop rule appears outside any @media block (brace depth 0)
-    for (const marker of ['html body .brand-logo.full-brand{', '.contact-map-card{', '.minimal-footer{', '--apple-ease:']) {
+    for (const marker of ['.drs-header{', '.drs-brand{', '.showroom-stock-card{', '.showroom-card-actions{', '.vt-tile{', 'footer{', '--apple-ease:']) {
       const idx = bundle.indexOf(marker);
       assert.ok(idx !== -1, `bundle must contain ${marker}`);
       let d = 0;
@@ -383,7 +393,7 @@ test('invariant: facebook-poster enforces exact Retina poster dims and strict ze
 
   const sparse = buildPosterPayload(
     {id: 'sp-1', make: 'Lexus', model: 'LM350h', status: 'available', priceRm: null, mileageKm: null, auctionGrade: ''},
-    {name: 'Danny Ong', phone: '60125686528'},
+    {name: 'Danny Ong', phone: '12025550123'},
     {format: '9:16', theme: 'dark'},
   );
   assert.equal(sparse.priceText, 'Enquire for Price');
@@ -466,7 +476,7 @@ test('invariant: buying-tools renders Sport Chrono gauges, LKM notice, and UTM-a
   renderBuyingTools(
     host,
     {
-      profile: {phone: '60125686528'},
+      profile: {phone: '12025550123'},
       finance: {rate: 3.0, tenure: 7, downPayment: 10, method: 'reducing'},
       vehicles: [{id: 'crown-1', stockId: 'CRW-1', make: 'Toyota', model: 'Crown', year: 2022, status: 'available', priceRm: 278000}],
     },
@@ -560,7 +570,7 @@ test('invariant: vehicleContact in showroom.mjs and vehicle-initial.mjs omits le
       priceRm: 438000,
       gallery: [{id: 'g1', url: '/assets/car.webp', visible: true}],
     },
-    {profile: {name: 'Danny Ong', phone: '60125686528'}, finance: {rate: 3.0, tenure: 7, downPayment: 10, method: 'reducing'}},
+    {profile: {name: 'Danny Ong', phone: '12025550123'}, finance: {rate: 3.0, tenure: 7, downPayment: 10, method: 'reducing'}},
     {base: '/', pathname: '/vehicle/bmw-m2/'},
   );
   assert.doesNotMatch(html, /Not provided/);

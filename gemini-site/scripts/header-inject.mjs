@@ -1,4 +1,4 @@
-const HEADER_VER = 'unified-20261212d';
+const HEADER_VER = 'unified-20261213f';
 
 export function buildUnifiedHeaderMarkup(isHome = false) {
   const prefix = isHome ? '' : '/';
@@ -78,12 +78,51 @@ export function buildUnifiedHeaderMarkup(isHome = false) {
   </aside>`;
 }
 
+function buildBuyerFooter(templateName) {
+  const home = templateName === 'index.html';
+  const prefix = home ? '' : '/';
+  const link = (href, key, label, extra = '') =>
+    `<a href="${href}" ${extra}><span data-hdr-i18n="${key}">${label}</span></a>`;
+  const staff = home
+    ? '<button id="footerOwnerBtn" type="button"><span id="footerOwnerLabel" data-hdr-i18n="staff">Staff access</span></button>'
+    : link('/#admin', 'staff', 'Staff access');
+  // Other routes already have dedicated enquiries for the vehicle, film or loan.
+  const contact = home ? `<a id="footerChat" href="https://wa.me/60125686528" target="_blank" rel="noopener noreferrer">
+        <img src="/assets/icons/whatsapp-official.svg" width="21" height="21" alt="" />
+        <span data-hdr-i18n="waAria">WhatsApp Danny</span>
+      </a>` : '';
+  return `<footer id="siteFooter" data-dr-footer>
+    <div class="drf-inner">
+      <div class="drf-signature">
+        <a class="drf-brand" href="${home ? '#hero' : '/'}">
+          <img src="/assets/brand-symbol-black.png" alt="" width="34" height="25" class="drs-brand-mark drs-brand-mark--light" />
+          <img src="/assets/brand-symbol-white.png" alt="" width="34" height="25" class="drs-brand-mark drs-brand-mark--dark" />
+          <span>Danny Recond <span>Select</span></span>
+        </a>
+        ${contact}
+      </div>
+      <nav class="drf-links" aria-label="Danny Recond Select">
+        ${link(prefix + '#showroom', 'browseStock', 'Browse stock', 'data-footer-stock')}
+        ${link(prefix + '#location', 'showrooms', 'Showrooms')}
+        ${link(prefix + '#bentoTintTile', 'tintServices', 'Tint &amp; Services')}
+        ${templateName === 'tools.html' ? link('/#bento', 'aboutDanny', 'About Danny') : link('/tools/', 'loanTool', 'Loan calculator')}
+      </nav>
+      <div class="drf-utility">
+        ${staff}
+        <button type="button" id="drfTop"><span data-hdr-i18n="goUp">Back to top</span>
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17V3m-6 6 6-6 6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </footer>`;
+}
+
 export function injectUnifiedHeader(html, templateName) {
   const isHome = templateName === 'index.html';
   const isSub = ['cms-vehicle.html', 'audi.html', 'services.html', 'tools.html'].includes(templateName);
   if (!isHome && !isSub) return html;
 
-  let out = html;
+  let out = html.replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/, () => buildBuyerFooter(templateName));
   if (isHome) {
     out = out.replace(
       /<script>\s*\(function\(\)\{\s*var r=document\.documentElement;[\s\S]*?setTimeout\(function\(\)\{r\.classList\.remove\('app-booting'\);\},450\);\s*\}\)\(\);\s*<\/script>/,

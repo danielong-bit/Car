@@ -3,53 +3,59 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f5f5f7">
+  <meta name="theme-color" content="#050507">
   <title>Facebook Studio · Danny Recond Select</title>
   <meta name="robots" content="noindex,nofollow">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>
     (function () {
+      var theme = 'obsidian';
       try {
-        var t = localStorage.getItem('drs_theme_v1');
-        if (t === 'dark') {
-          document.documentElement.setAttribute('data-theme', 'dark');
-          document.documentElement.classList.add('dark');
-        }
+        theme = localStorage.getItem('drs_v3_theme') ||
+          (localStorage.getItem('drs_theme_v1') === 'light' ? 'porcelain' : 'obsidian');
       } catch (e) {}
+      var root = document.documentElement;
+      root.classList.toggle('dark', theme !== 'porcelain');
+      root.classList.toggle('theme-titanium', theme === 'titanium');
+      root.dataset.theme = theme === 'porcelain' ? 'light' : 'dark';
     })();
   </script>
-  <link rel="stylesheet" href="/studio-facebook.css?v=fb-studio-20261211a">
+  <link rel="stylesheet" href="/danny-type.css?v=owner-20261213">
+  <link rel="stylesheet" href="/studio-facebook.css?v=owner-20261213">
 </head>
 <body>
   <div class="fb-app">
     <header class="fb-topbar">
-      <div class="fb-brand">
-        <img class="fb-brand-logo fb-logo-light" src="/assets/brand-symbol-black.png" alt="Danny Recond Select" width="24" height="17">
-        <img class="fb-brand-logo fb-logo-dark" src="/assets/brand-symbol-white.png" alt="Danny Recond Select" width="24" height="17">
-        <span class="fb-brand-name">Danny Recond Select</span>
-        <span class="fb-brand-pill">Facebook Studio</span>
-      </div>
-
+      <a class="fb-admin-link" href="/#admin" aria-label="Back to Website Admin">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
+        <span><span class="fb-wide">Website </span>Admin</span>
+      </a>
       <nav class="fb-nav-tabs" role="tablist" aria-label="Studio views">
-        <button type="button" class="fb-tab-btn is-active" role="tab" aria-selected="true" data-studio-tab="ads">Facebook Ads</button>
-        <button type="button" class="fb-tab-btn" role="tab" aria-selected="false" data-studio-tab="settings">Settings</button>
+        <button type="button" class="fb-tab-btn" id="studioCatalogTab" role="tab" aria-controls="studioMain" aria-selected="true" data-studio-tab="ads">Catalog</button>
+        <button type="button" class="fb-tab-btn" id="studioSettingsTab" role="tab" aria-controls="studioMain" aria-selected="false" tabindex="-1" data-studio-tab="settings">Settings</button>
       </nav>
-
       <div class="fb-top-actions">
-        <a class="fb-btn" href="/#admin">Website Admin</a>
-        <button type="button" class="fb-btn fb-btn-icon" id="studioThemeBtn" aria-label="Toggle theme" title="Toggle theme">☾</button>
-        <form method="post" action="/api/owner/logout" style="margin:0;">
-          <button type="submit" class="fb-btn">Log out</button>
+        <button type="button" class="fb-icon" id="studioThemeBtn" aria-label="Switch theme"></button>
+        <form method="post" action="/api/owner/logout">
+          <button type="submit" class="fb-icon" aria-label="Log out" title="Log out">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m-1-8h11m-4-4 4 4-4 4"/></svg>
+            <span class="fb-wide">Log out</span>
+          </button>
         </form>
       </div>
     </header>
-
-    <main id="studioMain" aria-live="polite"></main>
+    <main id="studioMain" role="tabpanel" aria-labelledby="studioCatalogTab"></main>
+    <dialog id="studioConfirm" aria-labelledby="studioConfirmTitle" aria-describedby="studioConfirmMessage">
+      <form method="dialog">
+        <h2 id="studioConfirmTitle"></h2>
+        <p id="studioConfirmMessage"></p>
+        <div class="fb-actions">
+          <button class="fb-btn" value="cancel" autofocus>Cancel</button>
+          <button class="fb-btn fb-primary" value="confirm" id="studioConfirmAction"></button>
+        </div>
+      </form>
+    </dialog>
   </div>
-
-  <div id="studioToast" class="fb-toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/studio-facebook.mjs?v=fb-studio-20261211a"></script>
+  <div id="studioToast" class="fb-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="/studio-facebook.mjs?v=owner-20261213"></script>
 </body>
 </html>

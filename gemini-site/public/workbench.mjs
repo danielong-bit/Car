@@ -11,7 +11,7 @@ import {themeButtonMarkup,bindThemeControls,applyTheme,workbenchTheme,saveWorkbe
 import {enhanceLanguageControls} from './site-shell.mjs';
 import {inventoryBrands,visibleBrandFilters} from './inventory-brand-filters.mjs?v=stock-20261019d';
 import {photoCategory} from './vehicle-gallery.mjs';
-import {normalizeDocument,normalizeVehicle,normalizeTintPackage,vehicleIssues,STATUSES,GRADES,INTERIORS,SPECIAL_TAGS,vehicleSpecialBadges,label,estimate,number,sameMediaUrl,resolveCoverPhoto,resolveCoverPhotoUrl} from './inventory-domain.mjs?v=owner-workflow-4';
+import {normalizeDocument,normalizeVehicle,normalizeTintPackage,vehicleIssues,STATUSES,GRADES,INTERIORS,SPECIAL_TAGS,vehicleSpecialBadges,label,estimate,number,sameMediaUrl,resolveCoverPhoto,resolveCoverPhotoUrl,validReportUrl} from './inventory-domain.mjs?v=owner-workflow-4';
 import {tintPackages as defaultTintPackages} from './tint-packages.mjs';
 import {readLocal,writeLocal,deleteLocal,photoUrl,compressPhoto,prepareReportFile,uploadCloudMedia} from './browser-stock.mjs';
 import {icon} from './stock-icons.mjs';
@@ -827,7 +827,12 @@ async function openEditingVehiclePreview(){
   previewWindow.location.href=base+'?vehicle='+encodeURIComponent(editing.id)+'&local-preview=1';
  }catch(error){previewWindow.close();toast('Could not open the preview. '+error.message,true);}
 }
-function publicSnapshot(input){const d=structuredClone(input);d.vehicles=d.vehicles.filter(v=>['available','reserved','sold'].includes(v.status)&&(v.status!=='sold'||d.homepage.showSoldVehicles)).map(v=>{delete v.internalCost;delete v.internalFees;delete v.legacyFeatures;delete v.actualPage;const vis=v.gallery.filter(m=>m&&m.visible!==false),cov=resolveCoverPhoto(vis,v.coverPhotoId,v.coverImageUrl||v.image||''),cIdx=cov.id?vis.findIndex(m=>m.url&&!m.video&&m.id&&String(m.id)===cov.id):(cov.url?vis.findIndex(m=>m.url&&!m.video&&sameMediaUrl(m.url,cov.url)):-1);v.gallery=cIdx>0?[vis[cIdx],...vis.slice(0,cIdx),...vis.slice(cIdx+1)]:vis;const visPhotos=v.gallery.filter(m=>m.url&&!m.video);v.galleryUrls=visPhotos.map(m=>m.url);v.coverImageUrl=v.galleryUrls[0]||'';v.coverPhotoId=String(visPhotos[0]?.id||'');return v;});d.stories=(d.stories||[]).filter(s=>s.published&&s.consent==='approved');d.tintPackages=(d.tintPackages||[]).filter(p=>p.published!==false);return d;}
+function publicSnapshot(input){const d=structuredClone(input);d.vehicles=d.vehicles.filter(v=>['available','reserved','sold'].includes(v.status)&&(v.status!=='sold'||d.homepage.showSoldVehicles)).map(v=>{delete v.internalCost;delete v.internalFees;delete v.legacyFeatures;delete v.actualPage;
+ const report=v.auctionReport,reportUrl=typeof report==='string'?report:report?.url;
+ const hideReport=Boolean(reportUrl&&(report?.visible===false||v.conditionExample===true));
+ if(!validReportUrl(reportUrl)||hideReport)delete v.auctionReport;
+ else v.auctionReport={url:reportUrl,name:String(report?.name||'Auction report')};
+ const vis=v.gallery.filter(m=>m&&m.visible!==false&&!(hideReport&&sameMediaUrl(m.url,reportUrl))),cov=resolveCoverPhoto(vis,v.coverPhotoId,v.coverImageUrl||v.image||''),cIdx=cov.id?vis.findIndex(m=>m.url&&!m.video&&m.id&&String(m.id)===cov.id):(cov.url?vis.findIndex(m=>m.url&&!m.video&&sameMediaUrl(m.url,cov.url)):-1);v.gallery=cIdx>0?[vis[cIdx],...vis.slice(0,cIdx),...vis.slice(cIdx+1)]:vis;const visPhotos=v.gallery.filter(m=>m.url&&!m.video);v.galleryUrls=visPhotos.map(m=>m.url);v.coverImageUrl=v.galleryUrls[0]||'';v.coverPhotoId=String(visPhotos[0]?.id||'');return v;});d.stories=(d.stories||[]).filter(s=>s.published&&s.consent==='approved');d.tintPackages=(d.tintPackages||[]).filter(p=>p.published!==false);return d;}
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 async function exportUpdate(){
  if(!doc||busy)return;

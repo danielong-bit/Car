@@ -3,7 +3,7 @@ export function buyerSpecificationGroups(v,condition={}) {
  const grade=[condition.auctionGrade,condition.interiorGrade].filter(Boolean).join('/');
  const core=[['Engine',v.engine||(v.engineCc>0?`${v.engineCc} cc`:null)],['Transmission',v.transmission],['Drive',null],['Fuel',v.fuelType],['Colour',v.exteriorColor],['Auction grade',grade?grade+(condition.example?' · '+(condition.exampleLabel||'Example'):''):null]];
  const repeated=new Set(['model','body','transmission','drive','year','mileage','location','colour','color','chassis','chassis code','platform code','auction grade','interior grade','engine','fuel']);
- const usable=value=>value!=null&&String(value).trim()!==''&&!/\b(demo|to verify|not provided|visible)\b/i.test(String(value));
+ const usable=value=>value!=null&&!/^(?:|[-\u2014]|n\/a)$/i.test(String(value).trim())&&!/\b(demo|to verify|not provided|visible)\b/i.test(String(value));
  const additional=[];
  for(const [group,values] of Object.entries(v.specs||{})){
   if(['vehicle status','observed'].includes(group.toLowerCase()))continue;

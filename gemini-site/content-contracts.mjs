@@ -1,3 +1,4 @@
+import {validReportUrl} from './public/inventory-domain.mjs';
 const vehicleKeys=['id','stockId','brand','make','model','variant','body','year','manufactureYear','registrationYear','price','priceRm','monthlyEstimateRm','mileage','mileageKm','engine','engineCc','power','torque','color','exteriorColor','interiorColor','sub','status','websiteHidden','facebookHidden','sample','gallery','galleryUrls','coverImageUrl','coverPhotoId','specs','features','tour','featured','presenter','chassisNumber','chassisCode','conditionType','transmission','fuelType','seats','auctionGrade','interiorGrade','conditionExample','auctionReport','conditionNotes','description','warrantyInfo','location','isFeatured','auctionHouse','gradeVerified','specialBadges','badgeLabel','lowKm','focalX','focalY','zoom','highlights','showroomId','origin'];
 function sameMediaUrl(a,b){
  const sa=String(a||'').trim(),sb=String(b||'').trim();
@@ -32,7 +33,16 @@ export function publicContent(d,origin='',opts={}){
  const includeWebsiteHidden=Boolean(opts&&opts.includeWebsiteHidden);
  const result={vehicles:d.vehicles.filter(v=>['available','reserved','sold'].includes(v.status)&&(includeWebsiteHidden||!v.websiteHidden)&&(v.status!=='sold'||d.homepage?.showSoldVehicles)).map(v=>{
   const clean=Object.fromEntries(vehicleKeys.filter(k=>k in v).map(k=>[k,v[k]]));
-  const visibleGallery=(v.gallery||[]).filter(m=>m&&m.visible!==false);
+  const report=v.auctionReport;
+  const reportUrl=typeof report==='string'?report:report?.url;
+  const hideReport=Boolean(reportUrl&&(report?.visible===false||v.conditionExample===true));
+  if(report&&(!validReportUrl(reportUrl)||hideReport))delete clean.auctionReport;
+  else if(reportUrl)clean.auctionReport={url:reportUrl,name:String(report?.name||'Auction report')};
+  if(hideReport){
+   if(Array.isArray(clean.galleryUrls))clean.galleryUrls=clean.galleryUrls.filter(url=>!sameMediaUrl(url,reportUrl));
+   if(sameMediaUrl(clean.coverImageUrl,reportUrl)){delete clean.coverImageUrl;delete clean.coverPhotoId;}
+  }
+  const visibleGallery=(v.gallery||[]).filter(m=>m&&m.visible!==false&&!(hideReport&&sameMediaUrl(m.url,reportUrl)));
   const savedCover=String(v.coverImageUrl||v.image||'').trim();
   const coverIdx=findCoverIndex(visibleGallery,v.coverPhotoId,savedCover);
   clean.gallery=coverIdx>0?[visibleGallery[coverIdx],...visibleGallery.slice(0,coverIdx),...visibleGallery.slice(coverIdx+1)]:visibleGallery;

@@ -6,35 +6,9 @@
 (function () {
   'use strict';
 
-  const SHOWROOMS = [
-    {
-      id: 'mai-auto',
-      short: 'Mai Auto',
-      name: 'Mai Auto (Bukit Jelutong)',
-      address: 'U8, Metropolitan Business Park, 4, Jalan Para U8/103, Bukit Jelutong, 40150 Shah Alam, Selangor',
-      maps: 'https://maps.google.com/?q=3.114111,101.553935',
-      waze: 'https://waze.com/ul?ll=3.114111,101.553935&navigate=yes',
-    },
-    {
-      id: 'zaman-motors',
-      short: 'Zaman Motors',
-      name: 'Zaman Motors (Glenmarie)',
-      address: 'No. 16, Jalan Kerjaya, Kawasan Perindustrian Glenmarie, 40150 Shah Alam, Selangor',
-      maps: 'https://maps.google.com/?q=3.0846,101.5579',
-      waze: 'https://waze.com/ul?ll=3.0846,101.5579&navigate=yes',
-    },
-    {
-      id: 'v-ventures',
-      short: 'V Ventures',
-      name: 'V Ventures (Glenmarie)',
-      address: 'Lot 28, Jalan Pemberita U1/49, Temasya Industrial Park, Glenmarie, 40150 Shah Alam, Selangor',
-      maps: 'https://maps.google.com/?q=3.0872,101.5641',
-      waze: 'https://waze.com/ul?ll=3.0872,101.5641&navigate=yes',
-    },
-  ];
-
   const WA_PHONE = '60125686528';
   let cachedVehicles = [];
+  let loadingVehicles;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const formatRM = (n) => (Number(n) > 0 ? `RM ${Math.round(Number(n)).toLocaleString('en-MY')}` : 'Enquire');
@@ -44,65 +18,53 @@
     const list = Array.isArray(doc?.vehicles) ? doc.vehicles : (Array.isArray(doc?.document?.vehicles) ? doc.document.vehicles : []);
     return list.map((v) => ({
       id: String(v.id || v.stockId || ''),
+      stockId: String(v.stockId || '').trim(),
       brand: v.brand || v.make || '',
       model: v.model || '',
       year: v.year || v.manufactureYear || '',
       price: Number(v.priceRm ?? v.price ?? 0) || 0,
       status: v.status === 'available' || v.status === 'In Stock' ? 'In Stock' : (v.status === 'reserved' || v.status === 'Booked' ? 'Booked' : (v.status === 'sold' || v.status === 'Sold' ? 'Sold' : String(v.status || ''))),
       mileage: v.mileage || (Number(v.mileageKm) > 0 ? `${Number(v.mileageKm).toLocaleString('en-MY')} km` : 'Not listed'),
-      showroomId: v.showroomId || (String(v.location || '').toLowerCase().includes('zaman') ? 'zaman-motors' : (String(v.location || '').toLowerCase().includes('venture') ? 'v-ventures' : 'mai-auto')),
-      location: v.location || '',
       image: v.coverImageUrl || v.image || (Array.isArray(v.gallery) && v.gallery[0] ? (v.gallery[0].url || v.gallery[0].src || '') : ''),
     })).filter((v) => v.id);
   }
 
   async function ensureVehicles() {
     if (cachedVehicles.length) return cachedVehicles;
-    try {
-      const res = await fetch('/api/content/published', { credentials: 'same-origin' });
-      if (res.ok) {
-        const data = await res.json().catch(() => null);
-        cachedVehicles = normalizeList(data);
-      }
-    } catch (_) {}
+    if (!loadingVehicles) {
+      loadingVehicles = fetch('/api/content/published', { credentials: 'same-origin' })
+        .then((res) => res.ok ? res.json() : null)
+        .then((doc) => { cachedVehicles = normalizeList(doc); })
+        .catch(() => {})
+        .finally(() => { loadingVehicles = null; });
+    }
+    await loadingVehicles;
     return cachedVehicles;
   }
 
-  function findShowroom(car) {
-    return SHOWROOMS.find((s) => s.id === car?.showroomId) || SHOWROOMS[0];
-  }
-
-  function activeCarFromDom() {
-    const hashMatch = (window.location.hash || '').match(/^#car\/([^/?#]+)/);
-    const paramId = new URLSearchParams(window.location.search).get('vehicle');
-    const id = hashMatch ? decodeURIComponent(hashMatch[1]) : (paramId || '');
-    if (id) {
-      const found = cachedVehicles.find((v) => v.id === id);
-      if (found) return found;
-    }
-    const title = (document.getElementById('detailTitle')?.textContent || '').trim().toLowerCase();
-    return cachedVehicles.find((v) => v.model.toLowerCase() === title) || null;
-  }
-
-  function syncPlanViewing(car) {
+  function syncPlanViewing(car, { showroomName, showroomLabel, showroomAddress }) {
     const panel = document.getElementById('detailViewingPanel');
     const btn = document.getElementById('detailPlanViewingBtn');
     const hint = document.getElementById('detailViewingToggleHint');
     if (!panel || !btn || !car) return;
-    const sr = findShowroom(car);
     panel.classList.add('hidden');
     btn.setAttribute('aria-expanded', 'false');
-    if (hint) hint.textContent = `${sr.short} ▾`;
+    if (hint) hint.textContent = `${showroomName} ▾`;
     const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
     const setHref = (id, val) => { const el = document.getElementById(id); if (el) el.href = val; };
-    set('detailViewingStock', `${car.year} ${car.brand} ${car.model} · Stock #${car.id}`.trim());
-    set('detailViewingShowroom', car.location || sr.name);
-    set('detailViewingAddress', sr.address);
-    setHref('detailViewingMapsLink', sr.maps);
-    setHref('detailViewingWazeLink', sr.waze);
+    const name = [car.year, car.brand, car.model].filter(Boolean).join(' ');
+    const stock = car.stockId ? `Stock #${car.stockId}` : '';
+    set('detailViewingStock', [name, stock].filter(Boolean).join(' · '));
+    set('detailViewingShowroom', showroomLabel);
+    set('detailViewingAddress', showroomAddress);
+    const q = encodeURIComponent(showroomName + ' ' + showroomAddress);
+    const maps = 'https://www.google.com/maps/search/?api=1&query=' + q;
+    setHref('detailViewingMapsLink', maps);
+    setHref('detailViewingWazeLink', 'https://waze.com/ul?q=' + q + '&navigate=yes');
     const origin = window.location.origin || 'https://danny.stocklist.workers.dev';
     const link = `${origin}/?vehicle=${encodeURIComponent(car.id)}`;
-    setHref('detailViewingWaLink', waUrl(`Hi Danny, I'd like to plan a viewing for the ${car.year} ${car.brand} ${car.model} (Stock #${car.id}) at ${car.location || sr.name}.\n${link}`));
+    const subject = stock ? `${name} (${stock})` : name;
+    setHref('detailViewingWaLink', waUrl(`Hi Danny, I'd like to plan a viewing for the ${subject} at ${showroomLabel}.\n${link}\n${maps}`));
   }
 
   function syncSameBudgetRail(car) {
@@ -144,7 +106,7 @@
         </div>
         <div class="p-2.5 flex-1 flex flex-col justify-between gap-1">
           <div>
-            <div class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] truncate">${esc(v.brand)} · #${esc(v.id)}</div>
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] truncate">${esc(v.brand)}${v.stockId ? ` · #${esc(v.stockId)}` : ''}</div>
             <div class="text-xs font-bold text-[var(--text-primary)] truncate">${esc(v.model)}</div>
           </div>
           <div class="flex items-baseline justify-between gap-1">
@@ -179,37 +141,64 @@
     btnRow.appendChild(reloadBtn);
     errEl.appendChild(diffBox);
 
+    compareBtn.setAttribute('aria-controls', diffBox.id);
+    compareBtn.setAttribute('aria-expanded', 'false');
     compareBtn.addEventListener('click', async () => {
+      const info = document.getElementById('publishConfirmCarInfo');
+      const local = { ...info?.dataset };
+      const carId = local.vehicleId;
+      const stillCurrent = () => diffBox.isConnected && info?.dataset.vehicleId === carId && !errEl.classList.contains('hidden');
+      compareBtn.disabled = true;
+      compareBtn.setAttribute('aria-expanded', 'true');
       diffBox.classList.remove('hidden');
-      diffBox.textContent = 'Loading latest server version…';
+      diffBox.textContent = 'Checking the latest saved version…';
       try {
-        const infoText = document.getElementById('publishConfirmCarInfo')?.textContent || '';
-        const idMatch = infoText.match(/Stock\s*#([A-Za-z0-9_-]+)/i);
-        const carId = idMatch ? idMatch[1] : '';
-        const res = await fetch('/api/owner/content', { credentials: 'same-origin' });
-        const data = res.ok ? await res.json().catch(() => null) : null;
-        const latestList = normalizeList(data);
-        const latest = latestList.find((v) => v.id === carId);
-        if (!latest) {
-          diffBox.innerHTML = '<div class="text-rose-400">This stock ID no longer exists in the latest saved version. Reload to sync.</div>';
+        if (!carId) throw Error('Missing selection');
+        const res = await fetch('/api/owner/content', { credentials: 'same-origin', cache: 'no-store' });
+        if (!stillCurrent()) return;
+        if (res.status === 401) {
+          diffBox.textContent = 'Please sign in again to compare changes.';
           return;
         }
-        const localPrice = Number(document.getElementById('editPrice')?.value || 0);
-        const localStatus = document.querySelector('.edit-status-btn.bg-\\[var\\(--accent\\)\\]')?.getAttribute('data-edit-status') || '';
-        const localMileage = (document.getElementById('editMileage')?.value || '').trim();
+        if (!res.ok) throw Error('Inventory unavailable');
+        const data = await res.json();
+        if (!stillCurrent()) return;
+        const source = data.draft ?? data.published;
+        if (!Array.isArray(source?.document?.vehicles)) throw Error('No saved inventory');
+        const raw = source.document.vehicles.find(v => v?.id === carId);
+        if (!raw) {
+          diffBox.textContent = data.draft
+            ? 'This listing is not in the latest draft. Your edits are still in this tab.'
+            : 'This listing is not in the published inventory. Your edits are still in this tab.';
+          return;
+        }
+        const [latest] = normalizeList({vehicles:[raw]});
+        const photoName = id => {
+          const index = (raw.gallery || []).filter(g => g && !g.video && g.visible !== false).findIndex(g => g.id === id);
+          return index < 0 ? 'Other photo' : 'Photo ' + (index + 1);
+        };
         const rows = [
-          ['Price', localPrice > 0 ? formatRM(localPrice) : '—', formatRM(latest.price)],
-          ...(localStatus && localStatus !== latest.status ? [['Status', localStatus, latest.status]] : []),
-          ...(localMileage && localMileage !== latest.mileage ? [['Mileage', localMileage, latest.mileage]] : []),
-        ].filter(([, mine, theirs]) => mine !== '—' && mine !== theirs);
-
-        if (!rows.length) {
-          diffBox.innerHTML = '<div class="text-[var(--text-secondary)]">Another listing or revision changed on the server. Reload to sync before publishing.</div>';
-          return;
+          ['Stock', local.stockId, latest.stockId],
+          ['Price', formatRM(local.price), formatRM(latest.price)],
+          ['Status', local.status, latest.status],
+          ['Mileage', local.mileage && local.mileage !== '—' ? local.mileage : 'Not listed',
+            raw.mileageKm === 0 && !raw.mileage ? '0 km' : latest.mileage],
+        ].filter(([, mine, theirs]) => mine != null && mine !== theirs);
+        if (local.coverPhotoId && raw.coverPhotoId && local.coverPhotoId !== raw.coverPhotoId) {
+          rows.push(['Cover', photoName(local.coverPhotoId), photoName(raw.coverPhotoId)]);
         }
-        diffBox.innerHTML = `<div class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden"><div class="grid grid-cols-3 gap-1 px-2.5 py-1.5 bg-[var(--bg-subtle)] font-bold text-[10px] uppercase tracking-wider text-[var(--text-secondary)]"><span>Field</span><span>Your tab</span><span>Latest saved</span></div>${rows.map(([f, m, t]) => `<div class="grid grid-cols-3 gap-1 px-2.5 py-1.5 border-t border-[var(--border-subtle)]"><span class="font-semibold">${esc(f)}</span><span class="truncate">${esc(m)}</span><span class="truncate font-semibold text-emerald-500">${esc(t)}</span></div>`).join('')}</div>`;
+        if (raw.websiteHidden || raw.status === 'archived') rows.push(['Website', 'Listing', 'Removed']);
+        const heading = data.draft ? 'Latest draft' : 'Published';
+        const table = rows.length
+          ? '<table class="w-full table-fixed text-left text-xs tabular-nums" style="overflow-wrap:anywhere"><thead><tr><th scope="col">Field</th><th scope="col">Your tab</th><th scope="col">' + heading + '</th></tr></thead><tbody>' +
+            rows.map(([field, mine, theirs]) => '<tr class="border-t border-[var(--border-subtle)]"><th scope="row" class="py-2">' + esc(field) + '</th><td>' + esc(mine) + '</td><td class="font-semibold">' + esc(theirs) + '</td></tr>').join('') +
+            '</tbody></table>'
+          : '<p>No differences in the main details. Other edits may have changed.</p>';
+        diffBox.innerHTML = table + '<p class="pt-2 text-xs">Reload replaces unsaved edits in this tab.</p>';
       } catch (_) {
-        diffBox.innerHTML = '<div class="text-rose-400">Could not load latest version. Reload to sync.</div>';
+        if (stillCurrent()) diffBox.textContent = 'Could not load the latest version. Try comparing again.';
+      } finally {
+        compareBtn.disabled = false;
       }
     });
   }
@@ -225,23 +214,27 @@
     });
 
     const detailModal = document.getElementById('detailModal');
-    const detailTitle = document.getElementById('detailTitle');
+    const viewingWrap = document.getElementById('detailViewingWrap');
     const refreshDetail = async () => {
-      if (!detailModal?.classList.contains('open')) return;
-      await ensureVehicles();
-      const car = activeCarFromDom();
+      const id = detailModal.dataset.vehicleId;
+      if (!id || !detailModal.classList.contains('open')) return;
+      // Never show the last vehicle's booking action while a new selection resolves.
+      viewingWrap?.classList.add('hidden');
+      const list = await ensureVehicles();
+      if (id !== detailModal.dataset.vehicleId || !detailModal.classList.contains('open')) return;
+      const car = list.find((vehicle) => vehicle.id === id);
       if (!car) return;
-      syncPlanViewing(car);
+      if (car.status === 'In Stock' && detailModal.dataset.showroomAddress) {
+        syncPlanViewing(car, detailModal.dataset);
+        viewingWrap?.classList.remove('hidden');
+      }
       syncSameBudgetRail(car);
     };
 
     if (detailModal) {
-      new MutationObserver(() => { refreshDetail(); }).observe(detailModal, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(refreshDetail).observe(detailModal, { attributes: true, attributeFilter: ['data-vehicle-id'] });
+      refreshDetail();
     }
-    if (detailTitle) {
-      new MutationObserver(() => { refreshDetail(); }).observe(detailTitle, { childList: true, characterData: true, subtree: true });
-    }
-    window.addEventListener('hashchange', refreshDetail);
 
     const publishErr = document.getElementById('publishConfirmError');
     if (publishErr) {
