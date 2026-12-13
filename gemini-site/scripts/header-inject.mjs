@@ -23,7 +23,7 @@ export function buildUnifiedHeaderMarkup(isHome = false) {
       <nav class="drs-desktop-nav" aria-label="Primary navigation">
         <a href="${prefix}#showroom" data-desktop-nav="stock" data-hdr-i18n="stock">Stock</a>
         <a href="${searchHref}" data-hdr-search-trigger="1" data-hdr-i18n="searchStock">Search stock</a>
-        <a href="${prefix}#bentoTintTile" data-desktop-nav="tint" data-hdr-i18n="tintServices">Tint &amp; Services</a>
+        <a href="${prefix}#bentoTintTile" data-desktop-nav="tint" data-hdr-i18n="desktopTintServices">Services &amp; Tint</a>
         <a href="${prefix}#location" data-desktop-nav="showrooms" data-hdr-i18n="showrooms">Showrooms</a>
         <a href="${prefix}#bento" data-desktop-nav="about" data-hdr-i18n="aboutDanny">About Danny</a>
       </nav>
@@ -143,7 +143,7 @@ export function injectUnifiedHeader(html, templateName) {
   if (!out.includes('site-header.css')) {
     out = out.replace(
       '</head>',
-      `  <link rel="stylesheet" href="/site-header.css?v=${HEADER_VER}" />\n  <script defer src="/site-header.js?v=${HEADER_VER}"></script>\n</head>`
+      `  <link rel="stylesheet" href="/site-header.css?v=${HEADER_VER}" />\n  <script defer src="/site-header.js?v=${HEADER_VER}-copy1"></script>\n</head>`
     );
   }
   const PROTECT = '__DRS_PROFILE_ASSET__';

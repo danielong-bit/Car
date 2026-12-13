@@ -49,6 +49,7 @@ test('injectUnifiedHeader produces unified slim header, drawer destinations, and
     assert.ok(html.includes('/assets/icons/whatsapp-official.svg'), `${name} uses official WhatsApp brand icon`);
     assert.ok(html.includes('id="siteMenuBtn"'), `${name} has Menu button`);
     assert.ok(html.includes('id="siteNavDrawer"'), `${name} has Menu drawer`);
+    assert.match(html, /data-desktop-nav="tint"[^>]*>Services &amp; Tint</, `${name} uses the new desktop services label`);
     assert.ok(html.includes('Search stock') && html.includes('Tint &amp; Services') && html.includes('Showrooms') && html.includes('About Danny'), `${name} includes all four menu destinations`);
     assert.ok(html.includes('data-hdr-lang="en"') && html.includes('data-hdr-lang="ms"') && html.includes('data-hdr-lang="zh"'), `${name} includes English / Bahasa Melayu / 中文`);
     assert.ok(html.includes('data-hdr-theme="system"') && html.includes('data-hdr-theme="light"') && html.includes('data-hdr-theme="dark"'), `${name} includes System / Light / Dark`);
