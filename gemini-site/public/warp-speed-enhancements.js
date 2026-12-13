@@ -249,6 +249,7 @@
         st.textContent = [
           /* 1. Full-bleed edge-to-edge car photography (zero sidebars); contain ONLY for docs */
           '#detailStageFrame:not([data-is-doc="true"]) #detailImage{object-fit:cover !important;}',
+          '#detailModal #detailFullLink{display:none !important;}',
           '#detailStageFrame[data-is-doc="true"] #detailImage{object-fit:contain !important;object-position:50% 50% !important;background:#0b0d11;}',
           '#detailStageFrame #detailPrevPhotoBtn,#detailStageFrame #detailNextPhotoBtn{width:48px;height:48px;background:rgba(9,14,23,.82);border:1px solid rgba(255,255,255,.35);}',
           '#detailStageFrame #detailPrevPhotoBtn:hover,#detailStageFrame #detailNextPhotoBtn:hover{background:rgba(9,14,23,.96);}',
@@ -300,13 +301,13 @@
           '#detailGalleryThumbs button{min-height:56px !important;border-radius:10px !important;transition:transform .16s ease,opacity .16s ease;}',
           '#detailGalleryThumbs button:hover{opacity:1;transform:translateY(-1px);}',
 
-          /* 5. Desktop (>=960px): expand key sections directly without hidden dropdowns + sticky Quick View photo */
+          /* 5. Desktop (>=960px): expand key sections directly without hidden dropdowns */
           '@media (min-width: 960px){',
           '  #stockFilterToggle{display:none !important;}',
           '  #stockFilterPanel{display:flex !important;flex-wrap:wrap;align-items:center;gap:10px;}',
           '  #detailModal .quick-car-panel{max-width:78rem !important;}',
           '  #detailModal .quick-car-scroll{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) !important;gap:28px !important;align-items:start !important;}',
-          '  #detailModal .quick-car-photos{position:sticky !important;top:0 !important;align-self:start !important;}',
+          '  #detailModal .quick-car-photos{position:static !important;align-self:start !important;}',
           '  #detailModal .quick-car-info{gap:14px !important;}',
           '  #detailModal #detailLoanCalcBox,#detailModal #detailViewingWrap{border:1px solid var(--border-subtle) !important;border-radius:16px !important;background:var(--bg-subtle) !important;padding:0 16px !important;}',
           '  #detailModal #detailLoanCalcBox summary{pointer-events:none;font-size:1rem !important;font-weight:700 !important;min-height:44px !important;padding:12px 0 6px !important;}',
@@ -316,8 +317,7 @@
           '  #detailModal #detailViewingPanel{display:block !important;border-top:0 !important;padding:4px 0 14px !important;}',
           '  #detailModal #detailViewingAddress{font-size:.9rem !important;line-height:1.55 !important;}',
           '  #detailModal #detailViewingPanel a{min-height:44px !important;font-size:.875rem !important;padding:0 14px !important;}',
-          '  #detailModal #detailFullLink:not([hidden]){border:1px solid var(--border-strong) !important;border-radius:14px !important;padding:12px 16px !important;background:var(--bg-elevated) !important;font-weight:700 !important;font-size:.95rem !important;}',
-          '  #detailModal #detailFullLink:not([hidden]):hover{border-color:var(--accent) !important;}',
+          '  #detailModal #detailFullLink{display:none !important;}',
           '  #showroomMapPanel > summary{pointer-events:none;list-style:none;font-size:.95rem !important;font-weight:700 !important;margin-bottom:8px;}',
           '  #showroomMapPanel > summary::after,#showroomMapPanel > summary::-webkit-details-marker{display:none !important;}',
           '}'
@@ -420,6 +420,31 @@
         }).observe(detailModal, { attributes: true, attributeFilter: ['class', 'data-vehicle-id'] });
       }
       window.addEventListener('resize', syncDesktopPanels, { passive: true });
+
+      // Direct 1-click Log out button in #ownerBar so owner never has to hunt for sign-out
+      const ownerBar = document.getElementById('ownerBar');
+      if (ownerBar && !document.getElementById('ownerBarLogoutBtn')) {
+        const outBtn = document.createElement('button');
+        outBtn.type = 'button';
+        outBtn.id = 'ownerBarLogoutBtn';
+        outBtn.className = 'tap-target px-3.5 rounded-full border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors';
+        outBtn.textContent = 'Log out';
+        outBtn.addEventListener('click', async () => {
+          outBtn.disabled = true;
+          outBtn.textContent = 'Logging out…';
+          const adminOut = document.getElementById('adminSignOutBtn');
+          if (adminOut) {
+            adminOut.click();
+            setTimeout(() => { outBtn.disabled = false; outBtn.textContent = 'Log out'; }, 800);
+            return;
+          }
+          try {
+            await fetch('/api/owner/logout', { method: 'POST', credentials: 'same-origin' });
+          } catch (_) {}
+          window.location.reload();
+        });
+        ownerBar.appendChild(outBtn);
+      }
     }
     initShowroomUxPolish();
 

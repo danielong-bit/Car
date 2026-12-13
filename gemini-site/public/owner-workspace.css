@@ -317,3 +317,38 @@ html.theme-titanium :is(#adminPanelModal,#ownerLoginModal,#ownerDrawer,#deleteCo
 .ow-editor-footer {
   box-shadow: 0 -8px 24px rgba(0,0,0,.06);
 }
+
+/* Clear Admin Log out button & crisp Adjust drawer field alignment */
+#adminPanelModal #adminSignOutBtn {
+  width: auto !important;
+  border-radius: 12px !important;
+  padding: 8px 14px !important;
+  background: color-mix(in srgb, var(--ow-delete) 12%, var(--ow-sheet)) !important;
+  color: var(--ow-delete) !important;
+  border: 1px solid color-mix(in srgb, var(--ow-delete) 28%, transparent);
+  font-weight: 650;
+  white-space: nowrap;
+}
+#adminPanelModal #adminSignOutBtn::after {
+  content: "Log out";
+  font-size: .875rem;
+  font-weight: 650;
+}
+#ownerDrawer .modal-scroll-area {
+  padding: 16px 20px 26px !important;
+  scrollbar-gutter: stable;
+}
+#ownerDrawer .studio-field {
+  padding: 12px 14px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 70px;
+}
+#ownerDrawer .studio-stepper {
+  gap: 6px;
+}
+#ownerDrawer .studio-step-btn {
+  border-radius: 10px;
+  background: var(--ow-quiet);
+}
