@@ -237,11 +237,11 @@
       syncSameBudgetRail(car);
     };
 
-    // Comprehensive Desktop-First & Luxury Flagship UI/UX layer:
+    // Comprehensive Desktop-First & Elder-Friendly UI/UX layer:
     // 1. Full-bleed edge-to-edge car photos (no black or blurred sidebars; contain only for auction docs)
     // 2. Desktop (>=960px): no hidden dropdowns for Filters, Showroom Map, Finance Estimate, or Visit Showroom
     // 3. Mobile (<960px): keep collapsible panels to save screen space
-    // 4. Quiet-luxury typography, smooth card motion, and universal clarity
+    // 4. Clear monthly estimate under price + higher-contrast, larger elder-friendly controls
     function initShowroomUxPolish() {
       if (!document.getElementById('dannyUxPolishStyle')) {
         const st = document.createElement('style');
@@ -251,16 +251,21 @@
           '#detailStageFrame:not([data-is-doc="true"]) #detailImage{object-fit:cover !important;}',
           '#detailModal #detailFullLink{display:none !important;}',
           '#detailStageFrame[data-is-doc="true"] #detailImage{object-fit:contain !important;object-position:50% 50% !important;background:#0b0d11;}',
-          '#detailStageFrame #detailPrevPhotoBtn,#detailStageFrame #detailNextPhotoBtn{width:48px;height:48px;background:rgba(9,14,23,.82);border:1px solid rgba(255,255,255,.35);}',
-          '#detailStageFrame #detailPrevPhotoBtn:hover,#detailStageFrame #detailNextPhotoBtn:hover{background:rgba(9,14,23,.96);}',
+          '#detailStageFrame #detailPrevPhotoBtn,#detailStageFrame #detailNextPhotoBtn{width:44px;height:44px;background:rgba(9,14,23,.78);border:1px solid rgba(255,255,255,.32);}',
+          '#detailStageFrame #detailPrevPhotoBtn:hover,#detailStageFrame #detailNextPhotoBtn:hover{background:rgba(9,14,23,.95);}',
 
-          /* 2. Quick View monthly estimate pill right under price */
+          /* 2. 60fps Quick View performance (remove full-viewport backdrop-blur GPU stall) */
+          '#detailModal{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(7,9,13,.74) !important;}',
+          '#detailModal .quick-car-panel{will-change:transform,opacity;contain:layout style;}',
+          '#detailGalleryThumbs{scrollbar-width:none;-ms-overflow-style:none;}',
+          '#detailGalleryThumbs::-webkit-scrollbar{display:none;}',
+
+          /* 3. Quick View monthly estimate pill right under price (mobile only; desktop already expands Finance) */
           '#detailMonthlyQuickBadge{margin-top:6px;font-size:.95rem;font-weight:650;color:var(--text-secondary);font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px;}',
           '#detailMonthlyQuickBadge strong{color:var(--text-primary);font-weight:750;}',
           '#detailMonthlyQuickBadge:empty{display:none;}',
 
-          /* 3. Quiet-luxury flagship showroom polish (BMW / Porsche buyer aesthetic + universal clarity) */
-          '#hero .showroom-hero-photo{border-radius:24px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.18);}',
+          /* 4. Quiet-luxury flagship showroom polish (BMW / Porsche buyer aesthetic + universal clarity) */
           '#hero .showroom-hero-price{letter-spacing:-.03em;font-variant-numeric:tabular-nums;}',
           '#hero .showroom-hero-specs span{letter-spacing:.02em;font-weight:580;}',
           '.showroom-card-facts dt{font-size:.8125rem !important;font-weight:550;letter-spacing:.03em;text-transform:uppercase;color:var(--text-secondary);}',
@@ -268,6 +273,8 @@
           '.showroom-card-asking strong{font-size:1.45rem !important;letter-spacing:-.03em;font-variant-numeric:tabular-nums;}',
           '.showroom-card-asking small{font-size:.875rem !important;font-weight:580;color:var(--text-secondary);}',
           '.showroom-card-actions button,.showroom-primary,.showroom-browse,.showroom-card-button{font-size:.9rem !important;min-height:44px;letter-spacing:-.01em;transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease,background-color .2s ease,border-color .2s ease;}',
+          '#vehicleGrid [data-owner-edit]{background:#161920 !important;color:#fff !important;border:1px solid rgba(255,255,255,.12) !important;box-shadow:0 2px 8px rgba(0,0,0,.14);}',
+          '#vehicleGrid [data-owner-edit]:hover{background:#272c38 !important;}',
           '#vehicleGrid article,#vehicleGrid .showroom-card{border:1px solid var(--border-subtle);transition:transform .28s cubic-bezier(.22,1,.36,1),box-shadow .28s ease,border-color .28s ease;}',
           '#vehicleGrid article:hover,#vehicleGrid .showroom-card:hover{transform:translateY(-3px);box-shadow:0 18px 42px rgba(0,0,0,.10);border-color:var(--border-strong);}',
           '#vehicleGrid article img,#vehicleGrid .showroom-card img{transition:transform .5s cubic-bezier(.22,1,.36,1);}',
@@ -276,33 +283,39 @@
           '#detailSpecsGrid dd{font-size:1.02rem !important;font-weight:650;letter-spacing:-.01em;}',
           '#detailName{letter-spacing:-.035em !important;line-height:1.1 !important;}',
           '#detailPrice{letter-spacing:-.03em !important;font-variant-numeric:tabular-nums;}',
-          '#detailStageFrame{box-shadow:0 14px 36px rgba(0,0,0,.16);}',
-          '#detailStageFrame #detailPrevPhotoBtn,#detailStageFrame #detailNextPhotoBtn{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}',
+          '#detailStageFrame{box-shadow:0 14px 36px rgba(0,0,0,.14);}',
           '#detailModal .quick-car-actions #detailWhatsappLink{font-size:.96rem !important;font-weight:700 !important;min-height:50px !important;padding-inline:22px !important;letter-spacing:-.01em;box-shadow:0 8px 20px rgba(16,185,129,.22);}',
           '#detailModal .quick-car-actions #detailCompareToggleBtn{font-size:.9rem !important;min-height:50px !important;border:1px solid var(--border-subtle);}',
           '#location #locAddress{font-size:.9375rem !important;line-height:1.55 !important;}',
           '#location .location-actions a,#location .location-actions button{min-height:44px !important;font-size:.875rem !important;padding-inline:18px !important;letter-spacing:-.01em;}',
           '#location #showroomTabs button{min-height:44px !important;font-size:.875rem !important;transition:background-color .18s ease,color .18s ease,box-shadow .18s ease;}',
 
-          /* 4. Precision sliders, filter bar, bento tiles & grade help card */
-          'input[type="range"]#bentoBudgetSlider,input[type="range"]#calcDownSlider,input[type="range"]#calcTenureSlider,input[type="range"]#calcRateSlider{height:6px;cursor:pointer;}',
-          'input[type="range"]#bentoBudgetSlider::-webkit-slider-thumb,input[type="range"]#calcDownSlider::-webkit-slider-thumb,input[type="range"]#calcTenureSlider::-webkit-slider-thumb,input[type="range"]#calcRateSlider::-webkit-slider-thumb{width:22px;height:22px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.26);cursor:grab;}',
-          'input[type="range"]#bentoBudgetSlider::-moz-range-thumb,input[type="range"]#calcDownSlider::-moz-range-thumb,input[type="range"]#calcTenureSlider::-moz-range-thumb,input[type="range"]#calcRateSlider::-moz-range-thumb{width:22px;height:22px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.26);cursor:grab;}',
+          /* 5. Precision hairline sliders, filter bar, bento tiles & clean grade help */
+          'input[type="range"]#bentoBudgetSlider,input[type="range"]#calcDownSlider,input[type="range"]#calcTenureSlider,input[type="range"]#calcRateSlider{height:4px !important;min-height:4px !important;padding:0 !important;margin:10px 0 !important;border:0 !important;border-radius:999px !important;background:rgba(15,23,42,.18) !important;cursor:pointer;}',
+          'input[type="range"]#bentoBudgetSlider::-webkit-slider-thumb,input[type="range"]#calcDownSlider::-webkit-slider-thumb,input[type="range"]#calcTenureSlider::-webkit-slider-thumb,input[type="range"]#calcRateSlider::-webkit-slider-thumb{width:18px !important;height:18px !important;border-radius:999px;background:#111318 !important;border:2px solid #fff !important;box-shadow:0 2px 6px rgba(0,0,0,.28);cursor:grab;}',
+          'input[type="range"]#bentoBudgetSlider::-moz-range-thumb,input[type="range"]#calcDownSlider::-moz-range-thumb,input[type="range"]#calcTenureSlider::-moz-range-thumb,input[type="range"]#calcRateSlider::-moz-range-thumb{width:18px !important;height:18px !important;border-radius:999px;background:#111318 !important;border:2px solid #fff !important;box-shadow:0 2px 6px rgba(0,0,0,.28);cursor:grab;}',
           '.showroom-filter-bar #searchInput{min-height:46px !important;font-size:.9375rem !important;border:1px solid var(--border-subtle) !important;transition:border-color .18s ease,box-shadow .18s ease;}',
           '.showroom-filter-bar #stockMaxPrice,.showroom-filter-bar select{min-height:44px !important;font-size:.875rem !important;border:1px solid var(--border-subtle) !important;}',
           '#categoryPills button{min-height:38px !important;padding-inline:14px !important;font-size:.85rem !important;font-weight:620 !important;letter-spacing:-.01em;}',
           '#dannyContact .contact-actions a{min-height:46px !important;font-size:.92rem !important;font-weight:700 !important;}',
           '#bentoBudgetTile #bentoBudgetValue{font-size:2rem !important;font-weight:750 !important;letter-spacing:-.03em;font-variant-numeric:tabular-nums;}',
           '#bentoBudgetTile #bentoFilterJumpBtn{min-height:46px !important;font-size:.92rem !important;font-weight:680 !important;}',
-          '#detailAuctionGradeHelp{border:1px solid var(--border-subtle);border-radius:14px;padding:2px 14px;background:var(--bg-subtle);}',
-          '#detailAuctionGradeHelp summary{min-height:42px;display:flex;align-items:center;gap:6px;font-size:.875rem !important;font-weight:620;cursor:pointer;}',
-          '#detailAuctionGradeHelp p{font-size:.875rem !important;line-height:1.55;padding-bottom:10px;color:var(--text-secondary);}',
+          '#detailAuctionGradeHelp{border:0 !important;border-top:1px solid var(--border-subtle) !important;border-radius:0 !important;padding:4px 0 !important;background:transparent !important;}',
+          '#detailAuctionGradeHelp summary{min-height:36px;display:inline-flex;align-items:center;gap:6px;font-size:.84rem !important;font-weight:600;color:var(--text-secondary);cursor:pointer;}',
+          '#detailAuctionGradeHelp summary:hover{color:var(--text-primary);}',
+          '#detailAuctionGradeHelp p{font-size:.85rem !important;line-height:1.55;padding:4px 0 8px;color:var(--text-secondary);}',
           '#detailGalleryTabs button{min-height:36px !important;padding-inline:12px !important;font-size:.84rem !important;font-weight:620 !important;}',
           '#detailGalleryThumbs button{min-height:56px !important;border-radius:10px !important;transition:transform .16s ease,opacity .16s ease;}',
           '#detailGalleryThumbs button:hover{opacity:1;transform:translateY(-1px);}',
 
-          /* 5. Desktop (>=960px): expand key sections directly without hidden dropdowns */
+          /* 6. Desktop (>=960px ONLY): Full-bleed cinema Hero (mobile <960px untouched) + expanded panels */
           '@media (min-width: 960px){',
+          '  #hero .showroom-hero-inner{max-width:none !important;width:100% !important;}',
+          '  #hero .showroom-hero-photo{inset:0 !important;border-radius:0 !important;box-shadow:none !important;}',
+          '  #hero .showroom-hero-photo::after{background:linear-gradient(96deg,rgba(6,8,12,.86) 0%,rgba(6,8,12,.58) 28%,rgba(6,8,12,.14) 55%,rgba(6,8,12,0) 80%),linear-gradient(180deg,rgba(6,8,12,.22) 0%,transparent 28%,transparent 74%,rgba(6,8,12,.65) 100%) !important;}',
+          '  #hero .showroom-hero-info{width:min(44rem,52%) !important;padding:3rem 0 3rem clamp(2.5rem,6vw,7rem) !important;z-index:2;}',
+          '  #hero .showroom-hero-photo:not([hidden]) ~ .showroom-hero-info{min-height:clamp(32rem,74vh,46rem) !important;}',
+          '  #detailMonthlyQuickBadge{display:none !important;}',
           '  #stockFilterToggle{display:none !important;}',
           '  #stockFilterPanel{display:flex !important;flex-wrap:wrap;align-items:center;gap:10px;}',
           '  #detailModal .quick-car-panel{max-width:78rem !important;}',
@@ -420,7 +433,6 @@
         }).observe(detailModal, { attributes: true, attributeFilter: ['class', 'data-vehicle-id'] });
       }
       window.addEventListener('resize', syncDesktopPanels, { passive: true });
-
       // Direct 1-click Log out button in #ownerBar so owner never has to hunt for sign-out
       const ownerBar = document.getElementById('ownerBar');
       if (ownerBar && !document.getElementById('ownerBarLogoutBtn')) {
@@ -445,6 +457,7 @@
         });
         ownerBar.appendChild(outBtn);
       }
+
     }
     initShowroomUxPolish();
 
