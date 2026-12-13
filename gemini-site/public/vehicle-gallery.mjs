@@ -49,8 +49,11 @@ function resolvePhotoDimensions(photo,base,size='detail'){
 
 function stageFrameStyle(photo={},aspect='landscape'){
  const hasExplicitCrop=photo.cropX!=null||photo.cropY!=null||(Number(photo.cropZoom)>100)||photo.framing==='crop';
- if(aspect==='portrait'&&photo.framing!=='crop'&&!hasExplicitCrop){
+ if(photo.framing==='full'){
   return 'object-fit:contain;object-position:50% 50%;transform-origin:50% 50%;transform:scale(1);filter:none';
+ }
+ if(aspect==='portrait'&&!hasExplicitCrop){
+  return 'object-fit:cover;object-position:50% 45%;transform-origin:50% 45%;transform:scale(1);filter:none';
  }
  return `${photoFrameStyle(photo)};filter:none`;
 }
@@ -239,8 +242,10 @@ export function bindGallery(photos,title,lang,base,openPhoto){
     img.style.aspectRatio=`${img.naturalWidth} / ${img.naturalHeight}`;
    }
    const hasExplicitCrop=photo.cropX!=null||photo.cropY!=null||(Number(photo.cropZoom)>100)||photo.framing==='crop';
-   if(actualAspect==='portrait'&&photo.framing!=='crop'&&!hasExplicitCrop){
+   if(photo.framing==='full'){
     applyPhotoFraming(img,{...photo,framing:'full'});
+   }else if(actualAspect==='portrait'&&!hasExplicitCrop){
+    applyPhotoFraming(img,{...photo,framing:'crop',cropX:50,cropY:45,cropZoom:100});
    }else{
     applyPhotoFraming(img,photo);
    }
