@@ -173,3 +173,20 @@ body.exhibition-detail #vehicleContent {
 #vehicleContent .auction-grade-help summary { cursor:pointer; width:fit-content; min-height:44px; padding-block:11px; color:var(--ink); font-size:.9375rem; font-weight:600; }
 #vehicleContent .auction-grade-help p { margin:0 0 .5em; color:var(--muted); font-size:.9375rem; line-height:1.5; }
 #vehicleContent .auction-grade-help .spec-report-link { margin-top:0; font-size:.9375rem; }
+
+/* Elder-friendly clarity & desktop-first ergonomics (no hidden dropdowns on desktop; compact on mobile) */
+#vehicleContent #vehicleGallery .gallery-stage #activePhoto { object-fit: cover; object-position: 50% 45%; }
+#vehicleContent .purchase-summary .purchase-facts small,
+#vehicleContent .full-spec-list dt { font-size: .875rem !important; font-weight: 550; }
+#vehicleContent .purchase-summary .purchase-facts strong,
+#vehicleContent .full-spec-list dd { font-size: 1.02rem !important; font-weight: 650; }
+#vehicleContent .detail-monthly-est { font-size: 1rem !important; font-weight: 650; }
+#vehicleContent .vehicle-primary-enquiry { min-height: 52px !important; font-size: 1rem !important; font-weight: 700 !important; border-radius: 14px !important; }
+#vehicleContent .detail-quick-chip { min-height: 44px; font-size: .9rem; font-weight: 600; padding: 8px 14px; }
+@media (min-width: 960px) {
+  #vehicleContent details.listing-questions > summary { pointer-events: none; list-style: none; font-size: .95rem; font-weight: 700; margin-bottom: 8px; }
+  #vehicleContent details.listing-questions > summary::after,
+  #vehicleContent details.listing-questions > summary::-webkit-details-marker { display: none; }
+  #vehicleContent details.listing-questions:not([open]) > *:not(summary) { display: flex !important; flex-wrap: wrap; gap: 8px; }
+  #vehicleContent details.auction-grade-help > summary { font-size: .95rem; }
+}

@@ -231,46 +231,136 @@
       syncSameBudgetRail(car);
     };
 
-    // Restore blurred ambient backdrop for portrait/fit-mode photos in Quick View (#detailStageFrame)
-    function initDetailAmbientBackdrop() {
-      const frame = document.getElementById('detailStageFrame');
-      const img = document.getElementById('detailImage');
-      if (!frame || !img) return;
-      if (!document.getElementById('detailAmbientBackdropStyle')) {
+    // Comprehensive Desktop-First & Elder-Friendly UI/UX layer:
+    // 1. Full-bleed edge-to-edge car photos (no black or blurred sidebars; contain only for auction docs)
+    // 2. Desktop (>=960px): no hidden dropdowns for Filters, Showroom Map, Finance Estimate, or Visit Showroom
+    // 3. Mobile (<960px): keep collapsible panels to save screen space
+    // 4. Clear monthly estimate under price + higher-contrast, larger elder-friendly controls
+    function initShowroomUxPolish() {
+      if (!document.getElementById('dannyUxPolishStyle')) {
         const st = document.createElement('style');
-        st.id = 'detailAmbientBackdropStyle';
+        st.id = 'dannyUxPolishStyle';
         st.textContent = [
-          '#detailStageFrame .detail-ambient-bg{position:absolute;inset:-18px;width:calc(100% + 36px);height:calc(100% + 36px);object-fit:cover;filter:blur(22px) brightness(.44) saturate(1.15);transform:scale(1.06);opacity:0;transition:opacity .24s ease;pointer-events:none;z-index:0;}',
-          '#detailStageFrame .detail-ambient-bg.is-unavail{filter:blur(22px) brightness(.44) grayscale(1);}',
-          '#detailStageFrame.is-fit-mode .detail-ambient-bg{opacity:1;}'
+          /* 1. Full-bleed edge-to-edge car photography (zero sidebars); contain ONLY for docs */
+          '#detailStageFrame:not([data-is-doc="true"]) #detailImage{object-fit:cover !important;object-position:50% 45% !important;}',
+          '#detailStageFrame[data-is-doc="true"] #detailImage{object-fit:contain !important;object-position:50% 50% !important;background:#0b0d11;}',
+          '#detailStageFrame #detailPrevPhotoBtn,#detailStageFrame #detailNextPhotoBtn{width:48px;height:48px;background:rgba(9,14,23,.82);border:1px solid rgba(255,255,255,.35);}',
+          '#detailStageFrame #detailPrevPhotoBtn:hover,#detailStageFrame #detailNextPhotoBtn:hover{background:rgba(9,14,23,.96);}',
+
+          /* 2. Quick View monthly estimate pill right under price */
+          '#detailMonthlyQuickBadge{margin-top:6px;font-size:.95rem;font-weight:650;color:var(--text-secondary);font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px;}',
+          '#detailMonthlyQuickBadge strong{color:var(--text-primary);font-weight:750;}',
+          '#detailMonthlyQuickBadge:empty{display:none;}',
+
+          /* 3. Elder-friendly readability & high contrast across cards, modal, and showrooms */
+          '.showroom-card-facts dt{font-size:.875rem !important;font-weight:550;}',
+          '.showroom-card-facts dd{font-size:1.02rem !important;font-weight:680;}',
+          '.showroom-card-asking strong{font-size:1.5rem !important;}',
+          '.showroom-card-asking small{font-size:.9375rem !important;font-weight:600;}',
+          '.showroom-card-actions button,.showroom-primary,.showroom-browse,.showroom-card-button{font-size:.9375rem !important;min-height:46px;}',
+          '#detailSpecsGrid dt{font-size:.9rem !important;font-weight:550;}',
+          '#detailSpecsGrid dd{font-size:1.05rem !important;font-weight:680;}',
+          '#detailModal .quick-car-actions #detailWhatsappLink{font-size:1rem !important;font-weight:700 !important;min-height:52px !important;padding-inline:22px !important;}',
+          '#detailModal .quick-car-actions #detailCompareToggleBtn{font-size:.95rem !important;min-height:52px !important;}',
+          '#location #locAddress{font-size:.95rem !important;line-height:1.55 !important;}',
+          '#location .location-actions a,#location .location-actions button{min-height:46px !important;font-size:.875rem !important;padding-inline:18px !important;}',
+          '#location #showroomTabs button{min-height:44px !important;font-size:.875rem !important;}',
+
+          /* 4. Desktop (>=960px): expand key sections directly without hidden dropdowns */
+          '@media (min-width: 960px){',
+          '  #stockFilterToggle{display:none !important;}',
+          '  #stockFilterPanel{display:flex !important;}',
+          '  #detailModal .quick-car-panel{max-width:76rem !important;}',
+          '  #detailModal .quick-car-scroll{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) !important;gap:28px !important;}',
+          '  #detailModal .quick-car-info{gap:12px !important;}',
+          '  #detailModal #detailLoanCalcBox,#detailModal #detailViewingWrap{border:1px solid var(--border-subtle) !important;border-radius:16px !important;background:var(--bg-subtle) !important;padding:0 16px !important;}',
+          '  #detailModal #detailLoanCalcBox summary{pointer-events:none;font-size:1rem !important;font-weight:700 !important;min-height:44px !important;padding:12px 0 6px !important;}',
+          '  #detailModal #detailLoanCalcBox summary::after{display:none !important;}',
+          '  #detailModal #detailPlanViewingBtn{pointer-events:none;padding:12px 0 6px !important;min-height:42px !important;font-size:1rem !important;font-weight:700 !important;}',
+          '  #detailModal #detailPlanViewingBtn::after{display:none !important;}',
+          '  #detailModal #detailViewingPanel{display:block !important;border-top:0 !important;padding:4px 0 14px !important;}',
+          '  #detailModal #detailViewingAddress{font-size:.875rem !important;line-height:1.5 !important;}',
+          '  #detailModal #detailViewingPanel a{min-height:42px !important;font-size:.875rem !important;padding:0 14px !important;}',
+          '  #detailModal #detailFullLink:not([hidden]){border:1px solid var(--border-strong) !important;border-radius:14px !important;padding:12px 16px !important;background:var(--bg-elevated) !important;font-weight:700 !important;font-size:.95rem !important;}',
+          '  #detailModal #detailFullLink:not([hidden]):hover{border-color:var(--accent) !important;}',
+          '  #showroomMapPanel > summary{pointer-events:none;list-style:none;font-size:.95rem !important;font-weight:700 !important;margin-bottom:8px;}',
+          '  #showroomMapPanel > summary::after,#showroomMapPanel > summary::-webkit-details-marker{display:none !important;}',
+          '}'
         ].join('');
         document.head.appendChild(st);
       }
-      let bg = document.getElementById('detailAmbientBg');
-      if (!bg) {
-        bg = document.createElement('img');
-        bg.id = 'detailAmbientBg';
-        bg.alt = '';
-        bg.setAttribute('aria-hidden', 'true');
-        bg.decoding = 'async';
-        bg.className = 'detail-ambient-bg';
-        frame.insertBefore(bg, frame.firstChild);
+
+      const isDesktop = () => typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 960px)').matches && !/jsdom/i.test(navigator.userAgent || '');
+
+      // Sync portrait/doc stage mode (cover for car photos, contain only for Docs/auction sheets)
+      const frame = document.getElementById('detailStageFrame');
+      const img = document.getElementById('detailImage');
+      if (frame && img) {
+        const syncDocFlag = () => {
+          const activeTab = document.querySelector('#detailGalleryTabs button[aria-pressed="true"]');
+          const cat = activeTab?.getAttribute('data-gal-cat') || '';
+          const src = img.getAttribute('src') || '';
+          const isDoc = cat === 'Docs' || /auction[-_]?report|auction[-_]?sheet/i.test(src);
+          frame.setAttribute('data-is-doc', isDoc ? 'true' : 'false');
+        };
+        new MutationObserver(syncDocFlag).observe(img, { attributes: true, attributeFilter: ['src', 'class'] });
+        const tabs = document.getElementById('detailGalleryTabs');
+        if (tabs) new MutationObserver(syncDocFlag).observe(tabs, { subtree: true, attributes: true, childList: true });
+        syncDocFlag();
       }
-      const syncAmbient = () => {
-        const fit = frame.classList.contains('is-fit-mode');
-        const src = img.getAttribute('src') || '';
-        if (fit && src) {
-          if (bg.getAttribute('src') !== src) bg.src = src;
-          bg.classList.toggle('is-unavail', img.classList.contains('car-photo-unavailable'));
-        } else {
-          bg.removeAttribute('src');
+
+      // Live monthly estimate right under cash price in Quick View
+      const priceEl = document.getElementById('detailPrice');
+      const monthlyOut = document.getElementById('calcMonthlyOut');
+      if (priceEl && monthlyOut) {
+        let badge = document.getElementById('detailMonthlyQuickBadge');
+        if (!badge) {
+          badge = document.createElement('div');
+          badge.id = 'detailMonthlyQuickBadge';
+          priceEl.insertAdjacentElement('afterend', badge);
+        }
+        const syncMonthly = () => {
+          const txt = (monthlyOut.textContent || '').trim();
+          const loanBox = document.getElementById('detailLoanCalcBox');
+          if (txt && txt !== '—' && loanBox && !loanBox.classList.contains('hidden')) {
+            badge.innerHTML = `<span>Est. monthly:</span><strong>${esc(txt)}</strong>`;
+          } else {
+            badge.textContent = '';
+          }
+        };
+        new MutationObserver(syncMonthly).observe(monthlyOut, { childList: true, characterData: true, subtree: true });
+        syncMonthly();
+      }
+
+      // Desktop-only auto-open for Filters, Showroom Map, and Quick View Finance Estimate
+      const syncDesktopPanels = () => {
+        if (!isDesktop()) return;
+        const filterPanel = document.getElementById('stockFilterPanel');
+        const filterBtn = document.getElementById('stockFilterToggle');
+        if (filterPanel && filterPanel.hidden) {
+          filterPanel.hidden = false;
+          filterBtn?.setAttribute('aria-expanded', 'true');
+        }
+        const mapPanel = document.getElementById('showroomMapPanel');
+        if (mapPanel && !mapPanel.open) {
+          mapPanel.open = true;
+          mapPanel.dispatchEvent(new Event('toggle'));
+        }
+        const loanBox = document.getElementById('detailLoanCalcBox');
+        if (loanBox && !loanBox.classList.contains('hidden') && !loanBox.open) {
+          loanBox.open = true;
         }
       };
-      new MutationObserver(syncAmbient).observe(frame, { attributes: true, attributeFilter: ['class'] });
-      new MutationObserver(syncAmbient).observe(img, { attributes: true, attributeFilter: ['src', 'class'] });
-      syncAmbient();
+
+      syncDesktopPanels();
+      if (detailModal) {
+        new MutationObserver(() => {
+          if (detailModal.classList.contains('open')) syncDesktopPanels();
+        }).observe(detailModal, { attributes: true, attributeFilter: ['class', 'data-vehicle-id'] });
+      }
+      window.addEventListener('resize', syncDesktopPanels, { passive: true });
     }
-    initDetailAmbientBackdrop();
+    initShowroomUxPolish();
 
     if (detailModal) {
       new MutationObserver(refreshDetail).observe(detailModal, { attributes: true, attributeFilter: ['data-vehicle-id'] });
