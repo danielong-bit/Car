@@ -190,3 +190,13 @@ body.exhibition-detail #vehicleContent {
   #vehicleContent details.listing-questions:not([open]) > *:not(summary) { display: flex !important; flex-wrap: wrap; gap: 8px; }
   #vehicleContent details.auction-grade-help > summary { font-size: .95rem; }
 }
+
+/* Sticky desktop photo stage & elder-friendly controls on /stock/* detail pages */
+#vehicleContent input[type="range"] { height: 8px; cursor: pointer; }
+#vehicleContent input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.28); cursor: grab; }
+#vehicleContent input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 999px; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.28); cursor: grab; }
+#vehicleContent .auction-grade-help { border: 1px solid var(--focus-line); border-radius: 14px; padding: 2px 14px; margin-block: 8px; }
+@media (min-width: 960px) {
+  #vehicleContent .detail-grid { align-items: start !important; }
+  #vehicleContent .vehicle-reading-column { position: sticky !important; top: 84px !important; align-self: start !important; }
+}
