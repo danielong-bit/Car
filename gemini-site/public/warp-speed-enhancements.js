@@ -26,6 +26,12 @@
       status: v.status === 'available' || v.status === 'In Stock' ? 'In Stock' : (v.status === 'reserved' || v.status === 'Booked' ? 'Booked' : (v.status === 'sold' || v.status === 'Sold' ? 'Sold' : String(v.status || ''))),
       mileage: v.mileage || (Number(v.mileageKm) > 0 ? `${Number(v.mileageKm).toLocaleString('en-MY')} km` : 'Not listed'),
       image: v.coverImageUrl || v.image || (Array.isArray(v.gallery) && v.gallery[0] ? (v.gallery[0].url || v.gallery[0].src || '') : ''),
+      zoom: Number(v.zoom ?? 100) || 100,
+      gallery: Array.isArray(v.gallery) ? v.gallery.map((g) => ({
+        url: String(g?.url || g?.src || ''),
+        zoom: g?.focalZoom ?? g?.cropZoom ?? null,
+        isDoc: Boolean(g?.isDoc || g?.cat === 'Docs' || g?.framing === 'full'),
+      })) : [],
     })).filter((v) => v.id);
   }
 
@@ -34,7 +40,7 @@
     if (!loadingVehicles) {
       loadingVehicles = fetch('/api/content/published', { credentials: 'same-origin' })
         .then((res) => res.ok ? res.json() : null)
-        .then((doc) => { cachedVehicles = normalizeList(doc); })
+        .then((doc) => { cachedVehicles = normalizeList(doc); document.dispatchEvent(new CustomEvent('danny:vehicles-ready')); })
         .catch(() => {})
         .finally(() => { loadingVehicles = null; });
     }
@@ -293,19 +299,45 @@
       const isDesktop = () => typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 960px)').matches && !/jsdom/i.test(navigator.userAgent || '');
 
       // Sync portrait/doc stage mode (cover for car photos, contain only for Docs/auction sheets)
+      // and preserve saved Adjust Focus X/Y + Zoom even when apple-showroom sets is-fit-mode on portrait photos.
       const frame = document.getElementById('detailStageFrame');
       const img = document.getElementById('detailImage');
       if (frame && img) {
+        let syncingFraming = false;
+        const cleanUrl = (u) => String(u || '').split('#')[0].split('?')[0];
         const syncDocFlag = () => {
-          const activeTab = document.querySelector('#detailGalleryTabs button[aria-pressed="true"]');
-          const cat = activeTab?.getAttribute('data-gal-cat') || '';
-          const src = img.getAttribute('src') || '';
-          const isDoc = cat === 'Docs' || /auction[-_]?report|auction[-_]?sheet/i.test(src);
-          frame.setAttribute('data-is-doc', isDoc ? 'true' : 'false');
+          if (syncingFraming) return;
+          syncingFraming = true;
+          try {
+            const activeTab = document.querySelector('#detailGalleryTabs button[aria-pressed="true"]');
+            const cat = activeTab?.getAttribute('data-gal-cat') || '';
+            const src = img.getAttribute('src') || '';
+            const modalId = document.getElementById('detailModal')?.dataset?.vehicleId || '';
+            const car = modalId ? cachedVehicles.find((v) => v.id === modalId) : null;
+            const match = car?.gallery?.find((g) => g.url && cleanUrl(g.url) === cleanUrl(src)) || null;
+            const isDoc = cat === 'Docs' || Boolean(match?.isDoc) || /auction[-_]?report|auction[-_]?sheet/i.test(src);
+            frame.setAttribute('data-is-doc', isDoc ? 'true' : 'false');
+            if (!isDoc && frame.classList.contains('is-fit-mode')) {
+              const origin = (img.style.transformOrigin || '').trim();
+              if (origin && img.style.objectPosition !== origin) {
+                img.style.objectPosition = origin;
+              }
+              const rawZoom = match?.zoom ?? (car && cleanUrl(car.image) === cleanUrl(src) ? car.zoom : null);
+              const zoomPct = Number(rawZoom);
+              if (zoomPct > 100) {
+                const wantTransform = `scale(${zoomPct / 100})`;
+                if (img.style.transform !== wantTransform) img.style.transform = wantTransform;
+              }
+            }
+          } finally {
+            syncingFraming = false;
+          }
         };
-        new MutationObserver(syncDocFlag).observe(img, { attributes: true, attributeFilter: ['src', 'class'] });
+        new MutationObserver(syncDocFlag).observe(img, { attributes: true, attributeFilter: ['src', 'class', 'style'] });
+        new MutationObserver(syncDocFlag).observe(frame, { attributes: true, attributeFilter: ['class'] });
         const tabs = document.getElementById('detailGalleryTabs');
         if (tabs) new MutationObserver(syncDocFlag).observe(tabs, { subtree: true, attributes: true, childList: true });
+        document.addEventListener('danny:vehicles-ready', syncDocFlag);
         syncDocFlag();
       }
 
