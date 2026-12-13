@@ -244,8 +244,18 @@ test('invariant: active showroom and detail templates keep critical assets, touc
     assert.match(builtCfIdx, /og:image:width/);
     const localStyles = (builtCfIdx.match(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi) || [])
       .filter(tag => !/href=["'](?:https?:)?\/\//i.test(tag));
-    assert.equal(localStyles.length, 1, 'the live storefront must bundle local CSS into one stylesheet');
-    assert.match(localStyles[0], /href="\/bundle-[a-f0-9]+\.css"/);
+    assert.ok(localStyles.length >= 2, 'the storefront separates shared CSS from route-specific styles');
+    assert.ok(localStyles.every(tag => /href="\/assets\/styles\/(?:shared|route|utilities)-[a-f0-9]{16}\.css"/.test(tag)));
+    assert.ok(localStyles.some(tag => /\/assets\/styles\/utilities-/.test(tag)));
+    assert.doesNotMatch(builtCfIdx, /cdn\.tailwindcss\.com|tailwind\.config/);
+    const common = localStyles.filter(tag => /\/assets\/styles\/shared-/.test(tag)).map(tag => tag.match(/href="([^"]+)"/)[1]);
+    assert.ok(common.length > 0);
+    const cfDir = new URL('../../dist-cloudflare/', import.meta.url);
+    const stock = readdirSync(new URL('stock/', cfDir))[0];
+    for (const route of ['tools/index.html', 'services/index.html', `stock/${stock}/index.html`]) {
+      const page = readFileSync(new URL(route, cfDir), 'utf8');
+      assert.ok(common.some(href => page.includes(`href="${href}"`)), `${route} reuses a cached homepage stylesheet`);
+    }
   }
 });
 
@@ -280,9 +290,9 @@ test('invariant: storefront bundle keeps the desktop header, inventory and tint 
 
   if (existsSync(new URL('../../dist-cloudflare/index.html', import.meta.url))) {
     const html = readFileSync(new URL('../../dist-cloudflare/index.html', import.meta.url), 'utf8');
-    const match = html.match(/href="\/(bundle-[a-f0-9]+\.css)"/);
-    assert.ok(match, 'Cloudflare storefront must reference bundle-*.css');
-    const bundle = readFileSync(new URL(`../../dist-cloudflare/${match[1]}`, import.meta.url), 'utf8');
+    const authored = [...html.matchAll(/href="\/(assets\/styles\/(?:shared|route)-[a-f0-9]{16}\.css)"/g)];
+    assert.ok(authored.length > 0, 'Cloudflare storefront must reference content-hashed authored CSS');
+    const bundle = authored.map(([, file]) => readFileSync(new URL(`../../dist-cloudflare/${file}`, import.meta.url), 'utf8')).join('\n');
     // Every minified stylesheet line in the bundle must start and end at brace depth 0
     for (const [lineIdx, line] of bundle.split('\n').entries()) {
       let d = 0;

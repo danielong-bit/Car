@@ -588,7 +588,7 @@ async function upload(files,replaceIndex){
      const blob=await compressPhoto(file);
      const url=cloudReady?await uploadCloudMedia(blob):'/assets/uploads/'+crypto.randomUUID()+'.webp';
      if(!cloudReady)await writeLocal(url,blob);
-     const media={id:crypto.randomUUID(),url,visible:true,category:'Photo',framing:'full'};
+     const media={id:crypto.randomUUID(),url,visible:true,category:'Detail',framing:'full'};
      if(replaceIndex!=null)target.gallery[replaceIndex]=media;
      else target.gallery.push(media);
      uploaded++;
@@ -734,7 +734,7 @@ function bind(){
  if($('#photoFiles'))$('#photoFiles').onchange=e=>upload(e.target.files);
  const drop=$('#photoDrop');if(drop){drop.ondragover=e=>{e.preventDefault();drop.classList.add('dragging');};drop.ondragleave=()=>drop.classList.remove('dragging');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('dragging');upload(e.dataTransfer.files);};}
  document.querySelectorAll('[data-replace]').forEach(b=>b.onchange=()=>upload(b.files,Number(b.dataset.replace)));
- document.querySelectorAll('[data-media-category]').forEach(select=>select.onchange=()=>{captureForm();editing.gallery[Number(select.dataset.mediaCategory)].category=select.value;editorDirty=true;});
+ document.querySelectorAll('[data-media-category]').forEach(select=>select.onchange=()=>{captureForm();const media=editing.gallery[Number(select.dataset.mediaCategory)];media.category=select.value;media.categoryVerified=true;editorDirty=true;});
  document.querySelectorAll('[data-cover],[data-move],[data-remove]').forEach(b=>b.onclick=async()=>{if(busy)return;captureForm();const index=Number(b.dataset.cover??b.dataset.move??b.dataset.remove);if(b.dataset.remove!=null){if(!await confirmAction('Remove photo?','Remove this photo from the vehicle gallery?'))return;editing.gallery.splice(index,1);const cov=resolveCoverPhoto(editing.gallery,editing.coverPhotoId,editing.coverImageUrl);editing.coverPhotoId=cov.id;editing.coverImageUrl=cov.url;}else if(b.dataset.cover!=null){const chosen=editing.gallery[index];const cov=resolveCoverPhoto(editing.gallery,chosen?.id||'',chosen?.url||editing.coverImageUrl);editing.coverPhotoId=cov.id;editing.coverImageUrl=cov.url;}else{const destination=index+Number(b.dataset.step);const [photo]=editing.gallery.splice(index,1);editing.gallery.splice(destination,0,photo);const cov=resolveCoverPhoto(editing.gallery,editing.coverPhotoId,editing.coverImageUrl);editing.coverPhotoId=cov.id;editing.coverImageUrl=cov.url;}editorDirty=true;render();});
  document.querySelectorAll('[data-story-input]').forEach(inp=>inp.onchange=async()=>{const s=(doc.stories||[]).find(x=>x.id===inp.dataset.storyId);if(!s)return;s[inp.dataset.storyInput]=inp.value.trim();s.mediaType=s.videoUrl?'video':'photo';await persist();if(inp.dataset.storyInput==='videoUrl')render();});
  document.querySelectorAll('[data-story-publish]').forEach(chk=>chk.onchange=async()=>{const s=(doc.stories||[]).find(x=>x.id===chk.dataset.storyPublish);if(!s)return;s.published=chk.checked;if(chk.checked)s.consent='approved';await persist();render();toast('Delivery visibility saved to draft. Use Save and go live to update the website.');});

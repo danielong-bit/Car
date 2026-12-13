@@ -25,10 +25,14 @@ async function owner(t) {
   const post = await store.fetch(new Request(origin+'api/owner/publish', {method:'POST',body:JSON.stringify({baseRevision:0,document:live})}));
   assert.equal(post.status, 200);
   const dom = new JSDOM(home, {url:origin, pretendToBeVisual:true,runScripts:'outside-only'});
-  const w = dom.window, writes = [];
+  const w = dom.window, writes = [], shellRequests = [];
   t.after(()=>w.close());
   const fetch = (p, opts={}) => {
     const req = new Request(new URL(p,origin), opts);
+    if (new URL(req.url).pathname === '/owner-ui/admin/') {
+      shellRequests.push(req.url);
+      return Promise.resolve(new Response(read('public/owner-ui/admin/index.html')));
+    }
     if (req.method === 'POST' && req.url.includes('/api/owner/')) writes.push(JSON.parse(opts.body));
     return store.fetch(req);
   };
@@ -45,6 +49,10 @@ async function owner(t) {
     field.value = val;
     field.dispatchEvent(new w.Event('input',{bubbles:true}));
   };
+  assert.equal(shellRequests.length, 0, 'Admin shell is not fetched on a buyer boot');
+  $('#footerOwnerBtn').click();
+  await settle();
+  assert.equal(shellRequests.length, 1);
   $('[data-admin-edit="car1"]').click();
   return {store,writes,edit,$,catalog,settle};
 }

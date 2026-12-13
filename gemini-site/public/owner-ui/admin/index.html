@@ -1,0 +1,78 @@
+<!-- Website Admin. The separate Studio link manages Facebook only. -->
+  <div id="adminPanelModal" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminPanelTitle">
+    <div class="sheet-panel">
+      <div class="ow-header">
+        <h2 id="adminPanelTitle" tabindex="-1">Website Admin</h2>
+        <a id="adminFacebookStudioLink" href="/studio/">Facebook Studio <svg class="danny-diagonal-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M6 4h6v6"/></svg></a>
+        <button id="adminSignOutBtn" type="button" title="Sign out" aria-label="Sign out"><i data-lucide="log-out"></i></button>
+        <button id="closeAdminPanelBtn" type="button" data-close-modal="1" aria-label="Close Website Admin"><i data-lucide="x"></i></button>
+      </div>
+      <div id="adminWorkspaceScroll" class="modal-scroll-area">
+        <div class="ow-tabs" role="group" aria-label="Website Admin sections">
+          <button type="button" data-admin-tab="stock" aria-controls="adminTabStock" aria-pressed="true" class="admin-tab-btn">Stock</button>
+          <button type="button" data-admin-tab="website" aria-controls="adminTabWebsite" aria-pressed="false" class="admin-tab-btn">Layout</button>
+          <button type="button" data-admin-tab="brand" aria-controls="adminTabBrand" aria-pressed="false" class="admin-tab-btn">Tools</button>
+        </div>
+        <div id="adminTabStock">
+          <div class="ow-lookup">
+            <label class="ow-search">
+              <i data-lucide="search" aria-hidden="true"></i>
+              <input id="adminStockSearch" type="search" placeholder="Stock no. or model" aria-label="Search stock number, model, year or showroom" autocomplete="off" enterkeyhint="search" />
+            </label>
+            <button id="adminAddCarBtn" type="button"><i data-lucide="plus"></i>Add car</button>
+          </div>
+          <div class="ow-filters" role="group" aria-label="Filter website listings">
+            <button type="button" data-owner-filter="all" aria-pressed="true">All <span id="adminKpiTotal">0</span></button>
+            <button type="button" data-owner-filter="draft" aria-pressed="false">Drafts <span id="adminDraftCount">0</span></button>
+            <button type="button" data-owner-filter="removed" aria-pressed="false">Removed <span id="adminRemovedCount">0</span></button>
+            <button id="adminPublishNowBtn" type="button" title="Publish to website" hidden><span id="adminPublishNowLabel">Publish to website</span></button>
+          </div>
+          <span id="adminSearchCount" class="sr-only" role="status"></span>
+          <div id="adminInventoryList"></div>
+          <div id="adminDeletedSection" class="hidden">
+            <h3>Removed <span id="adminDeletedCount">0</span></h3>
+            <div id="adminDeletedList"></div>
+          </div>
+          <div id="adminEmpty" hidden>
+            <p id="adminEmptyLabel">No matching cars</p>
+            <button id="adminClearFilter" type="button">Show all stock</button>
+          </div>
+          <footer class="ow-summary">
+            <span><strong id="adminKpiAvail">0</strong> available</span>
+            <span><strong id="adminKpiRes">0</strong> booked or sold</span>
+            <span>Available value <strong id="adminKpiValue">—</strong></span>
+          </footer>
+        </div>
+        <div id="adminTabWebsite" class="hidden space-y-5">
+          <div class="ow-device-only"><h3>Layout preview</h3><p>Changes stay on this device. Buyers still see the published site.</p></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div><label for="siteEditTitle" class="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">Brand Title</label><input id="siteEditTitle" type="text" class="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm font-bold" /></div>
+            <div><label for="siteEditSub" class="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">Subtitle</label><input id="siteEditSub" type="text" class="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm" /></div>
+            <div><label for="siteEditWa" class="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">WhatsApp</label><input id="siteEditWa" type="text" class="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm font-mono" /></div>
+            <div><label for="siteEditHours" class="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">Hours</label><input id="siteEditHours" type="text" class="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-semibold">
+            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-[var(--bg-subtle)] cursor-pointer"><input id="toggleModBudget" type="checkbox" checked class="w-4 h-4" /><span>Budget Matcher</span></label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-[var(--bg-subtle)] cursor-pointer"><input id="toggleModHandovers" type="checkbox" checked class="w-4 h-4" /><span>Handovers</span></label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-[var(--bg-subtle)] cursor-pointer"><input id="toggleModTint" type="checkbox" checked class="w-4 h-4" /><span>XPEL / 3M</span></label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-[var(--bg-subtle)] cursor-pointer"><input id="toggleModMap" type="checkbox" checked class="w-4 h-4" /><span>3-Showroom Map</span></label>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-admin-palette="obsidian" class="tap-target rounded-xl bg-[#050507] text-white border border-white/20 text-xs font-bold">Obsidian</button>
+            <button type="button" data-admin-palette="titanium" class="tap-target rounded-xl bg-[#0b0a09] text-[#d4b483] border border-[#d4b483]/40 text-xs font-bold">Titanium</button>
+            <button type="button" data-admin-palette="porcelain" class="tap-target rounded-xl bg-[#f5f4f0] text-zinc-950 border border-black/15 text-xs font-bold">Porcelain</button>
+          </div>
+        </div>
+        <div id="adminTabBrand" class="hidden space-y-5">
+          <div class="ow-device-only"><h3>Editing</h3><p>Show editing tools next to each car on your homepage.</p></div>
+          <button type="button" id="adminToggleLiveEditBtn" aria-pressed="true"><span id="adminLiveEditLabel">On-page tools: on</span></button>
+          <div class="ow-device-only"><h3>Local tools</h3><p>Preview a portrait here or export a private copy of your inventory.</p></div>
+          <div class="ow-local">
+            <label><i data-lucide="user-circle"></i>Preview portrait<input id="adminPortraitUpload" type="file" accept="image/*" class="sr-only" /></label>
+            <button id="adminExportBtn" type="button"><i data-lucide="download"></i>Export JSON</button>
+            <label><i data-lucide="upload"></i>Import new drafts<input id="adminImportInput" type="file" accept="application/json" class="sr-only" /></label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

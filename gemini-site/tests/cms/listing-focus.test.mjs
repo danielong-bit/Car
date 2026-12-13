@@ -17,7 +17,7 @@ test('direct listing uses the selected cover and separates visible reports in bo
  assert.ok(view.pdfMarkup.includes('Report &amp; inspection'));
  assert.ok(!view.pdfMarkup.includes('private'));
  const html=initialVehicleMarkup(data,{profile:{},finance:{}},{listingUrl:href});
- assert.ok(html.includes('2025 · Stock #01507')&&html.includes('BMW 525LI')&&html.includes('5 / A'));
+ assert.ok(html.includes('2025 · Stock #01507')&&html.includes('BMW 525Li')&&html.includes('5 / A'));
  assert.match(html, /<p class="vehicle-variant">Grey<\/p>/);
  assert.doesNotMatch(html, /Grey%20%C2%B7/i, 'WhatsApp drafts must not append a trailing separator');
  assert.ok(html.includes('data-pdf-document')&&!html.match(/<img[^>]*\.pdf/));

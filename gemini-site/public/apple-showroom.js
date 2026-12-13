@@ -213,7 +213,7 @@
       showroomId: v.showroomId || showroomId,
       cc: Number(v.engineCc || v.cc) || 0,
       auctionSheet: resolveMediaUrl(v.auctionReport) ? fixMediaAsset(v.auctionReport) : (resolveMediaUrl(v.auctionSheet) ? fixMediaAsset(v.auctionSheet) : null),
-      brand: v.brand || v.make || 'Recon',
+      brand: v.brand || v.make || 'Recond',
       model: v.model || 'Vehicle',
       variant: v.variant || v.sub || `${v.exteriorColor || v.color || ''} · ${v.engine || ''}`.trim(),
       category,
@@ -501,9 +501,7 @@
     state.activeEditId = state.editSnapshot = null;
     state.editIsNew = state.editDirty = false;
     adminFilter = 'all';
-    document.getElementById('adminStockSearch').value = '';
-    document.getElementById('adminInventoryList').innerHTML = '';
-    document.getElementById('adminDeletedList').innerHTML = '';
+    document.getElementById('adminPanelModal')?.remove?.();
     document.getElementById('ownerGalleryStrip').innerHTML = '';
     document.getElementById('ownerPreviewImg').removeAttribute?.('src');
     closeAllModals();
@@ -2037,7 +2035,7 @@
     img.onload = () => {
       const bg = ctx.createLinearGradient(0, 0, 0, 1920); bg.addColorStop(0, '#070709'); bg.addColorStop(1, '#050507');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, 1920);
-      ctx.fillStyle = '#fff'; ctx.font = '700 32px Inter,sans-serif'; ctx.fillText('DANNY RECON SELECT', 72, 118);
+      ctx.fillStyle = '#fff'; ctx.font = '700 32px Inter,sans-serif'; ctx.fillText('DANNY RECOND SELECT', 72, 118);
       ctx.fillStyle = '#8e8e98'; ctx.font = '600 22px Inter,sans-serif'; ctx.fillText('SHAH ALAM · MALAYSIA', 72, 156);
       ctx.save(); ctx.beginPath(); ctx.roundRect(56, 220, 968, 760, 44); ctx.clip();
       if (car.status !== 'In Stock') ctx.filter = 'grayscale(100%)';
@@ -2056,7 +2054,7 @@
       ctx.fillStyle = '#8e8e98'; ctx.font = '700 22px Inter,sans-serif'; ctx.fillText(posterMeta, 100, 1538);
       ctx.fillStyle = '#fff'; ctx.font = '700 30px Inter,sans-serif'; ctx.fillText(`WhatsApp Danny +60 12-568 6528`, 72, 1740);
       ctx.fillStyle = '#8e8e98'; ctx.font = '500 26px Inter,sans-serif'; ctx.fillText(sr.label, 72, 1790);
-      const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = `danny-recon-${car.id}-story.png`; a.click();
+      const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = `danny-recond-${car.id}-story.png`; a.click();
       showToast('9:16 Poster downloaded');
     };
     img.src = displayMediaSrc(car.image);
@@ -2094,7 +2092,36 @@
     if (hideIcon) hideIcon.classList.toggle('hidden', !visible);
     if (btnEl) btnEl.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
   }
+  const ownerModalRequests = new Map();
+  function loadOwnerModal(id, route, bind) {
+    if (ownerModalRequests.has(id)) return ownerModalRequests.get(id);
+    const token = ownerSessionToken;
+    const request = (async () => {
+      const response = await fetch(BASE + '/owner-ui/' + route + '/', {
+        credentials: 'same-origin', cache: 'no-store',
+      });
+      if (!response.ok) throw Object.assign(new Error('Could not open Website Admin.'), { status: response.status });
+      const fragment = document.createElement('template');
+      fragment.innerHTML = await response.text();
+      const modal = fragment.content.firstElementChild;
+      if (!modal || modal.id !== id || fragment.content.children.length !== 1) throw new Error('Could not open Website Admin.');
+      if (route === 'admin' && (!state.ownerAuthed || token !== ownerSessionToken)) return false;
+      document.body.append(modal);
+      bind(modal);
+      scheduleIcons();
+      return true;
+    })().finally(() => ownerModalRequests.delete(id));
+    ownerModalRequests.set(id, request);
+    return request;
+  }
+
   function openOwnerLogin() {
+    const modal = document.getElementById('ownerLoginModal');
+    if (!modal) {
+      return loadOwnerModal('ownerLoginModal', 'login', bindOwnerLogin).then(ready => {
+        if (ready && !state.ownerAuthed) openOwnerLogin();
+      }).catch(() => showToast('Could not open owner sign-in. Try again.'));
+    }
     const userEl = document.getElementById('loginUser');
     const passEl = document.getElementById('loginPass');
     const errEl = document.getElementById('loginError');
@@ -2104,16 +2131,25 @@
     if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
     if (capsEl) capsEl.classList.add('hidden');
     setLoginPassVisible(false);
-    document.getElementById('ownerLoginModal').classList.add('open');
+    modal.classList.add('open');
     markModalOpened();
     setTimeout(() => { if (userEl) userEl.focus(); }, 60);
   }
   let adminFilter = 'all';
   let adminReturnToRow = null;
   function openAdminPanel() {
-    if (!state.ownerAuthed) { openOwnerLogin(); return; }
+    if (!state.ownerAuthed) return openOwnerLogin();
+    const modal = document.getElementById('adminPanelModal');
+    if (!modal) {
+      return loadOwnerModal('adminPanelModal', 'admin', bindAdminPanel).then(ready => {
+        if (ready && state.ownerAuthed) openAdminPanel();
+      }).catch(error => {
+        if (error.status === 401) { clearAdminSession(); return openOwnerLogin(); }
+        showToast('Could not open Website Admin. Try again.');
+      });
+    }
     renderAdminPanel();
-    document.getElementById('adminPanelModal').classList.add('open');
+    modal.classList.add('open');
     markModalOpened();
     document.getElementById('adminPanelTitle')?.focus?.({ preventScroll: true });
     scheduleIcons();
@@ -2165,7 +2201,7 @@
   }
 
   function renderAdminPanel() {
-    if (!state.ownerAuthed) return;
+    if (!state.ownerAuthed || !document.getElementById('adminPanelModal')) return;
     const avail = state.vehicles.filter(v => v.status === 'In Stock');
     const pendingList = getPendingPublishVehicles();
     const pendingById = new Map(pendingList.map(p => [p.car.id, p]));
@@ -2217,7 +2253,7 @@
     if (en && !state.ownerAuthed) { openOwnerLogin(); return; }
     state.ownerMode = Boolean(en && state.ownerAuthed);
     syncAuthChrome(); applyLanguage(); renderHero(); renderGrid();
-    if (document.getElementById('adminPanelModal').classList.contains('open')) renderAdminPanel();
+    if (document.getElementById('adminPanelModal')?.classList.contains('open')) renderAdminPanel();
   }
 
   function updateEditDirtyUI() {
@@ -3082,188 +3118,198 @@
     }, () => { updateLocateBadge(); showToast(t('permission')); }, { timeout: 6000 });
   });
 
-  // === REAL SERVER-SIDE CLOUDFLARE WORKER LOGIN & LOGOUT ===
-  document.getElementById('ownerLoginModal').addEventListener('click', (e) => { if (e.target.id === 'ownerLoginModal') closeAllModals(); });
+  // Owner modal controls only exist once their separate shell is mounted.
+  function bindOwnerLogin(modal) {
+    modal.addEventListener('click', (e) => { if (e.target.id === 'ownerLoginModal') closeAllModals(); });
 
-  document.getElementById('toggleLoginPassBtn')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    const passEl = document.getElementById('loginPass');
-    if (!passEl) return;
-    setLoginPassVisible(passEl.type === 'password');
-    passEl.focus();
-  });
+    document.getElementById('toggleLoginPassBtn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      const passEl = document.getElementById('loginPass');
+      if (!passEl) return;
+      setLoginPassVisible(passEl.type === 'password');
+      passEl.focus();
+    });
 
-  ['keydown', 'keyup'].forEach((evName) => {
-    document.getElementById('loginPass')?.addEventListener(evName, (e) => {
-      const capsEl = document.getElementById('capsLockHint');
-      if (capsEl && typeof e.getModifierState === 'function') {
-        capsEl.classList.toggle('hidden', !e.getModifierState('CapsLock'));
+    ['keydown', 'keyup'].forEach((evName) => {
+      document.getElementById('loginPass')?.addEventListener(evName, (e) => {
+        const capsEl = document.getElementById('capsLockHint');
+        if (capsEl && typeof e.getModifierState === 'function') {
+          capsEl.classList.toggle('hidden', !e.getModifierState('CapsLock'));
+        }
+      });
+    });
+
+    ['loginUser', 'loginPass'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', () => {
+        document.getElementById('loginError')?.classList.add('hidden');
+      });
+    });
+
+    document.getElementById('loginUser')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('loginPass')?.focus();
       }
     });
-  });
 
-  ['loginUser', 'loginPass'].forEach((id) => {
-    document.getElementById(id)?.addEventListener('input', () => {
-      document.getElementById('loginError')?.classList.add('hidden');
-    });
-  });
-
-  document.getElementById('loginUser')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
+    document.getElementById('ownerLoginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      document.getElementById('loginPass')?.focus();
-    }
-  });
-
-  document.getElementById('ownerLoginForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const errEl = document.getElementById('loginError');
-    const submitBtn = document.getElementById('submitLoginBtn');
-    const username = (document.getElementById('loginUser')?.value || '').trim();
-    const password = document.getElementById('loginPass')?.value || '';
-    errEl.classList.add('hidden');
-    if (!username || !password) {
-      errEl.textContent = !username ? 'Enter owner ID.' : 'Enter passcode.';
-      errEl.classList.remove('hidden');
-      triggerLoginShake();
-      return;
-    }
-    submitBtn.disabled = true; submitBtn.textContent = 'Verifying…';
-    try {
-      const res = await fetch('/api/owner/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ username, password }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) {
-        if (!await checkServerSession()) {
-          errEl.textContent = 'Could not load your stock. Please try again.';
-          errEl.classList.remove('hidden');
-          return;
-        }
-        document.getElementById('ownerLoginModal').classList.remove('open');
-        if (location.hash.startsWith('#edit=')) checkDeepLink();
-        else openAdminPanel();
-        showToast('Signed in ✓');
-      } else {
-        errEl.textContent = data.error || 'Incorrect owner ID or passcode.';
+      const errEl = document.getElementById('loginError');
+      const submitBtn = document.getElementById('submitLoginBtn');
+      const username = (document.getElementById('loginUser')?.value || '').trim();
+      const password = document.getElementById('loginPass')?.value || '';
+      errEl.classList.add('hidden');
+      if (!username || !password) {
+        errEl.textContent = !username ? 'Enter owner ID.' : 'Enter passcode.';
         errEl.classList.remove('hidden');
         triggerLoginShake();
+        return;
       }
-    } catch (err) {
-      errEl.textContent = 'Owner login requires Cloudflare deployment.';
-      errEl.classList.remove('hidden');
-      triggerLoginShake();
-    } finally {
-      submitBtn.disabled = false; submitBtn.textContent = 'Unlock Admin Panel';
-    }
-  });
+      submitBtn.disabled = true; submitBtn.textContent = 'Verifying…';
+      try {
+        const res = await fetch('/api/owner/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          if (!await checkServerSession()) {
+            errEl.textContent = 'Could not load your stock. Please try again.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          document.getElementById('ownerLoginModal').classList.remove('open');
+          if (location.hash.startsWith('#edit=')) checkDeepLink();
+          else openAdminPanel();
+          showToast('Signed in ✓');
+        } else {
+          errEl.textContent = data.error || 'Incorrect owner ID or passcode.';
+          errEl.classList.remove('hidden');
+          triggerLoginShake();
+        }
+      } catch (err) {
+        errEl.textContent = 'Owner login requires Cloudflare deployment.';
+        errEl.classList.remove('hidden');
+        triggerLoginShake();
+      } finally {
+        submitBtn.disabled = false; submitBtn.textContent = 'Unlock Admin Panel';
+      }
+    });
+  }
 
-  document.getElementById('adminPanelModal').addEventListener('click', (e) => { if (e.target.id === 'adminPanelModal') closeAllModals(); });
-  document.getElementById('adminToggleLiveEditBtn').addEventListener('click', () => setOwnerMode(!state.ownerMode));
-  document.getElementById('adminSignOutBtn').addEventListener('click', async () => {
-    clearAdminSession();
-    try {
-      const res = await fetch('/api/owner/logout', { method: 'POST', credentials: 'same-origin' });
-      if (!res.ok) throw Error('Sign-out not confirmed');
-      showToast('Signed out');
-    } catch (e) { showToast('Sign-out not confirmed. Reconnect and try again.'); }
-  });
+  function bindAdminPanel(modal) {
+    modal.addEventListener('click', (e) => { if (e.target.id === 'adminPanelModal') closeAllModals(); });
+    document.getElementById('adminToggleLiveEditBtn').addEventListener('click', () => setOwnerMode(!state.ownerMode));
+    document.getElementById('adminSignOutBtn').addEventListener('click', async () => {
+      clearAdminSession();
+      try {
+        const res = await fetch('/api/owner/logout', { method: 'POST', credentials: 'same-origin' });
+        if (!res.ok) throw Error('Sign-out not confirmed');
+        showToast('Signed out');
+      } catch (e) { showToast('Sign-out not confirmed. Reconnect and try again.'); }
+    });
+    document.getElementById('adminAddCarBtn').addEventListener('click', () => editFromAdmin(null, true));
+    document.getElementById('adminStockSearch').addEventListener('input', renderAdminPanel);
+    document.querySelectorAll('[data-owner-filter]').forEach(b => b.addEventListener('click', () => {
+      adminFilter = b.dataset.ownerFilter;
+      renderAdminPanel();
+    }));
+    document.getElementById('adminClearFilter').addEventListener('click', () => {
+      adminFilter = 'all';
+      document.getElementById('adminStockSearch').value = '';
+      renderAdminPanel();
+      document.getElementById('adminStockSearch').focus();
+    });
+    document.getElementById('adminExportBtn').addEventListener('click', () => {
+      if (!state.ownerAuthed) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state.ownerVehicles, null, 2)], { type: 'application/json' }));
+      a.download = 'danny-recond-inventory.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    });
+    document.getElementById('adminImportInput').addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
+      if (!file || !state.ownerAuthed) return;
+      event.target.value = '';
+      try {
+        if (file.size > 2_000_000) throw Error('Use an inventory export under 2 MB.');
+        const rows = JSON.parse(await file.text());
+        if (!Array.isArray(rows) || !rows.length || rows.length > 500 || rows.some(car => !car || !/^[a-zA-Z0-9_-]{1,90}$/.test(car.id) || typeof car.model !== 'string' || !Array.isArray(car.gallery))) throw Error('Choose a Website Admin inventory export.');
+        if (!state.ownerAuthed) return;
+        const incoming = new Map(rows.map(car => [car.id, car]));
+        if (incoming.size !== rows.length) throw Error('Duplicate ID in inventory.');
+        const ids = new Set([...state.ownerVehicles, ...state.deletedVehicles].map(v => v.id));
+        const additions = rows.filter(v => !ids.has(v.id));
+        if (!additions.length) { showToast('Already in inventory. No cars changed.'); return; }
+        if (!window.confirm(`Import ${additions.length} new cars as local drafts? Existing cars stay unchanged.`)) return;
+        state.ownerVehicles.unshift(...additions.map(car => ({ ...car, _localUnsaved: true })));
+        adminFilter = 'draft';
+        document.getElementById('adminStockSearch').value = '';
+        document.querySelector('[data-admin-tab="stock"]')?.click();
+        renderAdminPanel();
+        showToast('Local drafts only. Open a car to save it.');
+      } catch (e) { showToast(e instanceof SyntaxError ? 'Invalid inventory JSON.' : e.message); }
+    });
+    document.getElementById('adminPublishNowBtn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      openPublishConfirm(null, 'admin');
+    });
+    document.getElementById('adminInventoryList').addEventListener('click', (e) => {
+      const pb = e.target.closest('[data-admin-publish]'); if (pb) { openPublishConfirm(pb.dataset.adminPublish, 'admin'); return; }
+      const ed = e.target.closest('[data-admin-edit]'); if (ed) { editFromAdmin(ed.dataset.adminEdit); return; }
+      const ps = e.target.closest('[data-admin-poster]'); if (ps) { generateStoryPoster(ps.dataset.adminPoster); return; }
+      const dl = e.target.closest('[data-admin-delete]'); if (dl) openDeleteConfirm(dl.dataset.adminDelete);
+    });
+    document.querySelectorAll('.admin-tab-btn').forEach((btn) => btn.addEventListener('click', () => {
+      const tab = btn.dataset.adminTab;
+      document.querySelectorAll('.admin-tab-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.adminTab === tab)));
+      document.getElementById('adminWorkspaceScroll').scrollTop = 0;
+      document.getElementById('adminTabStock').classList.toggle('hidden', tab !== 'stock');
+      document.getElementById('adminTabWebsite').classList.toggle('hidden', tab !== 'website');
+      document.getElementById('adminTabBrand').classList.toggle('hidden', tab !== 'brand');
+      if (tab === 'website') {
+        const c = state.siteConfig;
+        document.getElementById('siteEditTitle').value = c.brandTitle; document.getElementById('siteEditSub').value = c.brandSub;
+        document.getElementById('siteEditWa').value = c.whatsapp; document.getElementById('siteEditHours').value = c.hours;
+        document.getElementById('toggleModBudget').checked = c.showBudget; document.getElementById('toggleModHandovers').checked = c.showHandovers;
+        document.getElementById('toggleModTint').checked = c.showTint; document.getElementById('toggleModMap').checked = c.showMap;
+      }
+    }));
+    const syncSite = () => {
+      state.siteConfig.brandTitle = document.getElementById('siteEditTitle').value.trim() || 'DANNY RECOND';
+      state.siteConfig.brandSub = document.getElementById('siteEditSub').value.trim() || 'SELECT';
+      state.siteConfig.whatsapp = document.getElementById('siteEditWa').value.replace(/[^\d]/g, '') || WA_PHONE;
+      state.siteConfig.hours = document.getElementById('siteEditHours').value.trim() || 'Mon–Sat 10–5 · Sun 11–4';
+      state.siteConfig.showBudget = document.getElementById('toggleModBudget').checked; state.siteConfig.showHandovers = document.getElementById('toggleModHandovers').checked;
+      state.siteConfig.showTint = document.getElementById('toggleModTint').checked; state.siteConfig.showMap = document.getElementById('toggleModMap').checked;
+      saveSiteConfig(); applySiteConfig();
+    };
+    ['siteEditTitle', 'siteEditSub', 'siteEditWa', 'siteEditHours'].forEach((id) => document.getElementById(id).addEventListener('input', syncSite));
+    ['toggleModBudget', 'toggleModHandovers', 'toggleModTint', 'toggleModMap'].forEach((id) => document.getElementById(id).addEventListener('change', syncSite));
+    document.querySelectorAll('[data-admin-palette]').forEach((b) => b.addEventListener('click', () => triggerThemeSwitch(b.dataset.adminPalette)));
+    document.getElementById('adminPortraitUpload').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      state.siteConfig.portrait = await uploadMediaToCloudflare(f);
+      saveSiteConfig(); applySiteConfig(); showToast('Portrait preview updated on this device'); e.target.value = '';
+    });
+    document.getElementById('adminDeletedList')?.addEventListener('click', async (e) => { const btn = e.target.closest('[data-admin-restore]'); if (btn) await undoDeleteListing(btn.dataset.adminRestore); });
+  }
+  // Allows an already mounted shell in the in-memory owner preview.
+  const mountedLogin = document.getElementById('ownerLoginModal');
+  const mountedAdmin = document.getElementById('adminPanelModal');
+  if (mountedLogin) bindOwnerLogin(mountedLogin);
+  if (mountedAdmin) bindAdminPanel(mountedAdmin);
   document.getElementById('addCarBtn').addEventListener('click', addNewCar);
   document.getElementById('ownerManageBtn').addEventListener('click', openAdminPanel);
-  document.getElementById('adminAddCarBtn').addEventListener('click', () => editFromAdmin(null, true));
-  document.getElementById('adminStockSearch').addEventListener('input', renderAdminPanel);
-  document.querySelectorAll('[data-owner-filter]').forEach(b => b.addEventListener('click', () => {
-    adminFilter = b.dataset.ownerFilter;
-    renderAdminPanel();
-  }));
-  document.getElementById('adminClearFilter').addEventListener('click', () => {
-    adminFilter = 'all';
-    document.getElementById('adminStockSearch').value = '';
-    renderAdminPanel();
-    document.getElementById('adminStockSearch').focus();
-  });
-  document.getElementById('adminExportBtn').addEventListener('click', () => {
-    if (!state.ownerAuthed) return;
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(state.ownerVehicles, null, 2)], { type: 'application/json' }));
-    a.download = 'danny-recond-inventory.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  });
-  document.getElementById('adminImportInput').addEventListener('change', async (event) => {
-    const file = event.target.files?.[0];
-    if (!file || !state.ownerAuthed) return;
-    event.target.value = '';
-    try {
-      if (file.size > 2_000_000) throw Error('Use an inventory export under 2 MB.');
-      const rows = JSON.parse(await file.text());
-      if (!Array.isArray(rows) || !rows.length || rows.length > 500 || rows.some(car => !car || !/^[a-zA-Z0-9_-]{1,90}$/.test(car.id) || typeof car.model !== 'string' || !Array.isArray(car.gallery))) throw Error('Choose a Website Admin inventory export.');
-      if (!state.ownerAuthed) return;
-      const incoming = new Map(rows.map(car => [car.id, car]));
-      if (incoming.size !== rows.length) throw Error('Duplicate ID in inventory.');
-      const ids = new Set([...state.ownerVehicles, ...state.deletedVehicles].map(v => v.id));
-      const additions = rows.filter(v => !ids.has(v.id));
-      if (!additions.length) { showToast('Already in inventory. No cars changed.'); return; }
-      if (!window.confirm(`Import ${additions.length} new cars as local drafts? Existing cars stay unchanged.`)) return;
-      state.ownerVehicles.unshift(...additions.map(car => ({ ...car, _localUnsaved: true })));
-      adminFilter = 'draft';
-      document.getElementById('adminStockSearch').value = '';
-      document.querySelector('[data-admin-tab="stock"]')?.click();
-      renderAdminPanel();
-      showToast('Local drafts only. Open a car to save it.');
-    } catch (e) { showToast(e instanceof SyntaxError ? 'Invalid inventory JSON.' : e.message); }
-  });
-  document.getElementById('adminPublishNowBtn')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    openPublishConfirm(null, 'admin');
-  });
-  document.getElementById('adminInventoryList').addEventListener('click', (e) => {
-    const pb = e.target.closest('[data-admin-publish]'); if (pb) { openPublishConfirm(pb.dataset.adminPublish, 'admin'); return; }
-    const ed = e.target.closest('[data-admin-edit]'); if (ed) { editFromAdmin(ed.dataset.adminEdit); return; }
-    const ps = e.target.closest('[data-admin-poster]'); if (ps) { generateStoryPoster(ps.dataset.adminPoster); return; }
-    const dl = e.target.closest('[data-admin-delete]'); if (dl) openDeleteConfirm(dl.dataset.adminDelete);
-  });
   document.querySelectorAll('[data-owner-section]').forEach(btn => btn.addEventListener('click', () => {
     const section = document.getElementById(btn.dataset.ownerSection);
     section?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
     const focus = btn.dataset.ownerSection === 'ownerPriceField' ? document.getElementById('editPrice') : section;
     focus?.focus?.({ preventScroll: true });
   }));
-  document.querySelectorAll('.admin-tab-btn').forEach((btn) => btn.addEventListener('click', () => {
-    const tab = btn.dataset.adminTab;
-    document.querySelectorAll('.admin-tab-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.adminTab === tab)));
-    document.getElementById('adminWorkspaceScroll').scrollTop = 0;
-    document.getElementById('adminTabStock').classList.toggle('hidden', tab !== 'stock');
-    document.getElementById('adminTabWebsite').classList.toggle('hidden', tab !== 'website');
-    document.getElementById('adminTabBrand').classList.toggle('hidden', tab !== 'brand');
-    if (tab === 'website') {
-      const c = state.siteConfig;
-      document.getElementById('siteEditTitle').value = c.brandTitle; document.getElementById('siteEditSub').value = c.brandSub;
-      document.getElementById('siteEditWa').value = c.whatsapp; document.getElementById('siteEditHours').value = c.hours;
-      document.getElementById('toggleModBudget').checked = c.showBudget; document.getElementById('toggleModHandovers').checked = c.showHandovers;
-      document.getElementById('toggleModTint').checked = c.showTint; document.getElementById('toggleModMap').checked = c.showMap;
-    }
-  }));
-  const syncSite = () => {
-    state.siteConfig.brandTitle = document.getElementById('siteEditTitle').value.trim() || 'DANNY RECOND';
-    state.siteConfig.brandSub = document.getElementById('siteEditSub').value.trim() || 'SELECT';
-    state.siteConfig.whatsapp = document.getElementById('siteEditWa').value.replace(/[^\d]/g, '') || WA_PHONE;
-    state.siteConfig.hours = document.getElementById('siteEditHours').value.trim() || 'Mon–Sat 10–5 · Sun 11–4';
-    state.siteConfig.showBudget = document.getElementById('toggleModBudget').checked; state.siteConfig.showHandovers = document.getElementById('toggleModHandovers').checked;
-    state.siteConfig.showTint = document.getElementById('toggleModTint').checked; state.siteConfig.showMap = document.getElementById('toggleModMap').checked;
-    saveSiteConfig(); applySiteConfig();
-  };
-  ['siteEditTitle', 'siteEditSub', 'siteEditWa', 'siteEditHours'].forEach((id) => document.getElementById(id).addEventListener('input', syncSite));
-  ['toggleModBudget', 'toggleModHandovers', 'toggleModTint', 'toggleModMap'].forEach((id) => document.getElementById(id).addEventListener('change', syncSite));
-  document.querySelectorAll('[data-admin-palette]').forEach((b) => b.addEventListener('click', () => triggerThemeSwitch(b.dataset.adminPalette)));
-  document.getElementById('adminPortraitUpload').addEventListener('change', async (e) => {
-    const f = e.target.files?.[0]; if (!f) return;
-    state.siteConfig.portrait = await uploadMediaToCloudflare(f);
-    saveSiteConfig(); applySiteConfig(); showToast('Portrait preview updated on this device'); e.target.value = '';
-  });
 
   document.getElementById('saveDraftBtn')?.addEventListener('click', async () => {
     const btn = document.getElementById('saveDraftBtn');
@@ -4121,7 +4167,6 @@
   document.getElementById('cancelDeleteConfirmBtn')?.addEventListener('click', closeDeleteConfirm);
   document.getElementById('closeDeleteConfirmBtn')?.addEventListener('click', closeDeleteConfirm);
   document.getElementById('deleteConfirmModal')?.addEventListener('click', (e) => { if (e.target.id === 'deleteConfirmModal') closeDeleteConfirm(); });
-  document.getElementById('adminDeletedList')?.addEventListener('click', async (e) => { const btn = e.target.closest('[data-admin-restore]'); if (btn) await undoDeleteListing(btn.dataset.adminRestore); });
 
   document.getElementById('openCompareModalBtn').addEventListener('click', openCompareModal);
   document.getElementById('compareBody')?.addEventListener('error', (e) => {

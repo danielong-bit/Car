@@ -113,6 +113,16 @@ export default{
    return json({ok:true},200,{'Set-Cookie':`${COOKIE}=${payload}.${signature}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${MAX_AGE}`});
   }
   if(path==='/inventory-workbench.json'){if(!await authenticated(request,env))return json({error:'Please log in.'},401);return protectResponse(await env.ASSETS.fetch(request));}
+  // Owner modal shells are not part of the buyer HTML. Serve the login shell
+  // on demand and never serve or cache the administration shell without auth.
+  if(/^\/owner-ui\/(?:admin|login)(?:\/|$)/.test(path)){
+   if(!['GET','HEAD'].includes(request.method))return json({error:'Method not allowed.'},405);
+   if(/^\/owner-ui\/admin(?:\/|$)/.test(path)&&!await authenticated(request,env))return json({error:'Please log in.'},401);
+   const response=await env.ASSETS.fetch(request);
+   const headers=new Headers(response.headers);
+   for(const [key,value] of Object.entries(privateHeaders))headers.set(key,value);
+   return new Response(request.method==='HEAD'?null:response.body,{status:response.status,statusText:response.statusText,headers});
+  }
   const ownerPage=/^\/(studio|admin|workbench)(\/|\.html(?:\/|$)|$)/.test(path);
   const loginPage=/^\/owner-login(?:\/|$)/.test(path);
   if(ownerPage||loginPage){
@@ -122,6 +132,14 @@ export default{
    return protectResponse(await env.ASSETS.fetch(request));
   }
   const vehiclePage=/^\/(vehicle|stock)\/[^/]+\/?$/.test(path);
+  // Asset names include the CSS content hash. Keep browser caching explicit
+  // even when the generic CSS rule in _headers requests revalidation.
+  if(/^\/assets\/styles\/(?:shared|route|utilities)-[a-f0-9]{16}\.css$/.test(path)&&['GET','HEAD'].includes(request.method)){
+   const asset=await env.ASSETS.fetch(request);
+   if(!asset.ok&&asset.status!==304)return asset;
+   const headers=new Headers(asset.headers);headers.set('Cache-Control','public, max-age=31536000, immutable');
+   return new Response(request.method==='HEAD'||asset.status===304?null:asset.body,{status:asset.status,headers});
+  }
   const publicPage=vehiclePage||(!path.startsWith('/assets/')&&(!/\.[a-z0-9]+$/.test(path)||path.endsWith('.html')));
   const assetHeaders=new Headers(request.headers);
   if(publicPage){assetHeaders.delete('If-None-Match');assetHeaders.delete('If-Modified-Since');}

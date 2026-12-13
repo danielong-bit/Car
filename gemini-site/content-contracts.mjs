@@ -1,4 +1,5 @@
 import {validReportUrl} from './public/inventory-domain.mjs';
+import {normalizeCatalogProfile,normalizeStockRecord} from './public/stock-data.mjs';
 const vehicleKeys=['id','stockId','brand','make','model','variant','body','year','manufactureYear','registrationYear','price','priceRm','monthlyEstimateRm','mileage','mileageKm','engine','engineCc','power','torque','color','exteriorColor','interiorColor','sub','status','websiteHidden','facebookHidden','sample','gallery','galleryUrls','coverImageUrl','coverPhotoId','specs','features','tour','featured','presenter','chassisNumber','chassisCode','conditionType','transmission','fuelType','seats','auctionGrade','interiorGrade','conditionExample','auctionReport','conditionNotes','description','warrantyInfo','location','isFeatured','auctionHouse','gradeVerified','specialBadges','badgeLabel','lowKm','focalX','focalY','zoom','highlights','showroomId','origin'];
 function sameMediaUrl(a,b){
  const sa=String(a||'').trim(),sb=String(b||'').trim();
@@ -31,7 +32,8 @@ export function validateContent(d,publishing=false){
 }
 export function publicContent(d,origin='',opts={}){
  const includeWebsiteHidden=Boolean(opts&&opts.includeWebsiteHidden);
- const result={vehicles:d.vehicles.filter(v=>['available','reserved','sold'].includes(v.status)&&(includeWebsiteHidden||!v.websiteHidden)&&(v.status!=='sold'||d.homepage?.showSoldVehicles)).map(v=>{
+ const profile=normalizeCatalogProfile(d.profile);
+ const result={vehicles:d.vehicles.filter(v=>['available','reserved','sold'].includes(v.status)&&(includeWebsiteHidden||!v.websiteHidden)&&(v.status!=='sold'||d.homepage?.showSoldVehicles)).map(normalizeStockRecord).map(v=>{
   const clean=Object.fromEntries(vehicleKeys.filter(k=>k in v).map(k=>[k,v[k]]));
   const report=v.auctionReport;
   const reportUrl=typeof report==='string'?report:report?.url;
@@ -53,7 +55,7 @@ export function publicContent(d,origin='',opts={}){
    if(visiblePhotos[0]?.id)clean.coverPhotoId=String(visiblePhotos[0].id);
   }
   return clean;
- }),homepage:d.homepage||{},finance:d.finance||{},profile:Object.fromEntries(['name','phone','email','location','locations','intro','tiktok','facebook','rednote','photo','facebookPixelId','facebookPageId'].filter(k=>k in(d.profile||{})).map(k=>[k,d.profile[k]])),stories:(d.stories||[]).filter(s=>s.published!==false&&s.consent==='approved').map(s=>Object.fromEntries(['id','title','caption','image','videoUrl','mediaType','date','vehicleId','published','consent'].filter(k=>k in s).map(k=>[k,s[k]]))),tintPackages:(d.tintPackages||[]).filter(p=>p.published!==false)};
+ }),homepage:d.homepage||{},finance:d.finance||{},profile:Object.fromEntries(['name','phone','email','location','locations','intro','tiktok','facebook','rednote','photo','facebookPixelId','facebookPageId'].filter(k=>k in profile).map(k=>[k,profile[k]])),stories:(d.stories||[]).filter(s=>s.published!==false&&s.consent==='approved').map(s=>Object.fromEntries(['id','title','caption','image','videoUrl','mediaType','date','vehicleId','published','consent'].filter(k=>k in s).map(k=>[k,s[k]]))),tintPackages:(d.tintPackages||[]).filter(p=>p.published!==false)};
  const absolute=x=>typeof x==='string'&&x.startsWith('/assets/uploads/')?origin+x:Array.isArray(x)?x.map(absolute):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,absolute(v)])):x;
  return absolute(result);
 }

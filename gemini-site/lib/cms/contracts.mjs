@@ -1,4 +1,5 @@
 import {normalizeVehicle,vehicleIssues,validReportUrl} from '../../public/inventory-domain.mjs';
+import {normalizeCatalogProfile} from '../../public/stock-data.mjs';
 export const authorize = (user, email) => Boolean(user?.email && email && user.email.trim().toLowerCase() === email.trim().toLowerCase());
 export function safeMediaUrl(value) {
   return typeof value === 'string' && ((/^\/(assets|api\/cms\/media)\/[a-zA-Z0-9_./%-]+$/.test(value) && !value.includes('..')) || /^https:\/\/[a-zA-Z0-9.-]+\/[a-zA-Z0-9_./%?=&+-]+$/.test(value));
@@ -25,7 +26,7 @@ export function publicDocument(d, opts = {}) {
     const visible={...v,auctionReport:!hideReport&&validReportUrl(report?.url)?report:null,gallery,galleryUrls,coverImageUrl:galleryUrls[0]||'',tour:{page:v.tour?.page,hotspots:[]}};
     return Object.fromEntries(vehicleKeys.filter(k=>k in visible).map(k=>[k,visible[k]]));
   });
-  return {vehicles,stories:(d.stories||[]).filter(s=>s.published&&s.consent==='approved').map(({id,title,caption,image,videoUrl,mediaType,vehicleId,date,hiddenFaces})=>({id,title,caption,image,videoUrl,mediaType,vehicleId,date,hiddenFaces})),tintPackages:Array.isArray(d.tintPackages)?d.tintPackages:undefined,homepage:d.homepage||{},profile:d.profile||{},finance:d.finance||{},articles:(d.articles||[]).filter(a=>a.published).map(({id,title,body})=>({id,title,body}))};
+  return {vehicles,stories:(d.stories||[]).filter(s=>s.published&&s.consent==='approved').map(({id,title,caption,image,videoUrl,mediaType,vehicleId,date,hiddenFaces})=>({id,title,caption,image,videoUrl,mediaType,vehicleId,date,hiddenFaces})),tintPackages:Array.isArray(d.tintPackages)?d.tintPackages:undefined,homepage:d.homepage||{},profile:normalizeCatalogProfile(d.profile),finance:d.finance||{},articles:(d.articles||[]).filter(a=>a.published).map(({id,title,body})=>({id,title,body}))};
 }
 export function validateDocument(d, publishing=false) {
   const e=[];

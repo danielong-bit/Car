@@ -43,6 +43,7 @@
     "esbuild": "^0.28.0",
     "jsdom": "^26.1.0",
     "tailwindcss": "^4.3.3",
+    "tailwindcss-legacy": "npm:tailwindcss@3.4.17",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"
   }

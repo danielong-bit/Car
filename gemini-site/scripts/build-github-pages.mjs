@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {transform} from 'esbuild';
+import {createBuyerCssBundler, precompileHomeUtilities, replaceRuntimeTailwind} from './build-buyer-css.mjs';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outputDirectory = path.resolve(projectRoot, process.env.PAGES_OUTPUT || 'dist-pages');
@@ -466,6 +467,7 @@ for (const entry of await readdir(outputDirectory)) {
     await unlink(path.join(outputDirectory, entry)).catch(() => {});
   }
 }
+await rm(path.join(outputDirectory, 'assets', 'styles'), {recursive: true, force: true});
 await prepareExhibition();
 await copyPublicAssets();
 await ensureTintCarAssets();
@@ -501,10 +503,22 @@ for (const vehicle of publicData.vehicles) {
   });
 }
 
-for (const page of pages) {
+const buyerCss = createBuyerCssBundler({directory: outputDirectory, prefixRootPath, baseWithoutTrailingSlash});
+const renderedPages = await Promise.all(pages.map(async page => ({
+  ...page,
+  html: await renderTemplate(page.template, {route: page.route, title: page.title, bundleCss: false}),
+})));
+for (const page of await buyerCss.render(renderedPages)) {
   const destination = path.join(outputDirectory, page.file);
   await mkdir(path.dirname(destination), {recursive: true});
-  const html = await renderTemplate(page.template, {route: page.route, title: page.title});
+  let html = page.html;
+  if (page.template === 'index.html') {
+    const utilityCss = await precompileHomeUtilities({
+      projectRoot,
+      html: html.replace(/<script>window\.SITE_BASE=[\s\S]*?<\/script>/, ''),
+    });
+    html = replaceRuntimeTailwind(html, await buyerCss.utilities(utilityCss));
+  }
   await writeFile(destination, html);
 }
 

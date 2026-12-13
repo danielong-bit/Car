@@ -1,5 +1,6 @@
 import {normalizeBrandFilters} from './inventory-brand-filters.mjs?v=stock-20261019d';
 import {tintPackages as defaultTintPackages} from './tint-packages.mjs';
+import {normalizeCatalogProfile,normalizeStockRecord} from './stock-data.mjs';
 export const STATUSES=['draft','available','reserved','sold','unavailable','archived'];
 export const GRADES=['','S','6','5','4.5','4','3.5','R','RA'];
 export const INTERIORS=['','A','B','C','D'];
@@ -56,7 +57,7 @@ export function resolveCoverPhotoUrl(gallery=[],savedCover='',savedCoverId=''){
  return resolveCoverPhoto(gallery,savedCoverId,savedCover).url;
 }
 export function normalizeVehicle(input={}){
- const v=structuredClone(input),grade=splitGrade(v.auctionGrade),source=v.gallery||v.galleryUrls?.map(url=>({url}))||[];
+ const v=normalizeStockRecord(structuredClone(input)),grade=splitGrade(v.auctionGrade),source=v.gallery||v.galleryUrls?.map(url=>({url}))||[];
  const gallery=source.map((m,i)=>typeof m==='string'?{id:'photo-'+i,url:m,visible:true}:({...m}));
  // Old feature photographs become ordinary gallery photos before pins are retired.
  for(const h of v.tour?.hotspots||[])if(h.imageSrc&&!gallery.some(m=>sameMediaUrl(m.url,h.imageSrc)))gallery.push({id:'legacy-'+gallery.length,url:h.imageSrc,category:h.label||'Detail',visible:true});
@@ -127,7 +128,7 @@ export function normalizeDocument(d={}){
   stories:(d.stories||[]).map(normalizeStory),
   tintPackages:sourceTint.map(normalizeTintPackage),
   homepage,
-  profile:{...d.profile,intro:String(d.profile?.intro||'').replace(/\brecon\b/gi,'recond')},
+  profile:{...normalizeCatalogProfile(d.profile),intro:String(d.profile?.intro||'').replace(/\brecon\b/gi,'recond')},
   finance:financeSettings(d.finance)
  };
 }

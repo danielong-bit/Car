@@ -1099,9 +1099,9 @@ test('Webpage calcMonthly and Facebook Catalog Feed estimate agree on 525Li RM 3
 });
 
 test('Homepage bulk Publish Live is rerouted to Owner Studio and unpublished photo, note, and draft-only car survive homepage publish', async () => {
-  // 1. Verify templates/index.html has real Publish to website button in Admin (not Publish in Studio link)
-  const indexHtml = await fs.readFile(path.join(siteRoot, 'templates/index.html'), 'utf8');
-  assert.match(indexHtml, /<button\s+id="adminPublishNowBtn"[^>]*>[\s\S]*?Publish to website[\s\S]*?<\/button>/, 'Admin publish button must be a real Publish to website button');
+  // 1. Verify the on-demand Admin shell has a real Publish to website button.
+  const adminHtml = await fs.readFile(path.join(siteRoot, 'public/owner-ui/admin/index.html'), 'utf8');
+  assert.match(adminHtml, /<button\s+id="adminPublishNowBtn"[^>]*>[\s\S]*?Publish to website[\s\S]*?<\/button>/, 'Admin publish button must be a real Publish to website button');
 
   // 2. Seed ShowroomContent with a published car, then save Studio draft with unpublished photo + note + draft-only car
   const storage = makeMemoryStorage();
@@ -2183,7 +2183,8 @@ test('Detail modal ArrowRight/ArrowLeft steps photos and never switches cars (ca
 
 test('Delete works even when live listing is missing from Studio draft, and Undo restores it from toast or Admin Deleted list', async () => {
   const indexHtml = await fs.readFile(path.join(siteRoot, 'templates/index.html'), 'utf8');
-  assert.ok(indexHtml.includes('id="adminDeletedSection"') && indexHtml.includes('id="adminDeletedList"'), 'templates/index.html must include Admin Deleted Listings section');
+  const adminHtml = await fs.readFile(path.join(siteRoot, 'public/owner-ui/admin/index.html'), 'utf8');
+  assert.ok(adminHtml.includes('id="adminDeletedSection"') && adminHtml.includes('id="adminDeletedList"'), 'Website Admin shell must include the Deleted Listings section');
   assert.ok(indexHtml.includes('z-[70]') && indexHtml.includes('pointer-events-auto'), 'Toast undo button must be above modals and clickable');
 
   const scriptSrc = await fs.readFile(path.join(siteRoot, 'public/apple-showroom.js'), 'utf8');

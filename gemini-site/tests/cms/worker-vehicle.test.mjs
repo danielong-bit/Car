@@ -63,3 +63,23 @@ test('publication failure never falls back to outdated public photos',async()=>{
  const response=await worker.fetch(new Request('https://example.com/'),env);
  assert.equal(response.status,503);assert.equal(response.headers.get('Cache-Control'),'no-store');assert.doesNotMatch(await response.text(),/CMS_DATA|static-build/);
 });
+
+
+test('versioned shared buyer styles cache immutably and missing styles do not',async()=>{
+ const env={ASSETS:{fetch:async request=>{
+  const path=new URL(request.url).pathname;
+  if(path.includes('deadbeef'))return new Response('missing',{status:404});
+  const status=request.headers.has('if-none-match')?304:200;
+  return new Response(status===304?null:'.demo{color:red}',{status,headers:{'Content-Type':'text/css','Cache-Control':'no-cache',ETag:'css-build'}});
+ }}};
+ const asset='/assets/styles/shared-0123456789abcdef.css';
+ const r=await worker.fetch(new Request('https://example.com'+asset),env);
+ assert.equal(r.status,200);
+ assert.equal(r.headers.get('Cache-Control'),'public, max-age=31536000, immutable');
+ assert.equal(r.headers.get('ETag'),'css-build');
+ const notModified=await worker.fetch(new Request('https://example.com'+asset,{headers:{'If-None-Match':'css-build'}}),env);
+ assert.equal(notModified.status,304);
+ assert.match(notModified.headers.get('Cache-Control'),/immutable/);
+ assert.equal((await worker.fetch(new Request('https://example.com/style.css'),env)).headers.get('Cache-Control'),'no-cache');
+ assert.equal((await worker.fetch(new Request('https://example.com/assets/styles/shared-deadbeef01234567.css'),env)).headers.get('Cache-Control'),null);
+});
