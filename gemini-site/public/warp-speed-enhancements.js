@@ -333,6 +333,36 @@
           '  #detailModal #detailFullLink{display:none !important;}',
           '  #showroomMapPanel > summary{pointer-events:none;list-style:none;font-size:.95rem !important;font-weight:700 !important;margin-bottom:8px;}',
           '  #showroomMapPanel > summary::after,#showroomMapPanel > summary::-webkit-details-marker{display:none !important;}',
+          '}',
+
+          /* 7. Silky Apple/Porsche-grade directional transitions (uses CSS `translate` so `transform: scale(zoom)` is never overridden) */
+          '@keyframes dannyGlideNext{0%{opacity:0;translate:22px 0;}100%{opacity:1;translate:0 0;}}',
+          '@keyframes dannyGlidePrev{0%{opacity:0;translate:-22px 0;}100%{opacity:1;translate:0 0;}}',
+          '@keyframes dannySoftFade{0%{opacity:0;translate:0 6px;}100%{opacity:1;translate:0 0;}}',
+          '@keyframes dannyHeroTextIn{0%{opacity:0;translate:0 10px;}100%{opacity:1;translate:0 0;}}',
+          '#heroImage.danny-glide-next{animation:dannyGlideNext .44s cubic-bezier(.22,1,.36,1) both;}',
+          '#heroImage.danny-glide-prev{animation:dannyGlidePrev .44s cubic-bezier(.22,1,.36,1) both;}',
+          '#heroVehicleInfo.danny-text-in,#heroPrice.danny-text-in{animation:dannyHeroTextIn .38s cubic-bezier(.22,1,.36,1) both;}',
+          '#detailImage.danny-glide-next{animation:dannyGlideNext .28s cubic-bezier(.22,1,.36,1) both;}',
+          '#detailImage.danny-glide-prev{animation:dannyGlidePrev .28s cubic-bezier(.22,1,.36,1) both;}',
+          '#detailImage.danny-soft-fade{animation:dannySoftFade .24s cubic-bezier(.22,1,.36,1) both;}',
+          '#detailModal .quick-car-info.danny-glide-next{animation:dannyGlideNext .32s cubic-bezier(.22,1,.36,1) both;}',
+          '#detailModal .quick-car-info.danny-glide-prev{animation:dannyGlidePrev .32s cubic-bezier(.22,1,.36,1) both;}',
+          /* 8. Restored Apple x Porsche signature micro-interactions (spotlight, tactile spring, scroll reveal, border-beam) */
+          '.bento-tile.no-tilt::after{opacity:0;transition:opacity .35s ease;background:radial-gradient(420px circle at var(--tx,50%) var(--ty,50%),rgba(255,255,255,.11),transparent 62%) !important;}',
+          'html:not(.dark) .bento-tile.no-tilt::after{background:radial-gradient(420px circle at var(--tx,50%) var(--ty,50%),rgba(15,23,42,.055),transparent 62%) !important;}',
+          '.bento-tile.no-tilt:hover::after{opacity:1 !important;}',
+          '#heroInspectBtn,#heroWhatsappLink,#bentoFilterJumpBtn,.showroom-card-actions button{transition:transform .24s cubic-bezier(.22,1,.36,1),box-shadow .24s ease,background-color .22s ease,border-color .22s ease !important;}',
+          '#heroInspectBtn:active,#heroWhatsappLink:active,#bentoFilterJumpBtn:active,.showroom-card-actions button:active{transform:scale(.965) !important;}',
+          '#heroInspectBtn{position:relative;isolation:isolate;box-shadow:0 10px 28px -8px rgba(0,0,0,.45);}',
+          '#heroInspectBtn:hover{box-shadow:0 14px 34px -8px rgba(255,255,255,.28);}',
+          '.danny-reveal-ready{opacity:0;translate:0 16px;transition:opacity .52s cubic-bezier(.22,1,.36,1),translate .52s cubic-bezier(.22,1,.36,1);}',
+          '.danny-reveal-ready.danny-revealed{opacity:1;translate:0 0;}',
+          '#showroomTabs button,#categoryPills button,#detailGalleryTabs button{transition:transform .22s cubic-bezier(.22,1,.36,1),background-color .22s ease,color .22s ease,box-shadow .22s ease,border-color .22s ease !important;}',
+          '#showroomTabs button:active,#categoryPills button:active,#detailGalleryTabs button:active{transform:scale(.96) !important;}',
+          '@media (prefers-reduced-motion: reduce){',
+          '  .danny-reveal-ready{opacity:1 !important;translate:none !important;transition:none !important;}',
+          '  #heroImage.danny-glide-next,#heroImage.danny-glide-prev,#heroVehicleInfo.danny-text-in,#heroPrice.danny-text-in,#detailImage.danny-glide-next,#detailImage.danny-glide-prev,#detailImage.danny-soft-fade,#detailModal .quick-car-info.danny-glide-next,#detailModal .quick-car-info.danny-glide-prev{animation:none !important;}',
           '}'
         ].join('');
         document.head.appendChild(st);
@@ -456,6 +486,172 @@
           window.location.reload();
         });
         ownerBar.appendChild(outBtn);
+      }
+
+      // Smooth directional transitions for Hero car switch, Quick View car switch, and Quick View photo switch
+      // + preloading adjacent Hero covers so pressing right/left arrows never flashes blank.
+      const replayAnim = (el, cls) => {
+        if (!el) return;
+        el.classList.remove('danny-glide-next', 'danny-glide-prev', 'danny-soft-fade', 'danny-text-in');
+        void el.offsetWidth;
+        el.classList.add(cls);
+      };
+
+      let heroDir = 1;
+      const heroDock = document.getElementById('heroSwitcherDock');
+      heroDock?.addEventListener('click', (e) => {
+        const btn = e.target.closest?.('[data-hero-step]');
+        if (btn) heroDir = Number(btn.dataset.heroStep) < 0 ? -1 : 1;
+      }, true);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { heroDir = -1; detailPhotoDir = -1; }
+        else if (e.key === 'ArrowRight') { heroDir = 1; detailPhotoDir = 1; }
+      }, true);
+
+      const heroImg = document.getElementById('heroImage');
+      let lastHeroSrc = heroImg?.getAttribute('src') || '';
+      const preloadedHero = new Set();
+      const warmHeroNeighbors = () => {
+        if (navigator.connection?.saveData || !cachedVehicles.length || !heroImg) return;
+        const curSrc = (heroImg.getAttribute('src') || '').split('?')[0];
+        const idx = cachedVehicles.findIndex((v) => v.image && v.image.split('?')[0] === curSrc);
+        if (idx < 0) return;
+        [-1, 1, 2].forEach((offset) => {
+          const target = cachedVehicles[(idx + offset + cachedVehicles.length) % cachedVehicles.length];
+          if (target?.image && !preloadedHero.has(target.image)) {
+            preloadedHero.add(target.image);
+            const pre = new Image();
+            pre.decoding = 'async';
+            pre.src = target.image;
+          }
+        });
+      };
+      if (heroImg) {
+        new MutationObserver(() => {
+          const nextSrc = heroImg.getAttribute('src') || '';
+          if (!nextSrc || nextSrc === lastHeroSrc) return;
+          const hadPrev = Boolean(lastHeroSrc);
+          lastHeroSrc = nextSrc;
+          if (hadPrev) {
+            replayAnim(heroImg, heroDir < 0 ? 'danny-glide-prev' : 'danny-glide-next');
+            replayAnim(document.getElementById('heroVehicleInfo'), 'danny-text-in');
+            replayAnim(document.getElementById('heroPrice'), 'danny-text-in');
+          }
+          warmHeroNeighbors();
+        }).observe(heroImg, { attributes: true, attributeFilter: ['src'] });
+        document.addEventListener('danny:vehicles-ready', warmHeroNeighbors);
+        ensureVehicles().then(warmHeroNeighbors).catch(() => {});
+      }
+
+      let detailCarDir = 1;
+      let detailPhotoDir = 0;
+      document.getElementById('detailPrevCarBtn')?.addEventListener('click', () => { detailCarDir = -1; detailPhotoDir = -1; }, true);
+      document.getElementById('detailNextCarBtn')?.addEventListener('click', () => { detailCarDir = 1; detailPhotoDir = 1; }, true);
+      document.getElementById('detailPrevPhotoBtn')?.addEventListener('click', () => { detailPhotoDir = -1; }, true);
+      document.getElementById('detailNextPhotoBtn')?.addEventListener('click', () => { detailPhotoDir = 1; }, true);
+      document.getElementById('detailGalleryThumbs')?.addEventListener('click', () => { detailPhotoDir = 0; }, true);
+
+      let lastModalCarId = '';
+      if (detailModal) {
+        new MutationObserver(() => {
+          const isOpen = detailModal.classList.contains('open');
+          const curId = detailModal.dataset.vehicleId || '';
+          if (isOpen && curId && lastModalCarId && curId !== lastModalCarId) {
+            replayAnim(detailModal.querySelector('.quick-car-info'), detailCarDir < 0 ? 'danny-glide-prev' : 'danny-glide-next');
+          }
+          lastModalCarId = isOpen ? curId : '';
+        }).observe(detailModal, { attributes: true, attributeFilter: ['class', 'data-vehicle-id'] });
+      }
+
+      if (img) {
+        let lastDetailImgSrc = img.getAttribute('src') || '';
+        new MutationObserver(() => {
+          const nextSrc = img.getAttribute('src') || '';
+          if (!nextSrc || nextSrc === lastDetailImgSrc) return;
+          const hadPrev = Boolean(lastDetailImgSrc);
+          lastDetailImgSrc = nextSrc;
+          if (hadPrev) {
+            const cls = detailPhotoDir < 0 ? 'danny-glide-prev' : (detailPhotoDir > 0 ? 'danny-glide-next' : 'danny-soft-fade');
+            replayAnim(img, cls);
+          }
+        }).observe(img, { attributes: true, attributeFilter: ['src'] });
+      }
+
+      // Restored Apple x Porsche micro-interactions (desktop pointer spotlight, subtle magnetic CTAs, smooth scroll-reveal)
+      const isFinePointer = typeof window.matchMedia === 'function'
+        && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        && !/jsdom/i.test(navigator.userAgent || '');
+
+      if (isFinePointer) {
+        // 1. Cursor-following glass spotlight on all Bento tiles
+        document.querySelectorAll('.bento-tile').forEach((tile) => {
+          let raf = 0;
+          tile.addEventListener('pointermove', (e) => {
+            if (raf) return;
+            raf = requestAnimationFrame(() => {
+              raf = 0;
+              const r = tile.getBoundingClientRect();
+              tile.style.setProperty('--tx', `${Math.round(e.clientX - r.left)}px`);
+              tile.style.setProperty('--ty', `${Math.round(e.clientY - r.top)}px`);
+            });
+          }, { passive: true });
+        });
+
+        // 2. Subtle magnetic spring pull (max 4px) on hero & primary CTA buttons
+        const bindMagnetic = (el) => {
+          if (!el || el.dataset.dannyMagnetic) return;
+          el.dataset.dannyMagnetic = '1';
+          el.addEventListener('pointermove', (e) => {
+            const r = el.getBoundingClientRect();
+            const dx = ((e.clientX - r.left) / r.width - 0.5) * 8;
+            const dy = ((e.clientY - r.top) / r.height - 0.5) * 6;
+            el.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
+          }, { passive: true });
+          el.addEventListener('pointerleave', () => { el.style.translate = '0px 0px'; }, { passive: true });
+        };
+        ['heroInspectBtn', 'heroWhatsappLink', 'bentoFilterJumpBtn', 'detailWhatsappLink'].forEach((id) => {
+          bindMagnetic(document.getElementById(id));
+        });
+      }
+
+      // 3. Smooth staggered scroll-reveal for Bento tiles & Stock cards (safe in real browsers, skipped in jsdom/reduced-motion)
+      const canReveal = typeof IntersectionObserver === 'function'
+        && !/jsdom/i.test(navigator.userAgent || '')
+        && !(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      if (canReveal) {
+        const revObs = new IntersectionObserver((entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) {
+              en.target.classList.add('danny-revealed');
+              revObs.unobserve(en.target);
+            }
+          });
+        }, { threshold: 0.06, rootMargin: '0px 0px -24px 0px' });
+
+        const attachReveal = (nodes) => {
+          let delayIdx = 0;
+          nodes.forEach((node) => {
+            if (!node || node.dataset.dannyRevealBound) return;
+            node.dataset.dannyRevealBound = '1';
+            const rect = node.getBoundingClientRect();
+            if (rect.top < window.innerHeight * 0.92) return; // already visible above fold
+            node.classList.add('danny-reveal-ready');
+            node.style.transitionDelay = `${Math.min(delayIdx * 45, 220)}ms`;
+            delayIdx += 1;
+            revObs.observe(node);
+          });
+        };
+
+        attachReveal(document.querySelectorAll('.bento-tile'));
+        const grid = document.getElementById('vehicleGrid');
+        if (grid) {
+          attachReveal(grid.querySelectorAll('article, .showroom-card'));
+          new MutationObserver(() => {
+            attachReveal(grid.querySelectorAll('article, .showroom-card'));
+          }).observe(grid, { childList: true });
+        }
       }
 
     }
