@@ -5,6 +5,30 @@ const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status
 const CHUNK=60000;
 const MEDIA_CLEANUP_BATCH=25;
 const MEDIA_CLEANUP_QUEUE_KEY='pending-media-cleanup';
+const FACEBOOK_PROFILE_FIELDS=['facebookPixelId','facebookPageId'];
+
+// Compare owner documents, not the public projection; sort object keys but
+// preserve meaningful array ordering (gallery, featured stock, and stories).
+function ownerDocumentKey(doc){
+ return JSON.stringify(doc,(_key,value)=>value&&typeof value==='object'&&!Array.isArray(value)
+  ?Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]])):value);
+}
+function preserveFacebookFields(website,current){
+ const restored=structuredClone(website);
+ const copy=(target,source,keys)=>{
+  for(const key of keys){
+   if(source&&Object.hasOwn(source,key))target[key]=source[key];
+   else delete target[key];
+  }
+ };
+ if(restored.profile||current.profile)copy(restored.profile??={},current.profile,FACEBOOK_PROFILE_FIELDS);
+ const currentVehicles=new Map(current.vehicles.map(v=>[v.id,v]));
+ for(const vehicle of restored.vehicles){
+  const live=currentVehicles.get(vehicle.id);
+  if(live)copy(vehicle,live,['facebookHidden']);
+ }
+ return restored;
+}
 export class ShowroomContent{
  constructor(ctx,env){this.storage=ctx.storage;this.env=env;}
  async read(key){const meta=await this.storage.get(key);if(!meta)return null;let text='';for(let i=0;i<meta.chunks;i++)text+=await this.storage.get(key+':'+i);return JSON.parse(text);}
@@ -107,8 +131,13 @@ export class ShowroomContent{
      }
      return merged;
     };
-    let input=path.endsWith('/rollback')?prevBefore?.document:body.document;
+    const isRollback=path==='/api/owner/rollback';
+    if(isRollback&&!prevBefore?.document)return json({error:'No previous website publication to restore.'},400);
+    let input=isRollback
+     ?(published?.document?preserveFacebookFields(prevBefore.document,published.document):prevBefore.document)
+     :body.document;
     let draftInput=input;
+    let facebookOnly=facebookSettings;
     let draftOnlyQuickEdit=false;
     if(body.scope&&path==='/api/owner/content'){
      try{
@@ -154,7 +183,7 @@ export class ShowroomContent{
        const patch=body.patch;
        const keys=patch&&typeof patch==='object'&&!Array.isArray(patch)?Object.keys(patch):[];
        if(Object.keys(body.scope).length!==1||Object.hasOwn(body,'document')||Object.hasOwn(body,'item')||
-          !keys.length||keys.some(k=>!['facebookPixelId','facebookPageId'].includes(k)||typeof patch[k]!=='string')){
+          !keys.length||keys.some(k=>!FACEBOOK_PROFILE_FIELDS.includes(k)||typeof patch[k]!=='string')){
         throw Error('Provide only the Meta Pixel ID and/or Facebook Page ID.');
        }
        draftInput=structuredClone(old?.document||baseline);
@@ -166,6 +195,7 @@ export class ShowroomContent{
       }else if(isFieldPatch){
        const allowedFields=fields.filter(f=>typeof f==='string'&&f&&!['id','__proto__','constructor','prototype'].includes(f));
        if(!allowedFields.length)throw Error('Choose a valid field to publish.');
+       facebookOnly=collection==='vehicles'&&allowedFields.length===1&&allowedFields[0]==='facebookHidden';
        const patchSource=(body.patch&&typeof body.patch==='object'&&!Array.isArray(body.patch))
         ?body.patch
         :(draftInput?.[collection]||[]).find(x=>x&&x.id===id);
@@ -234,17 +264,16 @@ export class ShowroomContent{
     const snapshot={document:input,revision:(old?.revision||0)+1,updatedAt:new Date().toISOString()};
     if(effectivePublish){
      const files=referencedMedia(publicContent(input,'',{includeWebsiteHidden:true}));for(const file of files){if(!await store.storage.get('media:'+file)){const existing=await this.env.ASSETS.fetch(new URL(file,request.url));if(!existing.ok)return json({error:'An uploaded file is missing. Re-upload it before publishing.'},400);}}
-     if(published)await store.write('previous',published);await store.write('published',snapshot);await store.storage.put('public-media',files);
+     // A Facebook-only change must not consume the website's undo slot.
+     if(published&&!facebookOnly)await store.write('previous',published);
+     await store.write('published',snapshot);await store.storage.put('public-media',files);
     }
-    const isRollback=path.endsWith('/rollback');
     const keptDraftDoc=isRollback&&old?.document?old.document:(body.scope?draftInput:input);
-    if(effectivePublish&&prevBefore?.document){
+    if(effectivePublish&&!facebookOnly&&prevBefore?.document){
      const keep=new Set([...referencedMedia(input),...referencedMedia(published?.document),...referencedMedia(keptDraftDoc)]);
      removedMedia=referencedMedia(prevBefore.document).filter(f=>!keep.has(f));
     }
-    // A draft-only car disappears from publicContent, but must not disappear from the owner's pending state.
-    const pendingChanges=facebookSettings?JSON.stringify(keptDraftDoc)!==JSON.stringify(input):
-     path==='/api/owner/content'?true:(draftOnlyQuickEdit?true:((isRollback||body.scope)?JSON.stringify(publicContent(keptDraftDoc,'',{includeWebsiteHidden:true}))!==JSON.stringify(publicContent(input,'',{includeWebsiteHidden:true})):false));
+    const pendingChanges=!effectivePublish||ownerDocumentKey(keptDraftDoc)!==ownerDocumentKey(input);
     await store.write('draft',{...snapshot,document:keptDraftDoc,pendingChanges});return json({ok:true,revision:snapshot.revision,updatedAt:snapshot.updatedAt,pendingChanges,published:effectivePublish,draftOnly:draftOnlyQuickEdit});
    });
    if(result.ok&&removedMedia.length){
