@@ -620,21 +620,36 @@ body.exhibition-detail .mobile-wa-fab {
   display: none !important;
 }
 
-/* A single sign-off on every buyer route. Navigation comes before staff tools. */
+/* A single sign-off on every buyer route. Obsidian luxury bookend with Ghost Fibers aura. */
 #siteFooter[data-dr-footer] {
+  position: relative;
+  overflow: hidden;
   content-visibility: visible;
-  margin-top: clamp(24px,4vw,60px);
-  background: var(--drs-hdr-drawer-bg);
-  color: var(--drs-hdr-fg);
+  margin-top: clamp(40px,5vw,76px);
+  background: #0a0c10;
+  color: #f4f5f7;
   font-family: var(--dr-font-ui,system-ui);
-  border-top: 1px solid var(--drs-hdr-border);
+  border-top: 1px solid rgba(255,255,255,.09);
   text-align: left;
 }
+#siteFooter[data-dr-footer]::before {
+  content: "";
+  position: absolute;
+  inset: -40% -10% auto -10%;
+  height: 240px;
+  background:
+    radial-gradient(50% 100% at 16% 50%, rgba(56,189,248,.13), transparent 70%),
+    radial-gradient(45% 90% at 84% 40%, rgba(16,185,129,.10), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
 #siteFooter .drf-inner {
+  position: relative;
+  z-index: 1;
   width: min(100%,1280px);
   box-sizing: border-box;
   margin-inline: auto;
-  padding: clamp(22px,3vw,44px) clamp(16px,4vw,48px) calc(16px + env(safe-area-inset-bottom,0px));
+  padding: clamp(32px,4.5vw,56px) clamp(18px,4vw,48px) calc(24px + env(safe-area-inset-bottom,0px));
 }
 #siteFooter .drf-inner :is(a,button) {
   box-sizing: border-box;
@@ -654,6 +669,7 @@ body.exhibition-detail .mobile-wa-fab {
   padding: 0;
   border: 0;
   background: transparent;
+  transition: color .18s ease, background-color .18s ease, border-color .18s ease, transform .18s ease;
 }
 #siteFooter .drf-inner [hidden] { display: none; }
 #siteFooter .drf-signature, #siteFooter .drf-utility {
@@ -661,43 +677,99 @@ body.exhibition-detail .mobile-wa-fab {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 14px 20px;
 }
-#siteFooter .drf-signature { font: 660 clamp(1.22rem,2.4vw,1.7rem)/1.18 var(--dr-font-display,system-ui); letter-spacing: -.041em; }
-#siteFooter .drf-brand > span > span { color: var(--drs-hdr-muted); font-weight: 450; }
-#siteFooter .drf-brand img { width: 1.55em; height: 1.15em; object-fit: contain; flex-shrink: 0; }
+#siteFooter .drf-signature {
+  font: 680 clamp(1.25rem,2.4vw,1.65rem)/1.18 var(--dr-font-display,system-ui);
+  letter-spacing: -.038em;
+  color: #ffffff;
+}
+#siteFooter .drf-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+#siteFooter .drf-brand > span > span { color: rgba(255,255,255,.58); font-weight: 450; }
+#siteFooter .drf-brand img {
+  width: 1.65em;
+  height: 1.2em;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: brightness(0) invert(1);
+}
+#siteFooter .drf-meta {
+  margin-top: 8px;
+  font-size: .84rem;
+  font-weight: 450;
+  letter-spacing: .01em;
+  color: rgba(255,255,255,.55);
+}
 #siteFooter .drf-signature #footerChat {
-  font-size: .9375rem;
-  font-weight: 560;
-  letter-spacing: normal;
+  font-size: .9rem;
+  font-weight: 680;
+  letter-spacing: -.01em;
   justify-content: center;
-  background: var(--drs-hdr-wa-bg);
-  color: var(--drs-hdr-wa-fg);
-  padding: 10px 18px;
-  border-radius: 99px;
+  background: #10b981;
+  color: #05130d;
+  padding: 10px 22px;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px -6px rgba(16,185,129,.42);
+}
+#siteFooter .drf-signature #footerChat:hover {
+  background: #34d399;
+  text-decoration: none;
+  transform: translateY(-1px);
 }
 #siteFooter .drf-links {
-  margin-block: clamp(12px,2vw,26px);
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr));
-  gap: 0 10px;
-  font-size: .9375rem;
-  font-weight: 500;
-  line-height: 1.36;
-}
-#siteFooter .drf-utility {
-  border-top: 1px solid var(--drs-hdr-border);
-  color: var(--drs-hdr-muted);
-  padding-top: 10px;
-  font-size: .875rem;
+  margin-block: clamp(22px,3vw,32px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: .9rem;
+  font-weight: 550;
   line-height: 1.35;
 }
-#siteFooter .drf-inner :focus-visible { outline: 3px solid var(--drs-hdr-accent); outline-offset: 2px; border-radius: 6px; }
-#siteFooter .drf-inner :is(a,button):hover { text-decoration: underline; text-underline-offset: .2em; }
-#siteFooter .drf-signature #footerChat:hover { background: var(--drs-hdr-wa-bg-hover); }
+#siteFooter .drf-links a {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.09);
+  color: rgba(255,255,255,.86);
+}
+#siteFooter .drf-links a:hover {
+  background: rgba(255,255,255,.11);
+  border-color: rgba(255,255,255,.22);
+  color: #ffffff;
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+#siteFooter .drf-utility {
+  border-top: 1px solid rgba(255,255,255,.09);
+  color: rgba(255,255,255,.52);
+  padding-top: 18px;
+  font-size: .84rem;
+  line-height: 1.35;
+}
+#siteFooter .drf-utility :is(a,button) {
+  padding: 6px 14px;
+  min-height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.03);
+  color: rgba(255,255,255,.68);
+}
+#siteFooter .drf-utility :is(a,button):hover {
+  background: rgba(255,255,255,.10);
+  border-color: rgba(255,255,255,.22);
+  color: #ffffff;
+  text-decoration: none;
+}
+#siteFooter .drf-inner :focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; border-radius: 999px; }
 @media (max-width: 639px) {
-  #siteFooter .drf-signature #footerChat { width: 100%; min-height: 48px; margin-top: 4px; }
-  #siteFooter .drf-links { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #siteFooter .drf-signature #footerChat { width: 100%; min-height: 48px; margin-top: 6px; }
+  #siteFooter .drf-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  #siteFooter .drf-links a { justify-content: center; }
 }
 /* The detail page body already reserves room for the sticky enquiry.
    Keep the existing floating-chat clearance on Tools and Services only. */

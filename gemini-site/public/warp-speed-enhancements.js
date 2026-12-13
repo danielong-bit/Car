@@ -360,6 +360,9 @@
           '.danny-reveal-ready.danny-revealed{opacity:1;translate:0 0;}',
           '#showroomTabs button,#categoryPills button,#detailGalleryTabs button{transition:transform .22s cubic-bezier(.22,1,.36,1),background-color .22s ease,color .22s ease,box-shadow .22s ease,border-color .22s ease !important;}',
           '#showroomTabs button:active,#categoryPills button:active,#detailGalleryTabs button:active{transform:scale(.96) !important;}',
+          '.danny-xfade-ghost{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;object-fit:cover !important;pointer-events:none !important;z-index:1 !important;opacity:1;transition:opacity .42s cubic-bezier(.22,1,.36,1) !important;}',
+          '.danny-xfade-ghost.is-out{opacity:0 !important;}',
+          '#heroImage{position:relative;z-index:2;}',
           '@media (prefers-reduced-motion: reduce){',
           '  .danny-reveal-ready{opacity:1 !important;translate:none !important;transition:none !important;}',
           '  #heroImage.danny-glide-next,#heroImage.danny-glide-prev,#heroVehicleInfo.danny-text-in,#heroPrice.danny-text-in,#detailImage.danny-glide-next,#detailImage.danny-glide-prev,#detailImage.danny-soft-fade,#detailModal .quick-car-info.danny-glide-next,#detailModal .quick-car-info.danny-glide-prev{animation:none !important;}',
@@ -526,13 +529,40 @@
           }
         });
       };
+      const spawnCrossfadeGhost = (targetImg, prevSrc, prevPos, prevTransform, prevOrigin) => {
+        if (!canReveal || !targetImg || !prevSrc || !targetImg.parentElement) return;
+        const host = targetImg.parentElement;
+        host.querySelectorAll('.danny-xfade-ghost').forEach((n) => n.remove());
+        const ghost = document.createElement('img');
+        ghost.src = prevSrc;
+        ghost.alt = '';
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.className = 'danny-xfade-ghost';
+        if (prevPos) ghost.style.objectPosition = prevPos;
+        if (prevOrigin) ghost.style.transformOrigin = prevOrigin;
+        if (prevTransform) ghost.style.transform = prevTransform;
+        host.insertBefore(ghost, targetImg);
+        requestAnimationFrame(() => ghost.classList.add('is-out'));
+        setTimeout(() => ghost.remove(), 460);
+      };
+
       if (heroImg) {
+        let lastHeroPos = heroImg.style.objectPosition || '';
+        let lastHeroTf = heroImg.style.transform || '';
+        let lastHeroOrigin = heroImg.style.transformOrigin || '';
         new MutationObserver(() => {
           const nextSrc = heroImg.getAttribute('src') || '';
           if (!nextSrc || nextSrc === lastHeroSrc) return;
-          const hadPrev = Boolean(lastHeroSrc);
+          const prevSrc = lastHeroSrc;
+          const pPos = lastHeroPos;
+          const pTf = lastHeroTf;
+          const pOr = lastHeroOrigin;
           lastHeroSrc = nextSrc;
-          if (hadPrev) {
+          lastHeroPos = heroImg.style.objectPosition || '';
+          lastHeroTf = heroImg.style.transform || '';
+          lastHeroOrigin = heroImg.style.transformOrigin || '';
+          if (prevSrc) {
+            spawnCrossfadeGhost(heroImg, prevSrc, pPos, pTf, pOr);
             replayAnim(heroImg, heroDir < 0 ? 'danny-glide-prev' : 'danny-glide-next');
             replayAnim(document.getElementById('heroVehicleInfo'), 'danny-text-in');
             replayAnim(document.getElementById('heroPrice'), 'danny-text-in');
@@ -713,6 +743,16 @@
         bindRollingNumber('detailPrice', 340);
         bindRollingNumber('calcMonthlyOut', 260);
         bindRollingNumber('bentoBudgetValue', 220);
+      }
+
+      // 5. Enrich #siteFooter with clean verified Shah Alam showroom line
+      const siteFooter = document.getElementById('siteFooter');
+      const sig = siteFooter?.querySelector('.drf-signature');
+      if (sig && !siteFooter.querySelector('.drf-meta')) {
+        const meta = document.createElement('p');
+        meta.className = 'drf-meta';
+        meta.textContent = 'Shah Alam · Bukit Jelutong & Glenmarie · +60 12-568 6528';
+        sig.insertAdjacentElement('afterend', meta);
       }
 
     }
