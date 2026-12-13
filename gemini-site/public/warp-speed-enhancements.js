@@ -242,7 +242,7 @@
         st.id = 'dannyUxPolishStyle';
         st.textContent = [
           /* 1. Full-bleed edge-to-edge car photography (zero sidebars); contain ONLY for docs */
-          '#detailStageFrame:not([data-is-doc="true"]) #detailImage{object-fit:cover !important;object-position:50% 45% !important;}',
+          '#detailStageFrame:not([data-is-doc="true"]) #detailImage{object-fit:cover !important;}',
           '#detailStageFrame[data-is-doc="true"] #detailImage{object-fit:contain !important;object-position:50% 50% !important;background:#0b0d11;}',
           '#detailStageFrame #detailPrevPhotoBtn,#detailStageFrame #detailNextPhotoBtn{width:48px;height:48px;background:rgba(9,14,23,.82);border:1px solid rgba(255,255,255,.35);}',
           '#detailStageFrame #detailPrevPhotoBtn:hover,#detailStageFrame #detailNextPhotoBtn:hover{background:rgba(9,14,23,.96);}',

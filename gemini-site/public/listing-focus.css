@@ -175,7 +175,7 @@ body.exhibition-detail #vehicleContent {
 #vehicleContent .auction-grade-help .spec-report-link { margin-top:0; font-size:.9375rem; }
 
 /* Elder-friendly clarity & desktop-first ergonomics (no hidden dropdowns on desktop; compact on mobile) */
-#vehicleContent #vehicleGallery .gallery-stage #activePhoto { object-fit: cover; object-position: 50% 45%; }
+#vehicleContent #vehicleGallery .gallery-stage #activePhoto { object-fit: cover; }
 #vehicleContent .purchase-summary .purchase-facts small,
 #vehicleContent .full-spec-list dt { font-size: .875rem !important; font-weight: 550; }
 #vehicleContent .purchase-summary .purchase-facts strong,
