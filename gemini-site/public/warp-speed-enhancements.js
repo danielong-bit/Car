@@ -687,67 +687,6 @@
         }
       }
 
-      // 4. Smooth rolling odometer number animation for RM prices & monthly estimates
-      // (heroPrice, detailPrice, calcMonthlyOut, bentoBudgetValue) — skipped in jsdom / reduced-motion.
-      if (canReveal) {
-        const parseNumericToken = (txt) => {
-          const m = String(txt || '').match(/^(.*?)(\d[\d,]*)(.*)$/);
-          if (!m) return null;
-          const val = Number(m[2].replace(/,/g, ''));
-          return Number.isFinite(val) ? { prefix: m[1], value: val, suffix: m[3], raw: String(txt) } : null;
-        };
-        const bindRollingNumber = (id, durationMs = 360) => {
-          const el = document.getElementById(id);
-          if (!el || el.dataset.dannyRollBound) return;
-          el.dataset.dannyRollBound = '1';
-          let lastTargetRaw = (el.textContent || '').trim();
-          let currentVal = parseNumericToken(lastTargetRaw)?.value ?? null;
-          let rafId = 0;
-          let internalWrite = false;
-
-          const obs = new MutationObserver(() => {
-            if (internalWrite) return;
-            const nextRaw = (el.textContent || '').trim();
-            if (!nextRaw || nextRaw === lastTargetRaw) return;
-            lastTargetRaw = nextRaw;
-            const parsed = parseNumericToken(nextRaw);
-            if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-            if (!parsed) { currentVal = null; return; }
-            if (currentVal === null || currentVal === parsed.value) {
-              currentVal = parsed.value;
-              return;
-            }
-            const from = currentVal;
-            const to = parsed.value;
-            const start = performance.now();
-            const step = (now) => {
-              const t = Math.min(1, (now - start) / durationMs);
-              const eased = 1 - Math.pow(1 - t, 3);
-              const val = Math.round(from + (to - from) * eased);
-              currentVal = val;
-              internalWrite = true;
-              el.textContent = t >= 1
-                ? parsed.raw
-                : `${parsed.prefix}${val.toLocaleString('en-MY')}${parsed.suffix}`;
-              internalWrite = false;
-              if (t < 1) {
-                rafId = requestAnimationFrame(step);
-              } else {
-                rafId = 0;
-                currentVal = to;
-              }
-            };
-            rafId = requestAnimationFrame(step);
-          });
-          obs.observe(el, { childList: true, characterData: true, subtree: true });
-        };
-
-        bindRollingNumber('heroPrice', 420);
-        bindRollingNumber('detailPrice', 340);
-        bindRollingNumber('calcMonthlyOut', 260);
-        bindRollingNumber('bentoBudgetValue', 220);
-      }
-
       // 5. Enrich #siteFooter with clean verified Shah Alam showroom line
       const siteFooter = document.getElementById('siteFooter');
       const sig = siteFooter?.querySelector('.drf-signature');
