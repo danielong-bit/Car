@@ -231,6 +231,47 @@
       syncSameBudgetRail(car);
     };
 
+    // Restore blurred ambient backdrop for portrait/fit-mode photos in Quick View (#detailStageFrame)
+    function initDetailAmbientBackdrop() {
+      const frame = document.getElementById('detailStageFrame');
+      const img = document.getElementById('detailImage');
+      if (!frame || !img) return;
+      if (!document.getElementById('detailAmbientBackdropStyle')) {
+        const st = document.createElement('style');
+        st.id = 'detailAmbientBackdropStyle';
+        st.textContent = [
+          '#detailStageFrame .detail-ambient-bg{position:absolute;inset:-18px;width:calc(100% + 36px);height:calc(100% + 36px);object-fit:cover;filter:blur(22px) brightness(.44) saturate(1.15);transform:scale(1.06);opacity:0;transition:opacity .24s ease;pointer-events:none;z-index:0;}',
+          '#detailStageFrame .detail-ambient-bg.is-unavail{filter:blur(22px) brightness(.44) grayscale(1);}',
+          '#detailStageFrame.is-fit-mode .detail-ambient-bg{opacity:1;}'
+        ].join('');
+        document.head.appendChild(st);
+      }
+      let bg = document.getElementById('detailAmbientBg');
+      if (!bg) {
+        bg = document.createElement('img');
+        bg.id = 'detailAmbientBg';
+        bg.alt = '';
+        bg.setAttribute('aria-hidden', 'true');
+        bg.decoding = 'async';
+        bg.className = 'detail-ambient-bg';
+        frame.insertBefore(bg, frame.firstChild);
+      }
+      const syncAmbient = () => {
+        const fit = frame.classList.contains('is-fit-mode');
+        const src = img.getAttribute('src') || '';
+        if (fit && src) {
+          if (bg.getAttribute('src') !== src) bg.src = src;
+          bg.classList.toggle('is-unavail', img.classList.contains('car-photo-unavailable'));
+        } else {
+          bg.removeAttribute('src');
+        }
+      };
+      new MutationObserver(syncAmbient).observe(frame, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(syncAmbient).observe(img, { attributes: true, attributeFilter: ['src', 'class'] });
+      syncAmbient();
+    }
+    initDetailAmbientBackdrop();
+
     if (detailModal) {
       new MutationObserver(refreshDetail).observe(detailModal, { attributes: true, attributeFilter: ['data-vehicle-id'] });
       refreshDetail();

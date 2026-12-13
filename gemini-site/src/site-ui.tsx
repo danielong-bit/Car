@@ -53,7 +53,7 @@ function MinimalFooter({container,dashboardHref}:{container:HTMLElement;dashboar
   return <>{fibers&&<FooterFibers container={container} dark={dark}/>}
     <div className="footer-layout">
       <div className="footer-center">
-        <a className="footer-title" href={base} aria-label="Danny Recon Select"><span className="brand-logo full-brand" aria-hidden="true"><img className="brand-logo-img brand-wordmark logo-dark" src={`${base}assets/brand-wordmark-black.png`} alt="" width="32" height="22" decoding="async" /><img className="brand-logo-img brand-wordmark logo-light" src={`${base}assets/brand-wordmark-white.png`} alt="" width="32" height="22" decoding="async" /></span><span className="brand-wordmark-text"><span>DANNY</span><small>RECON SELECT</small></span></a>
+        <a className="footer-title" href={base} aria-label="Danny Recond Select"><span className="brand-logo full-brand" aria-hidden="true"><img class="brand-logo-img brand-wordmark logo-dark" src={`${base}assets/brand-wordmark-black.png`} alt="" width="32" height="22" decoding="async" /><img className="brand-logo-img brand-wordmark logo-light" src={`${base}assets/brand-wordmark-white.png`} alt="" width="32" height="22" decoding="async" /></span><span className="brand-wordmark-text"><span>DANNY</span><small>RECOND SELECT</small></span></a>
         <nav className="footer-quick-links" aria-label={navCopy.aria}>
           <a href={`${base}#inventory`}>{navCopy.stock}</a>
           <a href={`${base}tools/`}>{navCopy.tools}</a>
@@ -62,7 +62,7 @@ function MinimalFooter({container,dashboardHref}:{container:HTMLElement;dashboar
         </nav>
         <a className="footer-owner-link" href={dashboardHref}>{container.dataset.dashboardLabel||'Owner Dashboard'} <span aria-hidden="true">↗</span></a>
       </div>
-      <div className="footer-baseline"><small>© {new Date().getFullYear()} Danny Recon Select</small>
+      <div className="footer-baseline"><small>© {new Date().getFullYear()} Danny Recond Select</small>
         <nav className="footer-socials" aria-label={lang==='zh'?'社交平台':'Social media'}>{socials.map(([label,key,file])=><a key={key} href={container.dataset[key]} target="_blank" rel="noopener noreferrer" aria-label={label}><img src={`${container.dataset.iconBase}${file}.svg`} alt="" width="21" height="21" loading="lazy"/></a>)}</nav>
       </div>
     </div></>;
