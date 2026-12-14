@@ -495,78 +495,127 @@ body.xmas-paused .xmas-santa-track { animation-play-state: paused; }
   .xmas-brand-mark, .xmas-fairy-bulb { animation: none !important; }
 }
 
-/* 10. Crisp 3-Tier Dark Separation & Christmas Accents (Outside Showroom, Car Detail Modal & Owner Studio) */
+/* 10. Floating Inner Headers, Apple-Style Rounded Detail Cards, Mobile WhatsApp FAB & Footer Christmas */
 #detailModal .quick-car-panel,
 #compareModal .sheet-panel,
 #spotlightModal .sheet-panel {
-  background: linear-gradient(175deg, #162033 0%, #101726 100%) !important;
-  border: 1px solid rgba(186, 218, 255, 0.24) !important;
-  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.86), 0 0 0 1px rgba(147, 197, 253, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.13) !important;
+  background: linear-gradient(175deg, #131c2e 0%, #0b101c 100%) !important;
+  border: 1px solid rgba(186, 218, 255, 0.22) !important;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.86), 0 0 0 1px rgba(147, 197, 253, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.11) !important;
 }
+
+/* Floating Wonderful 9 / Apple Glass Header inside Car Detail Modal */
 #detailModal .quick-car-top {
-  position: relative;
-  background: linear-gradient(180deg, rgba(28, 42, 68, 0.85) 0%, rgba(18, 26, 42, 0.94) 100%) !important;
-  border-bottom: 1px solid rgba(186, 218, 255, 0.18) !important;
+  position: relative !important;
+  margin: max(12px, env(safe-area-inset-top, 0px)) 12px 6px 12px !important;
+  padding: 6px 12px !important;
+  border-radius: 18px !important;
+  background: rgba(13, 20, 35, 0.78) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid rgba(226, 240, 255, 0.16) !important;
+  box-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(255, 255, 255, 0.11) !important;
   overflow: visible !important;
 }
 #detailModal .quick-car-top::before {
   content: "";
-  position: absolute; left: 18px; right: 18px; top: 0; height: 7px;
+  position: absolute; left: 14px; right: 14px; top: -5px; height: 7px;
   pointer-events: none; z-index: 6;
   background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%2018%27%20preserveAspectRatio%3D%27none%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27snowRidgeGrad%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23FFFFFF%27%20stop-opacity%3D%270.95%27%2F%3E%3Cstop%20offset%3D%2765%25%27%20stop-color%3D%27%23DCE8F8%27%20stop-opacity%3D%270.82%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23A9C4E4%27%20stop-opacity%3D%270.15%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M0%2C18%20C42%2C8%2088%2C12%20136%2C7%20C188%2C2%20238%2C11%20294%2C6%20C348%2C1%20402%2C10%20462%2C6%20C520%2C2%20574%2C11%20634%2C5%20C694%2C0%20748%2C10%20808%2C6%20C868%2C2%20924%2C11%20982%2C6%20C1040%2C1%201094%2C10%201148%2C7%20C1176%2C5%201190%2C11%201200%2C18%20Z%27%20fill%3D%27url%28%23snowRidgeGrad%29%27%2F%3E%3C%2Fsvg%3E");
-  background-repeat: no-repeat; background-size: 100% 100%; background-position: top center;
-  filter: drop-shadow(0 0 5px rgba(235, 244, 255, 0.45));
-  opacity: .92;
+  background-repeat: no-repeat; background-size: 100% 100%; background-position: bottom center;
+  filter: drop-shadow(0 0 5px rgba(235, 244, 255, 0.52));
+  opacity: .95;
 }
 #detailModal .quick-car-top::after {
   content: "";
-  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
   background:
-    radial-gradient(28% 90% at 0 0, rgba(218, 234, 255, 0.14), transparent 72%),
-    radial-gradient(28% 90% at 100% 0, rgba(218, 234, 255, 0.14), transparent 72%);
+    radial-gradient(28% 85% at 0 100%, rgba(218, 234, 255, 0.14), transparent 72%),
+    radial-gradient(28% 85% at 100% 100%, rgba(218, 234, 255, 0.14), transparent 72%);
 }
 #detailModal .quick-car-top > *:not(.xmas-modal-lights) { position: relative; z-index: 2; }
-#detailModal #detailLoanCalcBox,
-#detailModal .quick-car-showroom-card,
-#detailModal .quick-car-finance {
-  background: rgba(27, 38, 61, 0.88) !important;
-  border: 1px solid rgba(186, 218, 255, 0.24) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 26px -12px rgba(0, 0, 0, 0.55) !important;
-}
-#detailModal #detailStageFrame {
-  border: 1px solid rgba(186, 218, 255, 0.24) !important;
-  box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.72) !important;
-}
-#detailModal .quick-car-footer {
-  background: rgba(14, 20, 34, 0.96) !important;
-  border-top: 1px solid rgba(186, 218, 255, 0.18) !important;
+#detailModal #closeDetailBtn,
+#detailModal #detailShareLinkBtn {
+  border-radius: 9999px !important;
 }
 
-/* Owner Studio Drawer + Standalone Studio Workbench */
+/* Apple-Style Softly Rounded Cards inside Car Detail (Mobile + Desktop) */
+#detailModal #detailLoanCalcBox,
+#detailModal #detailViewingWrap,
+#detailModal .quick-car-finance,
+#detailModal .quick-car-showroom-card {
+  background: linear-gradient(170deg, rgba(26, 37, 60, 0.90) 0%, rgba(18, 26, 44, 0.92) 100%) !important;
+  border: 1px solid rgba(186, 218, 255, 0.18) !important;
+  border-radius: 20px !important;
+  padding: 2px 16px !important;
+  margin-top: 10px !important;
+  overflow: hidden !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 26px -12px rgba(0, 0, 0, 0.52) !important;
+}
+#detailModal :is(.quick-car-finance summary, #detailPlanViewingBtn) {
+  padding: 12px 0 !important;
+  min-height: 52px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.01em;
+}
+#detailModal :is(.quick-car-finance summary, #detailPlanViewingBtn)::after {
+  width: 28px; height: 28px; border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(186, 218, 255, 0.16);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1rem; line-height: 1; color: #dbeafe;
+}
+#detailModal #detailStageFrame {
+  border-radius: 20px !important;
+  border: 1px solid rgba(186, 218, 255, 0.22) !important;
+  box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.72) !important;
+}
+#detailModal #detailGalleryTabs button { border-radius: 9999px !important; }
+#detailModal #detailMoreRail .detail-more-card {
+  border-radius: 20px !important;
+  border: 1px solid rgba(186, 218, 255, 0.18) !important;
+  background: linear-gradient(170deg, rgba(24, 34, 56, 0.92), rgba(16, 23, 38, 0.95)) !important;
+}
+#detailModal .quick-car-actions {
+  background: rgba(11, 16, 28, 0.92) !important;
+  border-top: 1px solid rgba(186, 218, 255, 0.14) !important;
+}
+#detailModal .quick-car-actions :is(button, a) {
+  border-radius: 9999px !important;
+}
+
+/* Floating Header inside Owner Studio Drawer */
 #ownerDrawer .drawer-panel {
-  background: linear-gradient(180deg, #162033 0%, #0f1624 100%) !important;
-  border-left: 1px solid rgba(186, 218, 255, 0.24) !important;
+  background: linear-gradient(180deg, #131c2e 0%, #0b101c 100%) !important;
+  border-left: 1px solid rgba(186, 218, 255, 0.22) !important;
   box-shadow: -24px 0 80px rgba(0, 0, 0, 0.85), inset 1px 0 0 rgba(255, 255, 255, 0.08) !important;
 }
 #ownerDrawer .drawer-panel > div:first-child {
-  position: relative;
-  background: linear-gradient(180deg, rgba(28, 42, 68, 0.88) 0%, rgba(18, 26, 42, 0.94) 100%) !important;
-  border-bottom: 1px solid rgba(186, 218, 255, 0.20) !important;
+  position: relative !important;
+  margin: max(12px, env(safe-area-inset-top, 0px)) 12px 8px 12px !important;
+  border-radius: 18px !important;
+  background: rgba(13, 20, 35, 0.82) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  border: 1px solid rgba(226, 240, 255, 0.16) !important;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+  overflow: visible !important;
 }
 #ownerDrawer .drawer-panel > div:first-child::before {
   content: "";
-  position: absolute; left: 10px; right: 10px; top: 0; height: 7px;
+  position: absolute; left: 14px; right: 14px; top: -5px; height: 7px;
   pointer-events: none; z-index: 6;
   background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%2018%27%20preserveAspectRatio%3D%27none%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27snowRidgeGrad%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23FFFFFF%27%20stop-opacity%3D%270.95%27%2F%3E%3Cstop%20offset%3D%2765%25%27%20stop-color%3D%27%23DCE8F8%27%20stop-opacity%3D%270.82%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23A9C4E4%27%20stop-opacity%3D%270.15%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M0%2C18%20C42%2C8%2088%2C12%20136%2C7%20C188%2C2%20238%2C11%20294%2C6%20C348%2C1%20402%2C10%20462%2C6%20C520%2C2%20574%2C11%20634%2C5%20C694%2C0%20748%2C10%20808%2C6%20C868%2C2%20924%2C11%20982%2C6%20C1040%2C1%201094%2C10%201148%2C7%20C1176%2C5%201190%2C11%201200%2C18%20Z%27%20fill%3D%27url%28%23snowRidgeGrad%29%27%2F%3E%3C%2Fsvg%3E");
-  background-repeat: no-repeat; background-size: 100% 100%; background-position: top center;
-  filter: drop-shadow(0 0 5px rgba(235, 244, 255, 0.42));
-  opacity: .9;
+  background-repeat: no-repeat; background-size: 100% 100%; background-position: bottom center;
+  filter: drop-shadow(0 0 5px rgba(235, 244, 255, 0.45));
+  opacity: .92;
 }
 #ownerDrawer .studio-input,
 #ownerDrawer select,
 #ownerDrawer textarea {
   background: #1b263d !important;
   border: 1px solid rgba(186, 218, 255, 0.24) !important;
+  border-radius: 14px !important;
   color: #f8fafc !important;
 }
 #ownerDrawer .studio-input:focus,
@@ -576,10 +625,69 @@ body.xmas-paused .xmas-santa-track { animation-play-state: paused; }
   box-shadow: 0 0 0 3px rgba(59, 158, 255, 0.22) !important;
 }
 .xmas-modal-lights {
-  position: absolute; left: 24px; right: 24px; bottom: -2px; height: 4px;
+  position: absolute; left: 22px; right: 22px; bottom: -2px; height: 4px;
   overflow: visible; pointer-events: none; user-select: none; z-index: 6;
 }
 .xmas-modal-lights .xmas-fairy-bulb { width: 3px; height: 3px; }
+
+/* Unified Live Footer (#siteFooter) Christmas Snow Ridge & Glow */
+footer#siteFooter {
+  position: relative;
+  overflow: visible !important;
+  background: radial-gradient(64% 120% at 50% 0%, rgba(59, 158, 255, 0.11) 0%, rgba(16, 185, 129, 0.04) 45%, #04060b 100%) !important;
+  border-top: 1px solid rgba(186, 218, 255, 0.16) !important;
+}
+footer#siteFooter::before {
+  content: "";
+  position: absolute; left: 0; right: 0; top: -8px; height: 11px;
+  pointer-events: none; z-index: 6;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%2018%27%20preserveAspectRatio%3D%27none%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27snowRidgeGrad%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23FFFFFF%27%20stop-opacity%3D%270.95%27%2F%3E%3Cstop%20offset%3D%2765%25%27%20stop-color%3D%27%23DCE8F8%27%20stop-opacity%3D%270.82%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23A9C4E4%27%20stop-opacity%3D%270.15%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M0%2C18%20C42%2C8%2088%2C12%20136%2C7%20C188%2C2%20238%2C11%20294%2C6%20C348%2C1%20402%2C10%20462%2C6%20C520%2C2%20574%2C11%20634%2C5%20C694%2C0%20748%2C10%20808%2C6%20C868%2C2%20924%2C11%20982%2C6%20C1040%2C1%201094%2C10%201148%2C7%20C1176%2C5%201190%2C11%201200%2C18%20Z%27%20fill%3D%27url%28%23snowRidgeGrad%29%27%2F%3E%3C%2Fsvg%3E");
+  background-repeat: no-repeat; background-size: 100% 100%; background-position: bottom center;
+  filter: drop-shadow(0 0 6px rgba(235, 244, 255, 0.45));
+}
+
+/* Mobile Bottom-Right Floating WhatsApp Pill */
+.danny-mobile-wa-fab {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .danny-mobile-wa-fab {
+    position: fixed;
+    right: 14px;
+    bottom: max(18px, env(safe-area-inset-bottom, 0px));
+    z-index: 38;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 16px 0 12px;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    color: #041d11 !important;
+    font-size: 13px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    text-decoration: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 14px 32px -6px rgba(34, 197, 94, 0.55), 0 8px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    transition: transform 0.22s var(--at-ease), opacity 0.22s ease;
+  }
+  .danny-mobile-wa-fab img {
+    width: 22px;
+    height: 22px;
+    display: block;
+    filter: brightness(0);
+  }
+  .danny-mobile-wa-fab:active {
+    transform: scale(0.94);
+  }
+  body.xmas-paused .danny-mobile-wa-fab,
+  html.drs-menu-open .danny-mobile-wa-fab {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(14px) scale(0.92);
+  }
+}
 
 /* Outside Main Showroom Cards, Bento & Filter Bar Depth */
 #showroom .car-card,

@@ -616,7 +616,7 @@
     (function initChristmasEdition() {
       const FLAKE_SVG = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M4.93 7l14.14 10M19.07 7L4.93 17M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/></svg>';
 
-      const navHost = document.querySelector('header nav');
+      const navHost = document.querySelector('header#top .drs-header-inner') || document.querySelector('header nav');
       if (navHost && !navHost.querySelector('.xmas-nav-lights')) {
         const bulbs = [
           { left: '8%',  color: '#E0F2FE', delay: '0s' },
@@ -687,7 +687,7 @@
         brandSub.appendChild(mark);
       }
 
-      const footerRow = document.querySelector('footer.ghost-fibers > div');
+      const footerRow = document.querySelector('footer#siteFooter .drf-inner') || document.querySelector('footer.ghost-fibers > div');
       if (footerRow && !footerRow.querySelector('.xmas-footer-center')) {
         const wrap = document.createElement('div');
         wrap.className = 'xmas-footer-center';
@@ -698,6 +698,18 @@
         const actionGroup = footerRow.lastElementChild;
         if (actionGroup && actionGroup !== footerRow.firstElementChild) footerRow.insertBefore(wrap, actionGroup);
         else footerRow.appendChild(wrap);
+      }
+
+      if (!isJsdom && !document.getElementById('dannyMobileWaFab') && !document.body.classList.contains('exhibition-detail')) {
+        const fab = document.createElement('a');
+        fab.id = 'dannyMobileWaFab';
+        fab.className = 'danny-mobile-wa-fab';
+        fab.href = 'https://wa.me/60125686528';
+        fab.target = '_blank';
+        fab.rel = 'noopener noreferrer';
+        fab.setAttribute('aria-label', 'WhatsApp Danny');
+        fab.innerHTML = '<img src="/assets/icons/whatsapp-official.svg" alt="" width="22" height="22" aria-hidden="true" /><span>WhatsApp</span>';
+        document.body.appendChild(fab);
       }
 
       if (isJsdom) return;
