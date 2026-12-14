@@ -1,124 +1,166 @@
 /* ==========================================================================
-   DANNY RECOND SELECT — Flagship Atelier v3: Obsidian Grand Showroom
-   Porsche × Aston Martin × Apple Quiet-Luxury Interactive Showroom & Cockpit
-   Principle: Show, Don't Tell — bold cinema contrast, zero AI fluff.
+   DANNY RECOND SELECT — Flagship Atelier v4: Precision Depth & Contrast System
+   4-Tier Architectural Hierarchy (Canvas -> Surface -> Control -> Foreground)
+   Cohesive Obsidian Dark (default) & Gallery Porcelain Light — PC + Mobile
    ========================================================================== */
 
 :root {
   --at-ease: cubic-bezier(.22, 1, .36, 1);
-  --at-obsidian: #06070a;
-  --at-obsidian-2: #0d1017;
-  --at-obsidian-3: #141923;
   --at-gold: #d4af37;
-  --at-gold-soft: #e8c97a;
-  --at-gold-glow: rgba(212, 175, 55, .30);
+  --at-gold-soft: #f0d78c;
   --at-emerald: #10b981;
-  --at-emerald-glow: rgba(16, 185, 129, .34);
-  --at-hairline: rgba(255, 255, 255, .09);
-  --at-hairline-strong: rgba(255, 255, 255, .20);
-  --at-card-shadow: 0 2px 6px rgba(0, 0, 0, .38), 0 20px 50px -16px rgba(0, 0, 0, .68);
-  --at-card-shadow-hover: 0 4px 14px rgba(0, 0, 0, .48), 0 30px 70px -16px rgba(0, 0, 0, .82), 0 0 0 1px rgba(212, 175, 55, .36);
+  --at-wa-bg: #22c55e;
+  --at-wa-bg-hover: #34d399;
+  --at-wa-ink: #041d11;
 }
 
 /* ==========================================================================
-   0. OBSIDIAN GRAND SHOWROOM TOKENS (Beats later-loaded route/shared CSS)
-   Active by default (system + dark); explicit light mode gets Gallery Ivory.
+   0A. OBSIDIAN GRAND SHOWROOM (Default on system + dark)
+   High-specificity (0,2,1) beats later-loaded route/shared/visual-tint CSS.
    ========================================================================== */
 html:root:not([data-theme-mode="light"]) {
   color-scheme: dark;
   --bg-base: #06070a;
-  --bg-surface: rgba(13, 16, 23, .86);
-  --bg-elevated: #0d1017;
-  --bg-subtle: rgba(255, 255, 255, .06);
-  --border-subtle: rgba(255, 255, 255, .09);
-  --border-strong: rgba(255, 255, 255, .20);
-  --text-primary: #f5f6f8;
-  --text-secondary: #98a0b2;
+  --bg-surface: rgba(13, 17, 25, .88);
+  --bg-elevated: #0d1119;
+  --bg-subtle: #161c29;
+  --border-subtle: rgba(255, 255, 255, .11);
+  --border-strong: rgba(255, 255, 255, .24);
+  --text-primary: #f6f7fa;
+  --text-secondary: #a2abc0;
   --title-tone: #ffffff;
   --price-tone: #f5e6c4;
-  --accent: #e8c97a;
-  --accent-fg: #08090c;
+  --accent: #f0d78c;
+  --accent-fg: #07090d;
   --hero-aura: #d4af37;
-  --drs-hdr-bg: rgba(7, 9, 13, .82);
-  --drs-hdr-border: rgba(255, 255, 255, .10);
-  --drs-hdr-fg: #f6f7f9;
-  --drs-hdr-muted: #98a0b2;
-  --drs-hdr-surface: rgba(255, 255, 255, .07);
-  --drs-hdr-surface-hover: rgba(255, 255, 255, .13);
-  --drs-hdr-drawer-bg: #0b0e14;
-  --drs-hdr-accent: #e8c97a;
+  --service-ink: #a2abc0;
+  --service-link: #f0d78c;
+  --at-tier-1: linear-gradient(165deg, #111622 0%, #0b0e15 100%);
+  --at-tier-2: #161c29;
+  --at-tier-2-hover: #1e2638;
+  --at-tier-3-bg: #f5e8c8;
+  --at-tier-3-fg: #07090d;
+  --at-slider-rail: rgba(255, 255, 255, .22);
+  --at-card-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 2px 6px rgba(0, 0, 0, .42), 0 22px 54px -18px rgba(0, 0, 0, .75);
+  --at-card-shadow-hover: inset 0 1px 0 rgba(240, 215, 140, .18), 0 6px 16px rgba(0, 0, 0, .52), 0 32px 72px -18px rgba(0, 0, 0, .86), 0 0 0 1px rgba(212, 175, 55, .40);
+  --drs-hdr-bg: rgba(7, 9, 14, .84);
+  --drs-hdr-border: rgba(255, 255, 255, .11);
+  --drs-hdr-fg: #f6f7fa;
+  --drs-hdr-muted: #a2abc0;
+  --drs-hdr-surface: rgba(255, 255, 255, .08);
+  --drs-hdr-surface-hover: rgba(255, 255, 255, .15);
+  --drs-hdr-drawer-bg: #0b0e15;
+  --drs-hdr-accent: #f0d78c;
   --drs-hdr-accent-fg: #07090d;
-  --drs-hdr-wa-bg: rgba(16, 185, 129, .18);
-  --drs-hdr-wa-bg-hover: rgba(16, 185, 129, .28);
+  --drs-hdr-wa-bg: rgba(16, 185, 129, .20);
+  --drs-hdr-wa-bg-hover: rgba(16, 185, 129, .32);
 }
 
 html:root:not([data-theme-mode="light"]) body {
   background-color: #06070a;
   background-image:
-    radial-gradient(ellipse 85% 42% at 50% 0%, rgba(212, 175, 55, .085), transparent 66%),
-    radial-gradient(ellipse 60% 30% at 85% 32%, rgba(16, 185, 129, .04), transparent 62%);
-  color: #f5f6f8;
-}
-
-/* Explicit Light Mode: Porsche Museum Gallery Porcelain */
-html:root[data-theme-mode="light"] {
-  --bg-base: #f2efe9;
-  --bg-surface: rgba(255, 254, 250, .90);
-  --bg-elevated: #ffffff;
-  --bg-subtle: rgba(12, 14, 20, .055);
-  --border-subtle: rgba(12, 14, 20, .10);
-  --border-strong: rgba(12, 14, 20, .24);
-  --text-primary: #0b0d12;
-  --text-secondary: #565b66;
-  --title-tone: #0b0d12;
-  --price-tone: #0b0d12;
-  --accent: #b88c28;
-  --accent-fg: #ffffff;
-  --at-hairline: rgba(12, 14, 20, .10);
-  --at-hairline-strong: rgba(12, 14, 20, .24);
-  --at-card-shadow: 0 2px 6px rgba(12, 14, 20, .05), 0 18px 42px -16px rgba(12, 14, 20, .12);
-  --at-card-shadow-hover: 0 4px 12px rgba(12, 14, 20, .08), 0 28px 60px -16px rgba(12, 14, 20, .20), 0 0 0 1px rgba(184, 140, 40, .42);
+    radial-gradient(ellipse 85% 40% at 50% 0%, rgba(212, 175, 55, .075), transparent 65%),
+    radial-gradient(ellipse 55% 28% at 86% 34%, rgba(16, 185, 129, .035), transparent 60%);
+  color: #f6f7fa;
 }
 
 /* ==========================================================================
-   1. SMOKED-GLASS COCKPIT HEADER
+   0B. GALLERY PORCELAIN (Explicit Light Mode — 100% cohesive, ZERO black-on-black)
+   ========================================================================== */
+html:root[data-theme-mode="light"] {
+  color-scheme: light;
+  --bg-base: #f3f0e8;
+  --bg-surface: rgba(255, 255, 253, .92);
+  --bg-elevated: #ffffff;
+  --bg-subtle: #f2efe8;
+  --border-subtle: rgba(11, 13, 18, .10);
+  --border-strong: rgba(11, 13, 18, .22);
+  --text-primary: #0b0d12;
+  --text-secondary: #535866;
+  --title-tone: #0b0d12;
+  --price-tone: #0b0d12;
+  --accent: #a67c1e;
+  --accent-fg: #ffffff;
+  --service-ink: #535866;
+  --service-link: #8f6712;
+  --at-tier-1: #ffffff;
+  --at-tier-2: #f4f1ea;
+  --at-tier-2-hover: #eae5da;
+  --at-tier-3-bg: #0d1017;
+  --at-tier-3-fg: #ffffff;
+  --at-slider-rail: rgba(11, 13, 18, .18);
+  --at-card-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 1px 3px rgba(11, 13, 18, .05), 0 18px 44px -18px rgba(11, 13, 18, .12);
+  --at-card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 1), 0 4px 12px rgba(11, 13, 18, .08), 0 26px 56px -18px rgba(11, 13, 18, .18), 0 0 0 1px rgba(166, 124, 30, .38);
+  --drs-hdr-bg: rgba(252, 250, 246, .88);
+  --drs-hdr-border: rgba(11, 13, 18, .10);
+  --drs-hdr-fg: #0b0d12;
+  --drs-hdr-muted: #535866;
+  --drs-hdr-surface: rgba(11, 13, 18, .06);
+  --drs-hdr-surface-hover: rgba(11, 13, 18, .11);
+  --drs-hdr-drawer-bg: #fbf9f5;
+  --drs-hdr-accent: #0d1017;
+  --drs-hdr-accent-fg: #ffffff;
+  --drs-hdr-wa-bg: rgba(16, 185, 129, .16);
+  --drs-hdr-wa-bg-hover: rgba(16, 185, 129, .26);
+}
+
+html:root[data-theme-mode="light"] body {
+  background-color: #f3f0e8;
+  color: #0b0d12;
+}
+
+/* ==========================================================================
+   1. SMOKED-GLASS / GALLERY HEADER
    ========================================================================== */
 html:root:not([data-theme-mode="light"]) header,
 html:root:not([data-theme-mode="light"]) .drs-hdr {
-  background: rgba(7, 9, 13, .78);
-  border-bottom-color: rgba(255, 255, 255, .09);
+  background: rgba(7, 9, 14, .82);
+  border-bottom-color: rgba(255, 255, 255, .10);
   backdrop-filter: blur(22px) saturate(160%);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
 }
 
-html:root:not([data-theme-mode="light"]) header .brand-logo-dark,
-html:root:not([data-theme-mode="light"]) header img[src*="brand-symbol-white"] {
+html:root:not([data-theme-mode="light"]) header img[src*="brand-symbol-white"],
+html:root:not([data-theme-mode="light"]) footer img[src*="brand-symbol-white"] {
   display: block;
 }
 
-html:root:not([data-theme-mode="light"]) header img[src*="brand-symbol-black"] {
+html:root:not([data-theme-mode="light"]) header img[src*="brand-symbol-black"],
+html:root:not([data-theme-mode="light"]) footer img[src*="brand-symbol-black"] {
   display: none;
 }
 
 header.at-scrolled nav.liquid-glass,
 header.at-scrolled.drs-hdr {
-  box-shadow: 0 16px 40px -14px rgba(0, 0, 0, .55);
-  border-color: rgba(212, 175, 55, .24);
+  box-shadow: 0 16px 40px -14px rgba(0, 0, 0, .42);
+  border-color: rgba(212, 175, 55, .26);
 }
 
 /* ==========================================================================
-   2. CINEMA-GRADE HERO STAGE + FILMSTRIP DOCK + GOLD PROGRESS RAIL
+   2. CINEMA HERO STAGE — FULL-BLEED PORTRAIT & LANDSCAPE + FILMSTRIP DOCK
    ========================================================================== */
 body #hero {
   position: relative;
-  background: #050608;
+  background: #06080c;
   color: #ffffff;
 }
 
+/* Eliminate ugly black vertical pillar bars on portrait hero photos */
+body #hero .showroom-hero-photo {
+  background: #080a0f;
+}
+
+body #hero .showroom-hero-photo img {
+  object-fit: cover !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Seamless cinema lighting gradient: crisp foreground type -> luminous car */
 body #hero .showroom-hero-photo::after {
   background:
-    linear-gradient(90deg, rgba(5, 6, 9, .86) 0%, rgba(5, 6, 9, .48) 42%, rgba(5, 6, 9, .10) 76%, rgba(5, 6, 9, .24) 100%),
-    linear-gradient(180deg, rgba(5, 6, 9, .38) 0%, rgba(5, 6, 9, .06) 36%, rgba(5, 6, 9, .42) 72%, rgba(5, 6, 9, .92) 100%);
+    linear-gradient(90deg, #06080c 0%, rgba(6, 8, 12, .78) 10%, rgba(6, 8, 12, .26) 28%, transparent 52%),
+    linear-gradient(180deg, rgba(6, 8, 12, .34) 0%, transparent 26%, transparent 70%, rgba(6, 8, 12, .88) 100%);
 }
 
 body #hero #heroBrand {
@@ -137,7 +179,7 @@ body #hero #heroTitle {
   letter-spacing: -.04em;
   line-height: .98;
   color: #ffffff;
-  text-shadow: 0 4px 32px rgba(0, 0, 0, .62), 0 1px 6px rgba(0, 0, 0, .42);
+  text-shadow: 0 4px 30px rgba(0, 0, 0, .62);
 }
 
 body #hero .showroom-hero-price,
@@ -145,26 +187,20 @@ body #hero #heroPrice {
   font-variant-numeric: tabular-nums;
   letter-spacing: -.03em;
   color: #f8ecd0;
-  text-shadow: 0 4px 28px rgba(0, 0, 0, .68);
+  text-shadow: 0 4px 26px rgba(0, 0, 0, .68);
 }
 
 body #hero .showroom-hero-specs,
 body #hero .showroom-hero-subtitle {
-  color: rgba(244, 246, 250, .88);
-  text-shadow: 0 1px 14px rgba(0, 0, 0, .65);
-}
-
-body #hero .showroom-hero-specs > span {
-  display: inline-flex;
-  align-items: center;
-  gap: .35rem;
+  color: rgba(244, 246, 250, .90);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .62);
 }
 
 body #hero #heroInspectBtn {
   background: #ffffff;
   color: #07090d;
-  border: 1px solid rgba(255, 255, 255, .92);
-  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, .55), 0 0 0 1px rgba(212, 175, 55, .18);
+  border: 1px solid rgba(255, 255, 255, .94);
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, .55);
   transition: transform .24s var(--at-ease), box-shadow .24s var(--at-ease), background-color .2s ease;
 }
 
@@ -172,13 +208,13 @@ body #hero #heroInspectBtn:hover {
   background: #f8ecd0;
   border-color: var(--at-gold-soft);
   transform: translateY(-2px);
-  box-shadow: 0 16px 38px -8px rgba(212, 175, 55, .38);
+  box-shadow: 0 16px 38px -8px rgba(212, 175, 55, .42);
 }
 
 body #hero #heroWhatsappLink {
-  background: rgba(10, 12, 16, .52);
+  background: rgba(10, 12, 16, .58);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, .24);
+  border: 1px solid rgba(255, 255, 255, .28);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   padding: .68rem 1.15rem;
@@ -187,34 +223,33 @@ body #hero #heroWhatsappLink {
 }
 
 body #hero #heroWhatsappLink:hover {
-  background: rgba(16, 185, 129, .24);
-  border-color: rgba(16, 185, 129, .62);
+  background: rgba(16, 185, 129, .26);
+  border-color: rgba(52, 211, 153, .68);
   transform: translateY(-2px);
 }
 
 body #hero .showroom-hero-nav button {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, .26);
-  background: rgba(8, 10, 14, .62);
+  border: 1px solid rgba(255, 255, 255, .28);
+  background: rgba(8, 10, 15, .64);
   color: #ffffff;
   transition: transform .22s var(--at-ease), background-color .22s ease, border-color .22s ease;
 }
 
 body #hero .showroom-hero-nav button:hover {
-  background: rgba(212, 175, 55, .22);
+  background: rgba(212, 175, 55, .24);
   border-color: var(--at-gold-soft);
   transform: scale(1.07);
 }
 
-/* Progress Rail along base of Hero */
 #heroProgressRail, .at-hero-rail {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   height: 3px;
-  background: rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .14);
   z-index: 6;
   pointer-events: none;
   overflow: hidden;
@@ -223,12 +258,11 @@ body #hero .showroom-hero-nav button:hover {
 #heroProgressFill, .at-hero-rail-fill {
   height: 100%;
   width: 25%;
-  background: linear-gradient(90deg, rgba(212, 175, 55, .55), #f5e0a3 60%, #ffffff 100%);
+  background: linear-gradient(90deg, rgba(212, 175, 55, .65), #f5e0a3 60%, #ffffff 100%);
   box-shadow: 0 0 16px rgba(212, 175, 55, .65);
   transition: width .48s var(--at-ease);
 }
 
-/* Desktop Hero Thumbnail Filmstrip Dock */
 #heroFilmstrip {
   display: none;
 }
@@ -244,8 +278,8 @@ body #hero .showroom-hero-nav button:hover {
     gap: .5rem;
     padding: .45rem;
     border-radius: 1.05rem;
-    background: rgba(8, 10, 15, .74);
-    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(8, 10, 15, .78);
+    border: 1px solid rgba(255, 255, 255, .18);
     backdrop-filter: blur(20px) saturate(150%);
     -webkit-backdrop-filter: blur(20px) saturate(150%);
     box-shadow: 0 18px 46px -12px rgba(0, 0, 0, .78);
@@ -254,22 +288,20 @@ body #hero .showroom-hero-nav button:hover {
     scrollbar-width: none;
   }
 
-  #heroFilmstrip::-webkit-scrollbar {
-    display: none;
-  }
+  #heroFilmstrip::-webkit-scrollbar { display: none; }
 
   .at-filmstrip-btn {
     position: relative;
     flex: 0 0 auto;
-    width: 74px;
-    height: 46px;
+    width: 76px;
+    height: 48px;
     border-radius: .65rem;
     overflow: hidden;
-    border: 1.5px solid rgba(255, 255, 255, .18);
+    border: 1.5px solid rgba(255, 255, 255, .20);
     background: #0a0c10;
     padding: 0;
     cursor: pointer;
-    opacity: .60;
+    opacity: .64;
     transition: opacity .22s ease, transform .24s var(--at-ease), border-color .22s ease, box-shadow .22s ease;
   }
 
@@ -282,9 +314,9 @@ body #hero .showroom-hero-nav button:hover {
   }
 
   .at-filmstrip-btn:hover {
-    opacity: .95;
+    opacity: .96;
     transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, .6);
+    border-color: rgba(255, 255, 255, .65);
   }
 
   .at-filmstrip-btn.is-active {
@@ -304,21 +336,20 @@ body #hero .showroom-hero-nav button:hover {
     font-weight: 700;
     letter-spacing: .04em;
     color: #ffffff;
-    background: linear-gradient(180deg, transparent, rgba(5, 6, 9, .86));
+    background: linear-gradient(180deg, transparent, rgba(5, 6, 9, .88));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     text-align: left;
   }
 
-  /* Lift Hero prev/next dock cleanly above the filmstrip so they never collide */
   body #hero .showroom-hero-nav {
     bottom: clamp(5.85rem, 8vw, 6.75rem);
   }
 }
 
 /* ==========================================================================
-   3. SHOWROOM STOCK STAGE — COMMAND FILTER BAR & ARCHITECTURAL CARDS
+   3. SHOWROOM STOCK STAGE — 4-TIER DEPTH FILTER BAR & CARDS
    ========================================================================== */
 body #showroom .showroom-stock-heading h2 {
   font-size: clamp(1.65rem, 3vw, 2.55rem);
@@ -328,23 +359,18 @@ body #showroom .showroom-stock-heading h2 {
 }
 
 body #showroom #liveStockPill {
-  background: rgba(212, 175, 55, .14);
-  color: var(--at-gold-soft);
-  border: 1px solid rgba(212, 175, 55, .32);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--service-link);
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  padding: .28rem .75rem;
+  padding: .28rem .78rem;
   border-radius: 9999px;
 }
 
-html:root[data-theme-mode="light"] #showroom #liveStockPill {
-  color: #8f6a14;
-  background: rgba(184, 140, 40, .12);
-}
-
 body #showroom .showroom-filter-bar {
-  background: var(--bg-elevated);
-  border: 1px solid var(--at-hairline);
+  background: var(--at-tier-1);
+  border: 1px solid var(--border-subtle);
   border-radius: 1.4rem;
   padding: .85rem;
   box-shadow: var(--at-card-shadow);
@@ -355,39 +381,46 @@ body #showroom #searchInput,
 body #showroom #statusFilter,
 body #showroom #sortSelect,
 body #showroom #stockMaxPrice {
-  background: var(--bg-subtle);
+  background: var(--at-tier-2);
   color: var(--text-primary);
-  border: 1px solid var(--at-hairline);
+  border: 1px solid var(--border-subtle);
   border-radius: .9rem;
   transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+body #showroom #searchInput::placeholder,
+body #showroom #stockMaxPrice::placeholder {
+  color: var(--text-secondary);
 }
 
 body #showroom #searchInput:focus,
 body #showroom #stockMaxPrice:focus {
   border-color: var(--at-gold);
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, .16);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, .18);
 }
 
 body #showroom #categoryPills button {
+  background: var(--at-tier-2);
+  color: var(--text-primary);
   border-radius: 9999px;
-  border: 1px solid var(--at-hairline);
+  border: 1px solid var(--border-subtle);
   transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .2s var(--at-ease);
 }
 
 body #showroom #categoryPills button[aria-pressed="true"],
 body #showroom #categoryPills button.active,
 body #showroom #categoryPills button.is-active {
-  background: #f8ecd0;
-  color: #07090d;
-  border-color: var(--at-gold-soft);
+  background: var(--at-tier-3-bg);
+  color: var(--at-tier-3-fg);
+  border-color: var(--at-gold);
   font-weight: 700;
 }
 
-/* Flagship Vehicle Cards */
 body #vehicleGrid > article,
 body #vehicleGrid .vehicle-card {
-  background: var(--bg-elevated);
-  border: 1px solid var(--at-hairline);
+  background: var(--at-tier-1);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
   border-radius: 1.5rem;
   overflow: hidden;
   box-shadow: var(--at-card-shadow);
@@ -397,7 +430,7 @@ body #vehicleGrid .vehicle-card {
 body #vehicleGrid > article:hover,
 body #vehicleGrid .vehicle-card:hover {
   transform: translateY(-6px);
-  border-color: rgba(212, 175, 55, .42);
+  border-color: rgba(212, 175, 55, .44);
   box-shadow: var(--at-card-shadow-hover);
 }
 
@@ -412,7 +445,8 @@ body #vehicleGrid .vehicle-card:hover img {
 }
 
 body #vehicleGrid .vehicle-price,
-body #vehicleGrid [data-vehicle-price] {
+body #vehicleGrid [data-vehicle-price],
+body #vehicleGrid .showroom-card-asking strong {
   font-variant-numeric: tabular-nums;
   letter-spacing: -.025em;
   color: var(--price-tone);
@@ -433,8 +467,7 @@ body #vehicleGrid [data-vehicle-price] {
 }
 
 #vehicleGrid article:hover .at-scrub-bars,
-#vehicleGrid .showroom-card:hover .at-scrub-bars,
-.at-scrub-host:hover .at-scrub-bars {
+#vehicleGrid .showroom-card:hover .at-scrub-bars {
   opacity: 1;
 }
 
@@ -442,7 +475,7 @@ body #vehicleGrid [data-vehicle-price] {
   flex: 1;
   height: 2.5px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, .28);
+  background: rgba(255, 255, 255, .32);
   transition: background-color .18s ease, box-shadow .18s ease;
 }
 
@@ -453,7 +486,7 @@ body #vehicleGrid [data-vehicle-price] {
 }
 
 /* ==========================================================================
-   4. BENTO INTERACTIVE STUDIO — OBSIDIAN INSTRUMENTS (Budget, Tint, Showrooms)
+   4. BENTO STUDIO — COHESIVE TIERED DEPTH & ZERO CONTRAST BUGS (DARK & LIGHT)
    ========================================================================== */
 body #bento .bento-tile,
 body #bento #dannyContact,
@@ -461,61 +494,75 @@ body #bento #bentoBudgetTile,
 body #bento #bentoHandoversTile,
 body #bento #bentoTintTile,
 body #bento #location {
-  background: linear-gradient(160deg, #10141d 0%, #090b10 100%);
-  color: #f5f6f8;
-  border: 1px solid rgba(255, 255, 255, .10);
+  background: var(--at-tier-1);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
   border-radius: 1.75rem;
-  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .72);
+  box-shadow: var(--at-card-shadow);
   transition: border-color .28s ease, transform .32s var(--at-ease), box-shadow .32s var(--at-ease);
 }
 
 body #bento .bento-tile:hover {
-  border-color: rgba(212, 175, 55, .32);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border-strong));
 }
 
 body #bento .bento-tile h3,
 body #bento .bento-tile h4,
-body #bento #bentoTintTile .vt-title {
-  color: #ffffff;
+body #bento #bentoTintTile .vt-title,
+body #bento #locTitle {
+  color: var(--title-tone);
   letter-spacing: -.025em;
 }
 
 body #bento .bento-tile p,
-body #bento .bento-tile .text-xs {
-  color: #9ba3b4;
+body #bento #siteHoursText,
+body #bento #locAddress,
+body #bento #budgetBasis {
+  color: var(--text-secondary);
 }
 
-/* Monthly Budget Value Highlight */
-body #bento #bentoBudgetValue {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -.035em;
-  color: #f8ecd0;
+/* 4a. Danny Contact Card — Crisp WhatsApp AAA Ink & Social Pills */
+body #bento #dannyCallLink,
+body #bento #dannyContact .grid a {
+  background: var(--at-tier-2);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: .95rem;
+  transition: background-color .2s ease, border-color .2s ease, transform .2s var(--at-ease);
 }
 
-body #bento #bentoMatchCount {
-  color: var(--at-emerald);
-  font-variant-numeric: tabular-nums;
+body #bento #dannyCallLink:hover,
+body #bento #dannyContact .grid a:hover {
+  background: var(--at-tier-2-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
 }
 
-/* Window Tint Studio Obsidian Override (beats visual-tint.css) */
-body #bento #bentoTintTile .vt-chip,
-body #bento #bentoTintTile button[data-brand],
-body #bento #bentoTintTile button[data-size] {
-  background: rgba(255, 255, 255, .07);
-  color: #e6e9ef;
-  border: 1px solid rgba(255, 255, 255, .14);
+html:root:not([data-theme-mode="light"]) #dannyContact img[src*="tiktok"] {
+  filter: invert(1) brightness(1.15);
 }
 
-body #bento #bentoTintTile button[aria-pressed="true"],
-body #bento #bentoTintTile .is-active {
-  background: #f8ecd0;
-  color: #07090d;
-  border-color: var(--at-gold-soft);
+body #bento #dannyContactLink,
+body #bento #bentoTintTile .vt-wa-btn,
+body #detailModal #detailWhatsappLink,
+body #detailModal #detailViewingWaLink {
+  background: var(--at-wa-bg) !important;
+  color: var(--at-wa-ink) !important;
+  border: 1px solid rgba(4, 29, 17, .14);
+  font-weight: 700;
+  box-shadow: 0 10px 24px -8px rgba(16, 185, 129, .45);
 }
 
-body #bento #bentoTintTile #tintSelectedPrice {
-  color: #f8ecd0;
-  font-variant-numeric: tabular-nums;
+body #bento #dannyContactLink:hover,
+body #bento #bentoTintTile .vt-wa-btn:hover,
+body #detailModal #detailWhatsappLink:hover {
+  background: var(--at-wa-bg-hover) !important;
+  color: var(--at-wa-ink) !important;
+}
+
+body #bento #dannyContactLink img,
+body #detailModal #detailWhatsappLink img {
+  filter: brightness(0);
 }
 
 /* Live Open Radar Pulse */
@@ -530,8 +577,197 @@ body #bento #bentoTintTile #tintSelectedPrice {
   animation: atPulseRing 2.2s infinite;
 }
 
+/* 4b. Monthly Budget Explorer */
+body #bento #bentoBudgetValue {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+  color: var(--price-tone);
+}
+
+body #bento #bentoMatchCount {
+  color: var(--at-emerald);
+  font-variant-numeric: tabular-nums;
+}
+
+body #bento #bentoFilterJumpBtn {
+  background: var(--at-tier-3-bg);
+  color: var(--at-tier-3-fg);
+  border: 1px solid var(--border-subtle);
+  font-weight: 700;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .35);
+}
+
+body #bento #bentoFilterJumpBtn:hover {
+  opacity: .94;
+  transform: translateY(-1px);
+}
+
+/* 4c. Handovers Rail — Crisp High-Contrast Vehicle Titles */
+body #bento #deliveryRail .handover-acc-item {
+  border-radius: 1rem;
+  transition: transform .26s var(--at-ease);
+}
+
+body #bento #deliveryRail .handover-acc-item:hover {
+  transform: translateY(-3px);
+}
+
+body #bento #deliveryRail img {
+  border: 1px solid var(--border-subtle);
+}
+
+body #bento #deliveryRail .handover-acc-meta strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+body #bento #deliveryRail .handover-acc-meta,
+body #bento #deliveryRail .handover-acc-meta span {
+  color: var(--text-secondary);
+}
+
+/* 4d. Window Tint Studio (Beats visual-tint.css cleanly in BOTH Dark & Light) */
+body #bento #bentoTintTile .vt-pkg-kicker,
+body #bento #bentoTintTile .vt-car-label,
+body #bento #bentoTintTile .vt-pkg-name,
+body #bento #bentoTintTile .vt-quote-price {
+  color: var(--text-primary);
+}
+
+body #bento #bentoTintTile .vt-eyebrow,
+body #bento #bentoTintTile .vt-pkg-price,
+body #bento #bentoTintTile .vt-quote-name {
+  color: var(--text-secondary);
+}
+
+body #bento #bentoTintTile .vt-unsure-toggle {
+  color: var(--service-link);
+}
+
+body #bento #bentoTintTile .vt-car-btn,
+body #bento #bentoTintTile .vt-pkg-btn {
+  background: var(--at-tier-2);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-subtle);
+}
+
+body #bento #bentoTintTile .vt-car-btn:hover,
+body #bento #bentoTintTile .vt-pkg-btn:hover {
+  background: var(--at-tier-2-hover);
+  border-color: var(--border-strong);
+}
+
+body #bento #bentoTintTile .vt-car-btn[aria-pressed="true"],
+body #bento #bentoTintTile .vt-pkg-btn[aria-pressed="true"] {
+  background: var(--at-tier-3-bg);
+  color: var(--at-tier-3-fg);
+  border-color: var(--at-gold);
+  box-shadow: 0 10px 26px -10px rgba(212, 175, 55, .42);
+}
+
+body #bento #bentoTintTile .vt-car-btn[aria-pressed="true"] .vt-car-label,
+body #bento #bentoTintTile .vt-pkg-btn[aria-pressed="true"] .vt-pkg-name {
+  color: var(--at-tier-3-fg);
+}
+
+body #bento #bentoTintTile .vt-pkg-btn[aria-pressed="true"] .vt-pkg-price {
+  color: color-mix(in srgb, var(--at-tier-3-fg) 74%, transparent);
+}
+
+body #bento #bentoTintTile #tintSelectedPrice {
+  color: var(--price-tone);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Right-side Visual Tint Stage — Studio Backdrop with Always-Crisp Labels */
+body #bento #bentoTintTile .vt-stage-card {
+  background: radial-gradient(ellipse at 50% 42%, #2c3342 0%, #121620 72%, #0b0e15 100%);
+  border: 1px solid rgba(255, 255, 255, .14);
+  color: #f6f7fa;
+}
+
+body #bento #bentoTintTile .vt-stage-card .vt-stage-footer,
+body #bento #bentoTintTile .vt-stage-card .vt-stage-footer span,
+body #bento #bentoTintTile .vt-stage-card .vt-stage-footer p,
+body #bento #bentoTintTile .vt-stage-card .vt-stage-caption {
+  color: #e4e8f0;
+}
+
+body #bento #bentoTintTile .vt-stage-card .vt-mode-group,
+body #bento #bentoTintTile .vt-stage-card .vt-stage-top > div {
+  background: rgba(8, 10, 15, .72);
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 9999px;
+  padding: 3px;
+}
+
+body #bento #bentoTintTile .vt-stage-card .vt-mode-btn {
+  color: #d6dce8;
+  border-radius: 9999px;
+  padding: 0 14px;
+}
+
+body #bento #bentoTintTile .vt-stage-card .vt-mode-btn[aria-pressed="true"] {
+  background: #f5e8c8;
+  color: #07090d;
+  font-weight: 700;
+}
+
+/* 4e. Showrooms Card — Unmistakable Active Tab & Action Hierarchy */
+body #bento #location #showroomTabs {
+  background: var(--at-tier-2);
+  border: 1px solid var(--border-subtle);
+  padding: 4px;
+  border-radius: 1rem;
+}
+
+body #bento #location .loc-tab {
+  color: var(--text-secondary);
+  border-radius: .75rem;
+  font-weight: 650;
+  transition: background-color .2s ease, color .2s ease;
+}
+
+body #bento #location .loc-tab:hover {
+  color: var(--text-primary);
+}
+
+body #bento #location .loc-tab[aria-pressed="true"] {
+  background: var(--at-tier-3-bg);
+  color: var(--at-tier-3-fg);
+  font-weight: 700;
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .35);
+}
+
+body #bento #location #locMapsLink {
+  background: var(--at-tier-3-bg);
+  color: var(--at-tier-3-fg);
+  border: 1px solid var(--border-subtle);
+  font-weight: 700;
+}
+
+body #bento #location #locWazeLink,
+body #bento #location #copyAddressBtn,
+body #bento #location #locCarsHereBtn {
+  background: var(--at-tier-2);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  font-weight: 650;
+}
+
+body #bento #location #locWazeLink:hover,
+body #bento #location #copyAddressBtn:hover,
+body #bento #location #locCarsHereBtn:hover {
+  background: var(--at-tier-2-hover);
+  border-color: var(--border-strong);
+}
+
+body #bento #location #showroomMapPanel summary {
+  color: var(--text-primary);
+}
+
 /* ==========================================================================
-   5. HARDWARE-GRADE GLOWING FILLED-TRACK SLIDERS
+   5. HARDWARE-GRADE GLOWING FILLED-TRACK SLIDERS (Visible in Dark & Light)
    ========================================================================== */
 input[type="range"]#bentoBudgetSlider,
 input[type="range"]#calcDownSlider,
@@ -543,13 +779,17 @@ input[type="range"]#editZoom {
   -webkit-appearance: none;
   appearance: none;
   height: 6px;
+  min-height: 6px;
+  padding: 0;
+  margin: 12px 0;
+  border: 0;
   border-radius: 9999px;
   background: linear-gradient(
     90deg,
     var(--at-gold-soft) 0%,
     var(--at-emerald) var(--slider-pct, 50%),
-    rgba(255, 255, 255, .14) var(--slider-pct, 50%),
-    rgba(255, 255, 255, .14) 100%
+    var(--at-slider-rail) var(--slider-pct, 50%),
+    var(--at-slider-rail) 100%
   );
   outline: none;
   cursor: pointer;
@@ -568,24 +808,30 @@ input[type="range"]#editZoom::-webkit-slider-thumb {
   height: 20px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 2px solid var(--at-gold-soft);
-  box-shadow: 0 0 0 4px rgba(212, 175, 55, .20), 0 4px 14px rgba(0, 0, 0, .55);
+  border: 2.5px solid var(--at-gold);
+  box-shadow: 0 0 0 4px rgba(212, 175, 55, .24), 0 4px 14px rgba(0, 0, 0, .42);
   transition: transform .18s var(--at-ease), box-shadow .18s ease;
+  cursor: grab;
 }
 
-input[type="range"]#bentoBudgetSlider::-webkit-slider-thumb:hover,
-input[type="range"]#calcDownSlider::-webkit-slider-thumb:hover,
-input[type="range"]#calcTenureSlider::-webkit-slider-thumb:hover,
-input[type="range"]#calcRateSlider::-webkit-slider-thumb:hover,
-input[type="range"]#editFocalX::-webkit-slider-thumb:hover,
-input[type="range"]#editFocalY::-webkit-slider-thumb:hover,
-input[type="range"]#editZoom::-webkit-slider-thumb:hover {
-  transform: scale(1.14);
-  box-shadow: 0 0 0 6px rgba(212, 175, 55, .32), 0 6px 18px rgba(0, 0, 0, .65);
+input[type="range"]#bentoBudgetSlider::-moz-range-thumb,
+input[type="range"]#calcDownSlider::-moz-range-thumb,
+input[type="range"]#calcTenureSlider::-moz-range-thumb,
+input[type="range"]#calcRateSlider::-moz-range-thumb,
+input[type="range"]#editFocalX::-moz-range-thumb,
+input[type="range"]#editFocalY::-moz-range-thumb,
+input[type="range"]#editZoom::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid var(--at-gold);
+  box-shadow: 0 0 0 4px rgba(212, 175, 55, .24), 0 4px 14px rgba(0, 0, 0, .42);
+  cursor: grab;
 }
 
 /* ==========================================================================
-   6. OWNER PRO COCKPIT — TELEMETRY PILL & LEICA RULE-OF-THIRDS VIEWFINDER
+   6. OWNER PRO COCKPIT — TELEMETRY PILL, LEICA VIEWFINDER & DRAWER CONTRAST
    ========================================================================== */
 #ownerLotTelemetry {
   display: inline-flex;
@@ -593,12 +839,12 @@ input[type="range"]#editZoom::-webkit-slider-thumb:hover {
   gap: .65rem;
   padding: .38rem .85rem;
   border-radius: 9999px;
-  background: rgba(13, 16, 23, .92);
-  border: 1px solid rgba(212, 175, 55, .28);
+  background: var(--at-tier-2);
+  border: 1px solid color-mix(in srgb, var(--at-gold) 36%, var(--border-subtle));
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #f5f6f8;
+  color: var(--text-primary);
   letter-spacing: .02em;
 }
 
@@ -615,11 +861,6 @@ input[type="range"]#editZoom::-webkit-slider-thumb:hover {
   display: inline-block;
 }
 
-.at-tel-dot.is-green { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, .7); }
-.at-tel-dot.is-amber { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, .7); }
-.at-tel-dot.is-rose { background: #f43f5e; box-shadow: 0 0 8px rgba(244, 63, 94, .7); }
-
-/* Leica Rule-of-Thirds Framing Grid inside Owner Preview */
 #ownerPreviewFrame {
   position: relative;
 }
@@ -632,8 +873,8 @@ input[type="range"]#editZoom::-webkit-slider-thumb:hover {
   opacity: 0;
   transition: opacity .22s ease;
   background-image:
-    linear-gradient(to right, transparent calc(33.333% - .5px), rgba(232, 201, 122, .45) 33.333%, transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(232, 201, 122, .45) 66.666%, transparent calc(66.666% + .5px)),
-    linear-gradient(to bottom, transparent calc(33.333% - .5px), rgba(232, 201, 122, .45) 33.333%, transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(232, 201, 122, .45) 66.666%, transparent calc(66.666% + .5px));
+    linear-gradient(to right, transparent calc(33.333% - .5px), rgba(240, 215, 140, .52) 33.333%, transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(240, 215, 140, .52) 66.666%, transparent calc(66.666% + .5px)),
+    linear-gradient(to bottom, transparent calc(33.333% - .5px), rgba(240, 215, 140, .52) 33.333%, transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(240, 215, 140, .52) 66.666%, transparent calc(66.666% + .5px));
 }
 
 #ownerPreviewFrame:hover #ownerRuleOfThirds,
@@ -641,25 +882,37 @@ input[type="range"]#editZoom::-webkit-slider-thumb:hover {
   opacity: 1;
 }
 
-/* ==========================================================================
-   7. MODALS, QUICK VIEW & OBSIDIAN FOOTER POLISH
-   ========================================================================== */
-html:root:not([data-theme-mode="light"]) [role="dialog"] > div,
-html:root:not([data-theme-mode="light"]) #detailModal > div,
-html:root:not([data-theme-mode="light"]) #editorModal > div {
-  background-color: #0d1017;
-  border-color: rgba(255, 255, 255, .12);
-  color: #f5f6f8;
+#ownerDrawer .drawer-panel,
+#detailModal .quick-car-panel,
+#compareModal .sheet-panel,
+#publishConfirmModal .sheet-panel,
+#deleteConfirmModal .sheet-panel {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
 }
 
-body footer.ghost-fibers {
+#ownerDrawer .studio-input {
+  background: var(--at-tier-2);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+/* ==========================================================================
+   7. FOOTER & SHOW, DON'T TELL
+   ========================================================================== */
+html:root:not([data-theme-mode="light"]) footer.ghost-fibers {
   background: #040507;
-  border-top: 1px solid rgba(212, 175, 55, .16);
+  color: #f6f7fa;
+  border-top: 1px solid rgba(212, 175, 55, .18);
 }
 
-/* ==========================================================================
-   8. SHOW, DON'T TELL — HIDE VERBOSE AI EXPLANATORY SUBTITLES
-   ========================================================================== */
+html:root[data-theme-mode="light"] footer.ghost-fibers {
+  background: #eae6dc;
+  color: #0b0d12;
+  border-top: 1px solid rgba(11, 13, 18, .10);
+}
+
 .at-hide-fluff,
 #bento .bento-ai-desc {
   display: none;
