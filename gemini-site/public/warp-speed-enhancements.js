@@ -611,6 +611,122 @@
       refreshDetail();
     }
 
+
+    // ── Alpine Christmas Edition (auto-active, zero-lag canvas snowfall + subtle header/footer accents) ──
+    (function initChristmasEdition() {
+      const FLAKE_SVG = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M4.93 7l14.14 10M19.07 7L4.93 17M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/></svg>';
+
+      [document.querySelector('header nav'), document.querySelector('footer.ghost-fibers')].forEach((host) => {
+        if (!host || host.querySelector('.xmas-frost-left')) return;
+        const fl = document.createElement('span');
+        fl.className = 'xmas-frost-left';
+        fl.setAttribute('aria-hidden', 'true');
+        host.insertBefore(fl, host.firstChild);
+      });
+
+      const brandSub = $('siteBrandSub');
+      if (brandSub && !brandSub.querySelector('.xmas-brand-mark')) {
+        const mark = document.createElement('span');
+        mark.className = 'xmas-brand-mark';
+        mark.setAttribute('aria-hidden', 'true');
+        mark.innerHTML = FLAKE_SVG;
+        brandSub.appendChild(mark);
+      }
+
+      const footerRow = document.querySelector('footer.ghost-fibers > div');
+      if (footerRow && !footerRow.querySelector('.xmas-footer-pill')) {
+        const pill = document.createElement('div');
+        pill.className = 'xmas-footer-pill';
+        pill.innerHTML = `${FLAKE_SVG}<span>Merry Christmas · Season&#39;s Greetings</span><span class="xmas-holly" aria-hidden="true"><i></i><i></i></span>`;
+        const actionGroup = footerRow.lastElementChild;
+        if (actionGroup && actionGroup !== footerRow.firstElementChild) footerRow.insertBefore(pill, actionGroup);
+        else footerRow.appendChild(pill);
+      }
+
+      if (isJsdom || reducedMotion || $('dannySnowCanvas')) return;
+      const canvas = document.createElement('canvas');
+      canvas.id = 'dannySnowCanvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(canvas);
+      const ctx = canvas.getContext('2d', { alpha: true });
+      if (!ctx) return;
+
+      let w = 0, h = 0, flakes = [], rafId = 0, lastTs = 0;
+      const makeFlake = (randomY) => {
+        const depth = 0.45 + Math.random() * 0.55;
+        return {
+          x: Math.random() * w,
+          y: randomY ? Math.random() * h : -10 - Math.random() * 24,
+          r: (0.75 + Math.random() * 1.45) * depth,
+          vy: (18 + Math.random() * 26) * depth,
+          vx: (Math.random() - 0.5) * 12,
+          phase: Math.random() * Math.PI * 2,
+          sway: 8 + Math.random() * 14,
+          alpha: 0.28 + depth * 0.48
+        };
+      };
+
+      const resize = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const target = w < 768 ? 16 : 30;
+        if (flakes.length < target) while (flakes.length < target) flakes.push(makeFlake(true));
+        else if (flakes.length > target) flakes.length = target;
+      };
+
+      const isPaused = () =>
+        document.hidden ||
+        Boolean(document.querySelector('#detailModal.open, #ownerDrawer.open, #compareModal.open, #spotlightModal.open'));
+
+      const step = (ts) => {
+        rafId = 0;
+        if (isPaused()) return;
+        const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
+        lastTs = ts;
+        ctx.clearRect(0, 0, w, h);
+        const isDark = document.documentElement.classList.contains('dark');
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          f.phase += dt * 0.9;
+          f.y += f.vy * dt;
+          f.x += (f.vx + Math.sin(f.phase) * f.sway) * dt;
+          if (f.y > h + 12) { f.y = -10; f.x = Math.random() * w; }
+          if (f.x < -12) f.x = w + 10;
+          else if (f.x > w + 12) f.x = -10;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = isDark
+            ? `rgba(224,242,254,${f.alpha.toFixed(2)})`
+            : `rgba(59,130,246,${(f.alpha * 0.46).toFixed(2)})`;
+          ctx.fill();
+        }
+        rafId = requestAnimationFrame(step);
+      };
+
+      const kick = () => {
+        if (isPaused()) {
+          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+          ctx.clearRect(0, 0, w, h);
+          return;
+        }
+        if (!rafId) { lastTs = 0; rafId = requestAnimationFrame(step); }
+      };
+
+      resize();
+      kick();
+      let rTimer = 0;
+      window.addEventListener('resize', () => { clearTimeout(rTimer); rTimer = setTimeout(resize, 180); }, { passive: true });
+      document.addEventListener('visibilitychange', kick);
+      ['detailModal', 'ownerDrawer', 'compareModal', 'spotlightModal'].forEach((id) => {
+        const el = $(id);
+        if (el) new MutationObserver(kick).observe(el, { attributes: true, attributeFilter: ['class'] });
+      });
+    })();
+
     const publishErr = $('publishConfirmError');
     if (publishErr) {
       new MutationObserver(enhancePublishConflict).observe(publishErr, { childList: true, attributes: true, attributeFilter: ['class'] });
