@@ -621,10 +621,10 @@
         const bulbs = [
           { left: '8%',  color: '#FFFFFF', delay: '0s' },
           { left: '19%', color: '#FDE68A', delay: '0.7s' },
-          { left: '31%', color: '#FFFFFF', delay: '1.4s' },
+          { left: '31%', color: '#38BDF8', delay: '1.4s' },
           { left: '44%', color: '#34D399', delay: '0.3s' },
           { left: '56%', color: '#F43F5E', delay: '1.1s' },
-          { left: '69%', color: '#FFFFFF', delay: '1.8s' },
+          { left: '69%', color: '#38BDF8', delay: '1.8s' },
           { left: '81%', color: '#FDE68A', delay: '0.5s' },
           { left: '92%', color: '#FFFFFF', delay: '1.3s' }
         ];
@@ -648,7 +648,7 @@
         const pts = [
           { left: '10%', color: '#FFFFFF', delay: '0.2s' },
           { left: '26%', color: '#FDE68A', delay: '0.9s' },
-          { left: '42%', color: '#FFFFFF', delay: '1.5s' },
+          { left: '42%', color: '#38BDF8', delay: '1.5s' },
           { left: '58%', color: '#34D399', delay: '0.4s' },
           { left: '74%', color: '#F43F5E', delay: '1.2s' },
           { left: '90%', color: '#FFFFFF', delay: '1.8s' }
