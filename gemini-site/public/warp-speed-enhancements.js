@@ -668,7 +668,7 @@
         host.appendChild(bar);
       };
       addMiniLights(document.querySelector('#detailModal .quick-car-top'));
-      addMiniLights(document.querySelector('#ownerDrawer .sheet-panel > div:first-child'));
+      addMiniLights(document.querySelector('#ownerDrawer .drawer-panel > div:first-child'));
       const studioTitle = $('ownerDrawerTitle');
       if (studioTitle && !studioTitle.querySelector('.xmas-brand-mark')) {
         const sm = document.createElement('span');
@@ -718,7 +718,7 @@
             treeImg.decoding = 'async';
             wrap.insertBefore(treeImg, wrap.firstChild);
           }
-          if (!reducedMotion && !document.querySelector('.xmas-santa-track')) {
+          if (art.sleigh && !reducedMotion && !document.querySelector('.xmas-santa-track')) {
             const track = document.createElement('div');
             track.className = 'xmas-santa-track';
             track.setAttribute('aria-hidden', 'true');

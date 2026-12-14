@@ -1,4 +1,4 @@
-/* DANNY RECOND SELECT — Flagship Atelier v6 (Unified Black Alpine Christmas Edition) */
+/* DANNY RECOND SELECT — Flagship Atelier v6 (Stuttgart Alabaster × Precision Cobalt (Light) / Midnight Carbon × Electric Sapphire (Dark)) */
 :root {
   --at-ease: cubic-bezier(.22, 1, .36, 1);
   --at-blue: #0a66ff;
@@ -9,7 +9,7 @@
   --at-wa-ink: #041d11;
 }
 
-/* 1A. OBSIDIAN + SKY BLUE (Unified Dark Mode — 3-tier contrast hierarchy) */
+/* 1A. OBSIDIAN + SKY BLUE (Dark Mode — synced 1:1 with html.dark from site-theme-init.js) */
 html:root.dark {
   color-scheme: dark;
   --bg-base: #070a12;
@@ -54,6 +54,7 @@ html:root.dark body {
 }
 html:root.dark ::selection { background: rgba(56,189,248,.32); color: #fff; }
 
+/* 1B. PURE WHITE + SAPPHIRE BLUE (Light Mode — works for BOTH system light & manual light, ZERO beige) */
 /* 2. Header */
 html:root.dark header, html:root.dark .drs-hdr {
   background: rgba(6,9,16,.84); border-bottom-color: rgba(148,184,255,.13);
@@ -542,17 +543,17 @@ body.xmas-paused .xmas-santa-track { animation-play-state: paused; }
 }
 
 /* Owner Studio Drawer + Standalone Studio Workbench */
-#ownerDrawer .sheet-panel {
+#ownerDrawer .drawer-panel {
   background: linear-gradient(180deg, #162033 0%, #0f1624 100%) !important;
   border-left: 1px solid rgba(186, 218, 255, 0.24) !important;
   box-shadow: -24px 0 80px rgba(0, 0, 0, 0.85), inset 1px 0 0 rgba(255, 255, 255, 0.08) !important;
 }
-#ownerDrawer .sheet-panel > div:first-child {
+#ownerDrawer .drawer-panel > div:first-child {
   position: relative;
   background: linear-gradient(180deg, rgba(28, 42, 68, 0.88) 0%, rgba(18, 26, 42, 0.94) 100%) !important;
   border-bottom: 1px solid rgba(186, 218, 255, 0.20) !important;
 }
-#ownerDrawer .sheet-panel > div:first-child::before {
+#ownerDrawer .drawer-panel > div:first-child::before {
   content: "";
   position: absolute; left: 10px; right: 10px; top: 0; height: 7px;
   pointer-events: none; z-index: 6;
