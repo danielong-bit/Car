@@ -611,17 +611,72 @@
       refreshDetail();
     }
 
-    // ── Alpine Christmas Edition (auto-active, zero-lag canvas snowfall + bespoke tree & sleigh) ──
+
+    // ── Unified Black Alpine Christmas Edition (Wonderful 9 header fairy lights + Santa flyby + zero-lag snow) ──
     (function initChristmasEdition() {
       const FLAKE_SVG = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M4.93 7l14.14 10M19.07 7L4.93 17M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/></svg>';
 
-      [document.querySelector('header nav'), document.querySelector('footer.ghost-fibers')].forEach((host) => {
-        if (!host || host.querySelector('.xmas-frost-left')) return;
-        const fl = document.createElement('span');
-        fl.className = 'xmas-frost-left';
-        fl.setAttribute('aria-hidden', 'true');
-        host.insertBefore(fl, host.firstChild);
-      });
+      const navHost = document.querySelector('header nav');
+      if (navHost && !navHost.querySelector('.xmas-nav-lights')) {
+        const bulbs = [
+          { left: '8%',  color: '#E0F2FE', delay: '0s' },
+          { left: '19%', color: '#3B9EFF', delay: '0.7s' },
+          { left: '31%', color: '#FFFFFF', delay: '1.4s' },
+          { left: '44%', color: '#7DD3FC', delay: '0.3s' },
+          { left: '56%', color: '#F43F5E', delay: '1.1s' },
+          { left: '69%', color: '#E0F2FE', delay: '1.8s' },
+          { left: '81%', color: '#FFFFFF', delay: '0.5s' },
+          { left: '92%', color: '#3B9EFF', delay: '1.3s' }
+        ];
+        const lights = document.createElement('div');
+        lights.className = 'xmas-nav-lights';
+        lights.setAttribute('aria-hidden', 'true');
+        bulbs.forEach((b) => {
+          const dot = document.createElement('span');
+          dot.className = 'xmas-fairy-bulb';
+          dot.style.left = b.left;
+          dot.style.backgroundColor = b.color;
+          dot.style.boxShadow = `0 0 8px 1.5px ${b.color}`;
+          dot.style.animationDelay = b.delay;
+          lights.appendChild(dot);
+        });
+        navHost.appendChild(lights);
+      }
+
+      const addMiniLights = (host) => {
+        if (!host || host.querySelector('.xmas-modal-lights')) return;
+        const pts = [
+          { left: '10%', color: '#E0F2FE', delay: '0.2s' },
+          { left: '26%', color: '#3B9EFF', delay: '0.9s' },
+          { left: '42%', color: '#FFFFFF', delay: '1.5s' },
+          { left: '58%', color: '#7DD3FC', delay: '0.4s' },
+          { left: '74%', color: '#F43F5E', delay: '1.2s' },
+          { left: '90%', color: '#E0F2FE', delay: '1.8s' }
+        ];
+        const bar = document.createElement('div');
+        bar.className = 'xmas-modal-lights';
+        bar.setAttribute('aria-hidden', 'true');
+        pts.forEach((b) => {
+          const dot = document.createElement('span');
+          dot.className = 'xmas-fairy-bulb';
+          dot.style.left = b.left;
+          dot.style.backgroundColor = b.color;
+          dot.style.boxShadow = `0 0 7px 1.2px ${b.color}`;
+          dot.style.animationDelay = b.delay;
+          bar.appendChild(dot);
+        });
+        host.appendChild(bar);
+      };
+      addMiniLights(document.querySelector('#detailModal .quick-car-top'));
+      addMiniLights(document.querySelector('#ownerDrawer .sheet-panel > div:first-child'));
+      const studioTitle = $('ownerDrawerTitle');
+      if (studioTitle && !studioTitle.querySelector('.xmas-brand-mark')) {
+        const sm = document.createElement('span');
+        sm.className = 'xmas-brand-mark';
+        sm.setAttribute('aria-hidden', 'true');
+        sm.innerHTML = FLAKE_SVG;
+        studioTitle.appendChild(sm);
+      }
 
       const brandSub = $('siteBrandSub');
       if (brandSub && !brandSub.querySelector('.xmas-brand-mark')) {
@@ -647,11 +702,7 @@
 
       if (isJsdom) return;
 
-      const isPaused = () =>
-        document.hidden ||
-        Boolean(document.querySelector('#detailModal.open, #ownerDrawer.open, #compareModal.open, #spotlightModal.open'));
-
-      // Lazy-load bespoke frosted tree & Santa sleigh after initial paint (0ms LCP impact)
+      // Lazy-load footer tree & Wonderful 9 Santa+Reindeer art after initial paint (0ms LCP impact)
       fetch('/xmas-assets.json', { credentials: 'same-origin' })
         .then((r) => (r.ok ? r.json() : null))
         .then((art) => {
@@ -667,23 +718,20 @@
             treeImg.decoding = 'async';
             wrap.insertBefore(treeImg, wrap.firstChild);
           }
-          if (art.sleigh && !reducedMotion && !$('dannyXmasSleigh')) {
+          if (!reducedMotion && !document.querySelector('.xmas-santa-track')) {
+            const track = document.createElement('div');
+            track.className = 'xmas-santa-track';
+            track.setAttribute('aria-hidden', 'true');
             const sleigh = document.createElement('img');
-            sleigh.id = 'dannyXmasSleigh';
-            sleigh.src = art.sleigh;
+            sleigh.className = 'xmas-santa-img';
+            sleigh.src = 'https://lh3.googleusercontent.com/d/14g9m-5x22iYePgDjsjcO4Jt9eNx-yI-v';
+            sleigh.referrerPolicy = 'no-referrer';
+            sleigh.onerror = () => { if (art.sleigh && sleigh.src !== art.sleigh) sleigh.src = art.sleigh; };
             sleigh.alt = '';
-            sleigh.setAttribute('aria-hidden', 'true');
+            sleigh.loading = 'lazy';
             sleigh.decoding = 'async';
-            document.body.appendChild(sleigh);
-            const flyOnce = () => {
-              if (isPaused()) return;
-              sleigh.classList.remove('is-flying');
-              void sleigh.offsetWidth;
-              sleigh.classList.add('is-flying');
-            };
-            sleigh.addEventListener('animationend', () => sleigh.classList.remove('is-flying'));
-            setTimeout(flyOnce, 3200);
-            setInterval(flyOnce, 32000);
+            track.appendChild(sleigh);
+            document.body.appendChild(track);
           }
         })
         .catch(() => {});
@@ -723,13 +771,16 @@
         else if (flakes.length > target) flakes.length = target;
       };
 
+      const isPaused = () =>
+        document.hidden ||
+        Boolean(document.querySelector('#detailModal.open, #ownerDrawer.open, #compareModal.open, #spotlightModal.open'));
+
       const step = (ts) => {
         rafId = 0;
         if (isPaused()) return;
         const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
         lastTs = ts;
         ctx.clearRect(0, 0, w, h);
-        const isDark = document.documentElement.classList.contains('dark');
         for (let i = 0; i < flakes.length; i++) {
           const f = flakes[i];
           f.phase += dt * 0.9;
@@ -740,16 +791,16 @@
           else if (f.x > w + 12) f.x = -10;
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = isDark
-            ? `rgba(224,242,254,${f.alpha.toFixed(2)})`
-            : `rgba(59,130,246,${(f.alpha * 0.46).toFixed(2)})`;
+          ctx.fillStyle = `rgba(224,242,254,${f.alpha.toFixed(2)})`;
           ctx.fill();
         }
         rafId = requestAnimationFrame(step);
       };
 
       const kick = () => {
-        if (isPaused()) {
+        const paused = isPaused();
+        document.body.classList.toggle('xmas-paused', paused);
+        if (paused) {
           if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
           ctx.clearRect(0, 0, w, h);
           return;
@@ -762,6 +813,7 @@
       let rTimer = 0;
       window.addEventListener('resize', () => { clearTimeout(rTimer); rTimer = setTimeout(resize, 180); }, { passive: true });
       document.addEventListener('visibilitychange', kick);
+
       ['detailModal', 'ownerDrawer', 'compareModal', 'spotlightModal'].forEach((id) => {
         const el = $(id);
         if (el) new MutationObserver(kick).observe(el, { attributes: true, attributeFilter: ['class'] });

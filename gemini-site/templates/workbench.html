@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,20 +8,25 @@
   <meta name="robots" content="noindex,nofollow">
   <script>
     (function () {
-      var theme = 'obsidian';
-      try {
-        theme = localStorage.getItem('drs_v3_theme') ||
-          (localStorage.getItem('drs_theme_v1') === 'light' ? 'porcelain' : 'obsidian');
-      } catch (e) {}
       var root = document.documentElement;
-      root.classList.toggle('dark', theme !== 'porcelain');
-      root.classList.toggle('theme-titanium', theme === 'titanium');
-      root.dataset.theme = theme === 'porcelain' ? 'light' : 'dark';
+      root.classList.add('dark');
+      root.classList.remove('theme-titanium');
+      root.dataset.theme = 'dark';
+      root.style.colorScheme = 'dark';
+      try { localStorage.setItem('drs_v3_theme', 'obsidian'); } catch (e) {}
     })();
   </script>
   <link rel="stylesheet" href="/danny-type.css?v=owner-20261213">
   <link rel="stylesheet" href="/studio-facebook.css?v=owner-20261213">
-  <link rel="stylesheet" href="/flagship-atelier.css?v=atelier-20261214c" />
+  <link rel="stylesheet" href="/flagship-atelier.css?v=atelier-20261214e" />
+  <style id="studio-xmas-contrast">
+    html, body { color-scheme: dark; background: #070a12 !important; color: #f8fafc; }
+    #studioThemeBtn { display: none !important; }
+    header, .workbench-header, .topbar, .fb-topbar { position: relative; background: rgba(18, 25, 40, 0.92) !important; border-bottom: 1px solid rgba(186, 218, 255, 0.22) !important; }
+    header::before, .workbench-header::before, .fb-topbar::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 7px; pointer-events: none; z-index: 9; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%2018%27%20preserveAspectRatio%3D%27none%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27snowRidgeGrad%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23FFFFFF%27%20stop-opacity%3D%270.95%27%2F%3E%3Cstop%20offset%3D%2765%25%27%20stop-color%3D%27%23DCE8F8%27%20stop-opacity%3D%270.82%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23A9C4E4%27%20stop-opacity%3D%270.15%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%27M0%2C18%20C42%2C8%2088%2C12%20136%2C7%20C188%2C2%20238%2C11%20294%2C6%20C348%2C1%20402%2C10%20462%2C6%20C520%2C2%20574%2C11%20634%2C5%20C694%2C0%20748%2C10%20808%2C6%20C868%2C2%20924%2C11%20982%2C6%20C1040%2C1%201094%2C10%201148%2C7%20C1176%2C5%201190%2C11%201200%2C18%20Z%27%20fill%3D%27url%28%23snowRidgeGrad%29%27%2F%3E%3C%2Fsvg%3E") no-repeat top center / 100% 100%; opacity: .9; }
+    .card, .panel, .sheet-panel, section.surface { background: #121928 !important; border-color: rgba(186, 218, 255, 0.20) !important; }
+    input, select, textarea { background: #1b263d !important; border-color: rgba(186, 218, 255, 0.24) !important; color: #f8fafc !important; }
+  </style>
 </head>
 <body>
   <div class="fb-app">

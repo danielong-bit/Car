@@ -4,7 +4,6 @@
   var LEGACY_HOME_THEME_KEY = 'drs_v3_theme';
   var LANG_KEY = 'danny-language';
   var LEGACY_LANG_KEYS = ['drs_v3_lang', 'danny-site-language'];
-  var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : { matches: true, addEventListener: function () {} };
 
   function readStorage(key) {
     try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -16,50 +15,22 @@
     } catch (e) {}
   }
 
-  function readThemeMode() {
-    var mode = readStorage(THEME_MODE_KEY);
-    if (mode === 'system' || mode === 'light' || mode === 'dark') return mode;
-    var legacy = readStorage(LEGACY_THEME_KEY);
-    if (legacy === 'light' || legacy === 'dark') return legacy;
-    var homeLegacy = readStorage(LEGACY_HOME_THEME_KEY);
-    if (homeLegacy === 'porcelain' || homeLegacy === 'light') return 'light';
-    if (homeLegacy === 'obsidian' || homeLegacy === 'titanium' || homeLegacy === 'dark') return 'dark';
-    return 'system';
-  }
-
-  function resolveTheme(mode) {
-    if (mode === 'light' || mode === 'dark') return mode;
-    return media.matches ? 'dark' : 'light';
-  }
-
-  function applyThemeMode(mode) {
-    var m = (mode === 'system' || mode === 'light' || mode === 'dark') ? mode : readThemeMode();
-    var resolved = resolveTheme(m);
+  function applyDarkTheme() {
     var root = document.documentElement;
-    root.dataset.themeMode = m;
-    root.dataset.theme = resolved;
-    root.classList.toggle('dark', resolved === 'dark');
+    root.dataset.themeMode = 'dark';
+    root.dataset.theme = 'dark';
+    root.classList.add('dark');
     root.classList.remove('theme-titanium');
+    root.style.colorScheme = 'dark';
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#050507' : '#f5f4f0');
+    if (meta) meta.setAttribute('content', '#050507');
+    writeStorage(THEME_MODE_KEY, 'dark');
+    writeStorage(LEGACY_THEME_KEY, 'dark');
+    writeStorage(LEGACY_HOME_THEME_KEY, 'obsidian');
     try {
-      document.dispatchEvent(new CustomEvent('danny-theme-change', { detail: { theme: resolved, mode: m } }));
+      document.dispatchEvent(new CustomEvent('danny-theme-change', { detail: { theme: 'dark', mode: 'dark' } }));
     } catch (e) {}
-    return resolved;
-  }
-
-  function setThemeMode(value) {
-    var v = value === 'porcelain' ? 'light' : (value === 'obsidian' || value === 'titanium') ? 'dark' : value;
-    if (v !== 'system' && v !== 'light' && v !== 'dark') return applyThemeMode();
-    writeStorage(THEME_MODE_KEY, v);
-    if (v === 'system') {
-      writeStorage(LEGACY_THEME_KEY, null);
-      writeStorage(LEGACY_HOME_THEME_KEY, null);
-    } else {
-      writeStorage(LEGACY_THEME_KEY, v);
-      writeStorage(LEGACY_HOME_THEME_KEY, v === 'light' ? 'porcelain' : 'obsidian');
-    }
-    return applyThemeMode(v);
+    return 'dark';
   }
 
   function readLang() {
@@ -93,10 +64,10 @@
   }
 
   window.DannyTheme = {
-    get: function () { return document.documentElement.dataset.theme || resolveTheme(readThemeMode()); },
-    getMode: function () { return document.documentElement.dataset.themeMode || readThemeMode(); },
-    set: setThemeMode,
-    apply: function () { return applyThemeMode(readThemeMode()); }
+    get: function () { return 'dark'; },
+    getMode: function () { return 'dark'; },
+    set: function () { return applyDarkTheme(); },
+    apply: function () { return applyDarkTheme(); }
   };
 
   window.DannyLang = {
@@ -105,17 +76,12 @@
     apply: function () { return applyLang(readLang()); }
   };
 
-  applyThemeMode(readThemeMode());
+  applyDarkTheme();
   applyLang(readLang());
 
-  if (media && typeof media.addEventListener === 'function') {
-    media.addEventListener('change', function () {
-      if (readThemeMode() === 'system') applyThemeMode('system');
-    });
-  }
   window.addEventListener('storage', function (e) {
     if (e.key === THEME_MODE_KEY || e.key === LEGACY_THEME_KEY || e.key === LEGACY_HOME_THEME_KEY) {
-      applyThemeMode(readThemeMode());
+      applyDarkTheme();
     }
     if (e.key === LANG_KEY || LEGACY_LANG_KEYS.indexOf(e.key) !== -1) {
       applyLang(readLang());
