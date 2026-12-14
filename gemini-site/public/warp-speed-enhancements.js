@@ -236,7 +236,7 @@
       const list = await ensureVehicles();
       if (id !== detailModal.dataset.vehicleId || !detailModal.classList.contains('open')) return;
       const car = list.find((v) => v.id === id);
-      if (!car) return;
+      if (!car) { lastRefreshKey = ''; return; }
       if (car.status === 'In Stock' && detailModal.dataset.showroomAddress) {
         syncPlanViewing(car, detailModal.dataset);
         viewingWrap?.classList.remove('hidden');
@@ -451,9 +451,7 @@
         heroSection.appendChild(strip);
       }
       const srcList = cachedVehicles.length ? cachedVehicles : (window.CMS_DATA ? normalizeList(window.CMS_DATA) : []);
-      const avail = srcList.filter((v) => v.image && v.status === 'In Stock');
-      const pool = avail.length >= 2 ? avail : srcList.filter((v) => v.image);
-      const list = pool.slice(0, Math.min(tot || pool.length, 6));
+      const list = srcList.slice(0, Math.min(tot || srcList.length, 6));
       if (list.length <= 1) { strip.hidden = true; return; }
       strip.hidden = false;
       const sig = list.map((v) => `${v.id}:${v.image}`).join('|');
