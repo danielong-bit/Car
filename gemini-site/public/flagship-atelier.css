@@ -1,9 +1,4 @@
-/* ==========================================================================
-   DANNY RECOND SELECT — Flagship Atelier v4: Precision Depth & Contrast System
-   4-Tier Architectural Hierarchy (Canvas -> Surface -> Control -> Foreground)
-   Cohesive Obsidian Dark (default) & Gallery Porcelain Light — PC + Mobile
-   ========================================================================== */
-
+/* DANNY RECOND SELECT — Flagship Atelier v5 (Lean 4-Tier Depth & Contrast, Dark + Light, PC + Mobile) */
 :root {
   --at-ease: cubic-bezier(.22, 1, .36, 1);
   --at-gold: #d4af37;
@@ -14,913 +9,363 @@
   --at-wa-ink: #041d11;
 }
 
-/* ==========================================================================
-   0A. OBSIDIAN GRAND SHOWROOM (Default on system + dark)
-   High-specificity (0,2,1) beats later-loaded route/shared/visual-tint CSS.
-   ========================================================================== */
+/* 1. Themes: Obsidian Dark (default on system + dark) & Gallery Porcelain (explicit light) */
 html:root:not([data-theme-mode="light"]) {
   color-scheme: dark;
-  --bg-base: #06070a;
-  --bg-surface: rgba(13, 17, 25, .88);
-  --bg-elevated: #0d1119;
-  --bg-subtle: #161c29;
-  --border-subtle: rgba(255, 255, 255, .11);
-  --border-strong: rgba(255, 255, 255, .24);
-  --text-primary: #f6f7fa;
-  --text-secondary: #a2abc0;
-  --title-tone: #ffffff;
-  --price-tone: #f5e6c4;
-  --accent: #f0d78c;
-  --accent-fg: #07090d;
-  --hero-aura: #d4af37;
-  --service-ink: #a2abc0;
-  --service-link: #f0d78c;
+  --bg-base: #06070a; --bg-surface: rgba(13,17,25,.88); --bg-elevated: #0d1119; --bg-subtle: #161c29;
+  --border-subtle: rgba(255,255,255,.11); --border-strong: rgba(255,255,255,.24);
+  --text-primary: #f6f7fa; --text-secondary: #a2abc0; --title-tone: #fff; --price-tone: #f5e6c4;
+  --accent: #f0d78c; --accent-fg: #07090d; --hero-aura: #d4af37; --service-ink: #a2abc0; --service-link: #f0d78c;
   --at-tier-1: linear-gradient(165deg, #111622 0%, #0b0e15 100%);
-  --at-tier-2: #161c29;
-  --at-tier-2-hover: #1e2638;
-  --at-tier-3-bg: #f5e8c8;
-  --at-tier-3-fg: #07090d;
-  --at-slider-rail: rgba(255, 255, 255, .22);
-  --at-card-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 2px 6px rgba(0, 0, 0, .42), 0 22px 54px -18px rgba(0, 0, 0, .75);
-  --at-card-shadow-hover: inset 0 1px 0 rgba(240, 215, 140, .18), 0 6px 16px rgba(0, 0, 0, .52), 0 32px 72px -18px rgba(0, 0, 0, .86), 0 0 0 1px rgba(212, 175, 55, .40);
-  --drs-hdr-bg: rgba(7, 9, 14, .84);
-  --drs-hdr-border: rgba(255, 255, 255, .11);
-  --drs-hdr-fg: #f6f7fa;
-  --drs-hdr-muted: #a2abc0;
-  --drs-hdr-surface: rgba(255, 255, 255, .08);
-  --drs-hdr-surface-hover: rgba(255, 255, 255, .15);
-  --drs-hdr-drawer-bg: #0b0e15;
-  --drs-hdr-accent: #f0d78c;
-  --drs-hdr-accent-fg: #07090d;
-  --drs-hdr-wa-bg: rgba(16, 185, 129, .20);
-  --drs-hdr-wa-bg-hover: rgba(16, 185, 129, .32);
+  --at-tier-2: #161c29; --at-tier-2-hover: #1e2638; --at-tier-3-bg: #f5e8c8; --at-tier-3-fg: #07090d;
+  --at-slider-rail: rgba(255,255,255,.22);
+  --at-card-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 2px 6px rgba(0,0,0,.42), 0 22px 54px -18px rgba(0,0,0,.75);
+  --at-card-shadow-hover: inset 0 1px 0 rgba(240,215,140,.18), 0 6px 16px rgba(0,0,0,.52), 0 32px 72px -18px rgba(0,0,0,.86), 0 0 0 1px rgba(212,175,55,.40);
+  --drs-hdr-bg: rgba(7,9,14,.84); --drs-hdr-border: rgba(255,255,255,.11); --drs-hdr-fg: #f6f7fa; --drs-hdr-muted: #a2abc0;
+  --drs-hdr-surface: rgba(255,255,255,.08); --drs-hdr-surface-hover: rgba(255,255,255,.15); --drs-hdr-drawer-bg: #0b0e15;
+  --drs-hdr-accent: #f0d78c; --drs-hdr-accent-fg: #07090d; --drs-hdr-wa-bg: rgba(16,185,129,.20); --drs-hdr-wa-bg-hover: rgba(16,185,129,.32);
 }
-
 html:root:not([data-theme-mode="light"]) body {
-  background-color: #06070a;
-  background-image:
-    radial-gradient(ellipse 85% 40% at 50% 0%, rgba(212, 175, 55, .075), transparent 65%),
-    radial-gradient(ellipse 55% 28% at 86% 34%, rgba(16, 185, 129, .035), transparent 60%);
+  background: radial-gradient(ellipse 85% 40% at 50% 0%, rgba(212,175,55,.075), transparent 65%),
+              radial-gradient(ellipse 55% 28% at 86% 34%, rgba(16,185,129,.035), transparent 60%), #06070a;
   color: #f6f7fa;
 }
 
-/* ==========================================================================
-   0B. GALLERY PORCELAIN (Explicit Light Mode — 100% cohesive, ZERO black-on-black)
-   ========================================================================== */
 html:root[data-theme-mode="light"] {
   color-scheme: light;
-  --bg-base: #f3f0e8;
-  --bg-surface: rgba(255, 255, 253, .92);
-  --bg-elevated: #ffffff;
-  --bg-subtle: #f2efe8;
-  --border-subtle: rgba(11, 13, 18, .10);
-  --border-strong: rgba(11, 13, 18, .22);
-  --text-primary: #0b0d12;
-  --text-secondary: #535866;
-  --title-tone: #0b0d12;
-  --price-tone: #0b0d12;
-  --accent: #a67c1e;
-  --accent-fg: #ffffff;
-  --service-ink: #535866;
-  --service-link: #8f6712;
-  --at-tier-1: #ffffff;
-  --at-tier-2: #f4f1ea;
-  --at-tier-2-hover: #eae5da;
-  --at-tier-3-bg: #0d1017;
-  --at-tier-3-fg: #ffffff;
-  --at-slider-rail: rgba(11, 13, 18, .18);
-  --at-card-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 1px 3px rgba(11, 13, 18, .05), 0 18px 44px -18px rgba(11, 13, 18, .12);
-  --at-card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 1), 0 4px 12px rgba(11, 13, 18, .08), 0 26px 56px -18px rgba(11, 13, 18, .18), 0 0 0 1px rgba(166, 124, 30, .38);
-  --drs-hdr-bg: rgba(252, 250, 246, .88);
-  --drs-hdr-border: rgba(11, 13, 18, .10);
-  --drs-hdr-fg: #0b0d12;
-  --drs-hdr-muted: #535866;
-  --drs-hdr-surface: rgba(11, 13, 18, .06);
-  --drs-hdr-surface-hover: rgba(11, 13, 18, .11);
-  --drs-hdr-drawer-bg: #fbf9f5;
-  --drs-hdr-accent: #0d1017;
-  --drs-hdr-accent-fg: #ffffff;
-  --drs-hdr-wa-bg: rgba(16, 185, 129, .16);
-  --drs-hdr-wa-bg-hover: rgba(16, 185, 129, .26);
+  --bg-base: #f3f0e8; --bg-surface: rgba(255,255,253,.92); --bg-elevated: #fff; --bg-subtle: #f2efe8;
+  --border-subtle: rgba(11,13,18,.10); --border-strong: rgba(11,13,18,.22);
+  --text-primary: #0b0d12; --text-secondary: #535866; --title-tone: #0b0d12; --price-tone: #0b0d12;
+  --accent: #a67c1e; --accent-fg: #fff; --service-ink: #535866; --service-link: #8f6712;
+  --at-tier-1: #fff; --at-tier-2: #f4f1ea; --at-tier-2-hover: #eae5da; --at-tier-3-bg: #0d1017; --at-tier-3-fg: #fff;
+  --at-slider-rail: rgba(11,13,18,.18);
+  --at-card-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 1px 3px rgba(11,13,18,.05), 0 18px 44px -18px rgba(11,13,18,.12);
+  --at-card-shadow-hover: inset 0 1px 0 #fff, 0 4px 12px rgba(11,13,18,.08), 0 26px 56px -18px rgba(11,13,18,.18), 0 0 0 1px rgba(166,124,30,.38);
+  --drs-hdr-bg: rgba(252,250,246,.88); --drs-hdr-border: rgba(11,13,18,.10); --drs-hdr-fg: #0b0d12; --drs-hdr-muted: #535866;
+  --drs-hdr-surface: rgba(11,13,18,.06); --drs-hdr-surface-hover: rgba(11,13,18,.11); --drs-hdr-drawer-bg: #fbf9f5;
+  --drs-hdr-accent: #0d1017; --drs-hdr-accent-fg: #fff; --drs-hdr-wa-bg: rgba(16,185,129,.16); --drs-hdr-wa-bg-hover: rgba(16,185,129,.26);
 }
+html:root[data-theme-mode="light"] body { background-color: #f3f0e8; color: #0b0d12; }
 
-html:root[data-theme-mode="light"] body {
-  background-color: #f3f0e8;
-  color: #0b0d12;
-}
-
-/* ==========================================================================
-   1. SMOKED-GLASS / GALLERY HEADER
-   ========================================================================== */
+/* 2. Header */
 html:root:not([data-theme-mode="light"]) header,
 html:root:not([data-theme-mode="light"]) .drs-hdr {
-  background: rgba(7, 9, 14, .82);
-  border-bottom-color: rgba(255, 255, 255, .10);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  background: rgba(7,9,14,.82); border-bottom-color: rgba(255,255,255,.10);
+  backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%);
 }
-
 html:root:not([data-theme-mode="light"]) header img[src*="brand-symbol-white"],
-html:root:not([data-theme-mode="light"]) footer img[src*="brand-symbol-white"] {
-  display: block;
-}
-
+html:root:not([data-theme-mode="light"]) footer img[src*="brand-symbol-white"] { display: block; }
 html:root:not([data-theme-mode="light"]) header img[src*="brand-symbol-black"],
-html:root:not([data-theme-mode="light"]) footer img[src*="brand-symbol-black"] {
-  display: none;
+html:root:not([data-theme-mode="light"]) footer img[src*="brand-symbol-black"] { display: none; }
+header.at-scrolled nav.liquid-glass, header.at-scrolled.drs-hdr {
+  box-shadow: 0 16px 40px -14px rgba(0,0,0,.42); border-color: rgba(212,175,55,.26);
 }
 
-header.at-scrolled nav.liquid-glass,
-header.at-scrolled.drs-hdr {
-  box-shadow: 0 16px 40px -14px rgba(0, 0, 0, .42);
-  border-color: rgba(212, 175, 55, .26);
+/* 3. Cinema Hero Stage (Full-bleed portrait & landscape, crossfade, filmstrip) */
+body #hero { position: relative; background: #06080c; color: #fff; }
+body #hero .showroom-hero-photo { background: #080a0f; isolation: isolate; z-index: 0; }
+body #hero .showroom-hero-photo img, #heroImage {
+  position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+  object-fit: cover !important; z-index: 2;
 }
-
-/* ==========================================================================
-   2. CINEMA HERO STAGE — FULL-BLEED PORTRAIT & LANDSCAPE + FILMSTRIP DOCK
-   ========================================================================== */
-body #hero {
-  position: relative;
-  background: #06080c;
-  color: #ffffff;
-}
-
-/* Eliminate ugly black vertical pillar bars on portrait hero photos */
-body #hero .showroom-hero-photo {
-  background: #080a0f;
-}
-
-body #hero .showroom-hero-photo img {
-  object-fit: cover !important;
-  width: 100% !important;
-  height: 100% !important;
-}
-
-/* Seamless cinema lighting gradient: crisp foreground type -> luminous car */
 body #hero .showroom-hero-photo::after {
-  background:
-    linear-gradient(90deg, #06080c 0%, rgba(6, 8, 12, .78) 10%, rgba(6, 8, 12, .26) 28%, transparent 52%),
-    linear-gradient(180deg, rgba(6, 8, 12, .34) 0%, transparent 26%, transparent 70%, rgba(6, 8, 12, .88) 100%);
+  z-index: 3 !important;
+  background: linear-gradient(180deg, rgba(6,8,12,.30) 0%, transparent 28%, transparent 56%, rgba(6,8,12,.90) 100%);
 }
-
+@media (min-width: 900px) {
+  body #hero .showroom-hero-photo::after {
+    background: linear-gradient(90deg, #06080c 0%, rgba(6,8,12,.78) 10%, rgba(6,8,12,.26) 28%, transparent 52%),
+                linear-gradient(180deg, rgba(6,8,12,.34) 0%, transparent 26%, transparent 70%, rgba(6,8,12,.88) 100%);
+  }
+}
 body #hero #heroBrand {
-  display: block;
-  font-size: clamp(.72rem, 1vw, .86rem);
-  font-weight: 700;
-  letter-spacing: .26em;
-  text-transform: uppercase;
-  color: var(--at-gold-soft);
-  margin-bottom: .35rem;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, .65);
+  display: block; font-size: clamp(.72rem, 1vw, .86rem); font-weight: 700; letter-spacing: .26em;
+  text-transform: uppercase; color: var(--at-gold-soft); margin-bottom: .35rem; text-shadow: 0 2px 14px rgba(0,0,0,.65);
 }
-
-body #hero .showroom-hero-info h1,
-body #hero #heroTitle {
-  letter-spacing: -.04em;
-  line-height: .98;
-  color: #ffffff;
-  text-shadow: 0 4px 30px rgba(0, 0, 0, .62);
+body #hero .showroom-hero-info h1, body #hero #heroTitle {
+  letter-spacing: -.04em; line-height: .98; color: #fff; text-shadow: 0 4px 30px rgba(0,0,0,.62);
 }
-
-body #hero .showroom-hero-price,
-body #hero #heroPrice {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -.03em;
-  color: #f8ecd0;
-  text-shadow: 0 4px 26px rgba(0, 0, 0, .68);
+body #hero .showroom-hero-price, body #hero #heroPrice {
+  font-variant-numeric: tabular-nums; letter-spacing: -.03em; color: #f8ecd0; text-shadow: 0 4px 26px rgba(0,0,0,.68);
 }
-
-body #hero .showroom-hero-specs,
-body #hero .showroom-hero-subtitle {
-  color: rgba(244, 246, 250, .90);
-  text-shadow: 0 1px 12px rgba(0, 0, 0, .62);
+body #hero .showroom-hero-specs, body #hero .showroom-hero-subtitle {
+  color: rgba(244,246,250,.90); text-shadow: 0 1px 12px rgba(0,0,0,.62);
 }
-
+body #hero .showroom-hero-specs span { letter-spacing: .02em; font-weight: 580; }
 body #hero #heroInspectBtn {
-  background: #ffffff;
-  color: #07090d;
-  border: 1px solid rgba(255, 255, 255, .94);
-  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, .55);
+  position: relative; isolation: isolate; background: #fff; color: #07090d; border: 1px solid rgba(255,255,255,.94);
+  box-shadow: 0 10px 30px -8px rgba(0,0,0,.55);
   transition: transform .24s var(--at-ease), box-shadow .24s var(--at-ease), background-color .2s ease;
 }
-
 body #hero #heroInspectBtn:hover {
-  background: #f8ecd0;
-  border-color: var(--at-gold-soft);
-  transform: translateY(-2px);
-  box-shadow: 0 16px 38px -8px rgba(212, 175, 55, .42);
+  background: #f8ecd0; border-color: var(--at-gold-soft); transform: translateY(-2px);
+  box-shadow: 0 16px 38px -8px rgba(212,175,55,.42);
 }
-
 body #hero #heroWhatsappLink {
-  background: rgba(10, 12, 16, .58);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, .28);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  padding: .68rem 1.15rem;
-  border-radius: 9999px;
+  background: rgba(10,12,16,.58); color: #fff; border: 1px solid rgba(255,255,255,.28);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: .68rem 1.15rem; border-radius: 9999px;
   transition: transform .22s var(--at-ease), background-color .2s ease, border-color .2s ease;
 }
-
-body #hero #heroWhatsappLink:hover {
-  background: rgba(16, 185, 129, .26);
-  border-color: rgba(52, 211, 153, .68);
-  transform: translateY(-2px);
-}
-
+body #hero #heroWhatsappLink:hover { background: rgba(16,185,129,.26); border-color: rgba(52,211,153,.68); transform: translateY(-2px); }
+body #hero .showroom-hero-nav { z-index: 4; }
 body #hero .showroom-hero-nav button {
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, .28);
-  background: rgba(8, 10, 15, .64);
-  color: #ffffff;
-  transition: transform .22s var(--at-ease), background-color .22s ease, border-color .22s ease;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.28);
+  background: rgba(8,10,15,.64); color: #fff;
+  transition: transform .22s var(--at-ease), background-color .2s ease, border-color .2s ease;
 }
-
-body #hero .showroom-hero-nav button:hover {
-  background: rgba(212, 175, 55, .24);
-  border-color: var(--at-gold-soft);
-  transform: scale(1.07);
-}
-
-#heroProgressRail, .at-hero-rail {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: rgba(255, 255, 255, .14);
-  z-index: 6;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-#heroProgressFill, .at-hero-rail-fill {
-  height: 100%;
-  width: 25%;
-  background: linear-gradient(90deg, rgba(212, 175, 55, .65), #f5e0a3 60%, #ffffff 100%);
-  box-shadow: 0 0 16px rgba(212, 175, 55, .65);
-  transition: width .48s var(--at-ease);
-}
-
-#heroFilmstrip {
-  display: none;
-}
-
+body #hero .showroom-hero-nav button:hover { background: rgba(212,175,55,.24); border-color: var(--at-gold-soft); transform: scale(1.07); }
+#heroProgressRail { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.14); z-index: 6; pointer-events: none; overflow: hidden; }
+#heroProgressFill { height: 100%; width: 25%; background: linear-gradient(90deg, rgba(212,175,55,.65), #f5e0a3 60%, #fff 100%); box-shadow: 0 0 16px rgba(212,175,55,.65); transition: width .48s var(--at-ease); }
+#heroFilmstrip { display: none; }
 @media (min-width: 900px) {
   #heroFilmstrip:not([hidden]) {
-    position: absolute;
-    right: clamp(1.25rem, 3.2vw, 3rem);
-    bottom: clamp(1.35rem, 3vw, 2.35rem);
-    z-index: 7;
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    padding: .45rem;
-    border-radius: 1.05rem;
-    background: rgba(8, 10, 15, .78);
-    border: 1px solid rgba(255, 255, 255, .18);
-    backdrop-filter: blur(20px) saturate(150%);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    box-shadow: 0 18px 46px -12px rgba(0, 0, 0, .78);
-    max-width: min(46vw, 560px);
-    overflow-x: auto;
-    scrollbar-width: none;
+    position: absolute; right: clamp(1.25rem, 3.2vw, 3rem); bottom: clamp(1.35rem, 3vw, 2.35rem); z-index: 7;
+    display: inline-flex; align-items: center; gap: .5rem; padding: .45rem; border-radius: 1.05rem;
+    background: rgba(8,10,15,.78); border: 1px solid rgba(255,255,255,.18);
+    backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%);
+    box-shadow: 0 18px 46px -12px rgba(0,0,0,.78); max-width: min(46vw, 560px); overflow-x: auto; scrollbar-width: none;
   }
-
   #heroFilmstrip::-webkit-scrollbar { display: none; }
-
   .at-filmstrip-btn {
-    position: relative;
-    flex: 0 0 auto;
-    width: 76px;
-    height: 48px;
-    border-radius: .65rem;
-    overflow: hidden;
-    border: 1.5px solid rgba(255, 255, 255, .20);
-    background: #0a0c10;
-    padding: 0;
-    cursor: pointer;
-    opacity: .64;
+    position: relative; flex: 0 0 auto; width: 76px; height: 48px; border-radius: .65rem; overflow: hidden;
+    border: 1.5px solid rgba(255,255,255,.20); background: #0a0c10; padding: 0; cursor: pointer; opacity: .64;
     transition: opacity .22s ease, transform .24s var(--at-ease), border-color .22s ease, box-shadow .22s ease;
   }
-
-  .at-filmstrip-btn img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    pointer-events: none;
-  }
-
-  .at-filmstrip-btn:hover {
-    opacity: .96;
-    transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, .65);
-  }
-
-  .at-filmstrip-btn.is-active {
-    opacity: 1;
-    border-color: var(--at-gold-soft);
-    box-shadow: 0 0 0 1px var(--at-gold), 0 8px 22px -6px rgba(212, 175, 55, .55);
-    transform: translateY(-2px);
-  }
-
+  .at-filmstrip-btn img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .at-filmstrip-btn:hover { opacity: .96; transform: translateY(-2px); border-color: rgba(255,255,255,.65); }
+  .at-filmstrip-btn.is-active { opacity: 1; border-color: var(--at-gold-soft); box-shadow: 0 0 0 1px var(--at-gold), 0 8px 22px -6px rgba(212,175,55,.55); transform: translateY(-2px); }
   .at-filmstrip-cap {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 2px 5px;
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: .04em;
-    color: #ffffff;
-    background: linear-gradient(180deg, transparent, rgba(5, 6, 9, .88));
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-align: left;
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 5px; font-size: 9px; font-weight: 700; letter-spacing: .04em;
+    color: #fff; background: linear-gradient(180deg, transparent, rgba(5,6,9,.88)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
   }
-
-  body #hero .showroom-hero-nav {
-    bottom: clamp(5.85rem, 8vw, 6.75rem);
-  }
+  body #hero .showroom-hero-nav { bottom: clamp(5.85rem, 8vw, 6.75rem); }
 }
 
-/* ==========================================================================
-   3. SHOWROOM STOCK STAGE — 4-TIER DEPTH FILTER BAR & CARDS
-   ========================================================================== */
-body #showroom .showroom-stock-heading h2 {
-  font-size: clamp(1.65rem, 3vw, 2.55rem);
-  font-weight: 800;
-  letter-spacing: -.035em;
-  color: var(--title-tone);
-}
-
+/* 4. Showroom Stock Stage & Hover Photo Scrubbing */
+body #showroom .showroom-stock-heading h2 { font-size: clamp(1.65rem, 3vw, 2.55rem); font-weight: 800; letter-spacing: -.035em; color: var(--title-tone); }
 body #showroom #liveStockPill {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--service-link);
+  background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--service-link);
   border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  padding: .28rem .78rem;
-  border-radius: 9999px;
+  font-variant-numeric: tabular-nums; font-weight: 700; padding: .28rem .78rem; border-radius: 9999px;
 }
-
 body #showroom .showroom-filter-bar {
-  background: var(--at-tier-1);
-  border: 1px solid var(--border-subtle);
-  border-radius: 1.4rem;
-  padding: .85rem;
-  box-shadow: var(--at-card-shadow);
-  margin-bottom: 1.75rem;
+  background: var(--at-tier-1); border: 1px solid var(--border-subtle); border-radius: 1.4rem;
+  padding: .85rem; box-shadow: var(--at-card-shadow); margin-bottom: 1.75rem;
 }
-
-body #showroom #searchInput,
-body #showroom #statusFilter,
-body #showroom #sortSelect,
-body #showroom #stockMaxPrice {
-  background: var(--at-tier-2);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: .9rem;
-  transition: border-color .2s ease, box-shadow .2s ease;
+body #showroom #searchInput, body #showroom #statusFilter, body #showroom #sortSelect, body #showroom #stockMaxPrice {
+  background: var(--at-tier-2); color: var(--text-primary); border: 1px solid var(--border-subtle);
+  border-radius: .9rem; min-height: 44px; font-size: .9rem; transition: border-color .2s ease, box-shadow .2s ease;
 }
-
-body #showroom #searchInput::placeholder,
-body #showroom #stockMaxPrice::placeholder {
-  color: var(--text-secondary);
-}
-
-body #showroom #searchInput:focus,
-body #showroom #stockMaxPrice:focus {
-  border-color: var(--at-gold);
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, .18);
-}
-
+body #showroom #searchInput { min-height: 46px; font-size: .9375rem; }
+body #showroom #searchInput::placeholder, body #showroom #stockMaxPrice::placeholder { color: var(--text-secondary); }
+body #showroom #searchInput:focus, body #showroom #stockMaxPrice:focus { border-color: var(--at-gold); box-shadow: 0 0 0 3px rgba(212,175,55,.18); }
 body #showroom #categoryPills button {
-  background: var(--at-tier-2);
-  color: var(--text-primary);
-  border-radius: 9999px;
-  border: 1px solid var(--border-subtle);
+  background: var(--at-tier-2); color: var(--text-primary); border-radius: 9999px; border: 1px solid var(--border-subtle);
+  min-height: 38px; padding-inline: 14px; font-size: .85rem; font-weight: 620;
   transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .2s var(--at-ease);
 }
-
-body #showroom #categoryPills button[aria-pressed="true"],
-body #showroom #categoryPills button.active,
-body #showroom #categoryPills button.is-active {
-  background: var(--at-tier-3-bg);
-  color: var(--at-tier-3-fg);
-  border-color: var(--at-gold);
-  font-weight: 700;
+body #showroom #categoryPills button:is([aria-pressed="true"], .active, .is-active) {
+  background: var(--at-tier-3-bg); color: var(--at-tier-3-fg); border-color: var(--at-gold); font-weight: 700;
 }
-
-body #vehicleGrid > article,
-body #vehicleGrid .vehicle-card {
-  background: var(--at-tier-1);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 1.5rem;
-  overflow: hidden;
-  box-shadow: var(--at-card-shadow);
+body #vehicleGrid :is(> article, .vehicle-card, .showroom-card) {
+  background: var(--at-tier-1); color: var(--text-primary); border: 1px solid var(--border-subtle);
+  border-radius: 1.5rem; overflow: hidden; box-shadow: var(--at-card-shadow);
   transition: transform .36s var(--at-ease), box-shadow .36s var(--at-ease), border-color .3s ease;
 }
-
-body #vehicleGrid > article:hover,
-body #vehicleGrid .vehicle-card:hover {
-  transform: translateY(-6px);
-  border-color: rgba(212, 175, 55, .44);
-  box-shadow: var(--at-card-shadow-hover);
+body #vehicleGrid :is(> article, .vehicle-card, .showroom-card):hover {
+  transform: translateY(-6px); border-color: rgba(212,175,55,.44); box-shadow: var(--at-card-shadow-hover);
 }
-
-body #vehicleGrid > article img,
-body #vehicleGrid .vehicle-card img {
-  transition: transform .58s var(--at-ease);
+body #vehicleGrid :is(> article, .vehicle-card, .showroom-card) img { transition: transform .58s var(--at-ease); }
+body #vehicleGrid :is(> article, .vehicle-card, .showroom-card):hover img { transform: scale(1.035); }
+body #vehicleGrid :is(.vehicle-price, [data-vehicle-price], .showroom-card-asking strong) {
+  font-variant-numeric: tabular-nums; letter-spacing: -.025em; color: var(--price-tone);
 }
+.showroom-card-asking strong { font-size: 1.45rem !important; }
+.showroom-card-asking small { font-size: .875rem !important; font-weight: 580; color: var(--text-secondary); }
+.showroom-card-facts dt, #detailSpecsGrid dt { font-size: .8125rem !important; font-weight: 550; letter-spacing: .03em; text-transform: uppercase; color: var(--text-secondary); }
+.showroom-card-facts dd, #detailSpecsGrid dd { font-size: 1rem !important; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.showroom-card-actions button, .showroom-primary, .showroom-browse, .showroom-card-button { font-size: .9rem !important; min-height: 44px; letter-spacing: -.01em; }
+#vehicleGrid [data-owner-edit] { background: #161920 !important; color: #fff !important; border: 1px solid rgba(255,255,255,.14) !important; }
+#vehicleGrid [data-owner-edit]:hover { background: #272c38 !important; }
+.at-scrub-bars { position: absolute; left: 10px; right: 10px; bottom: 9px; display: flex; gap: 4px; z-index: 6; opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+#vehicleGrid :is(article, .showroom-card):hover .at-scrub-bars { opacity: 1; }
+.at-scrub-seg { flex: 1; height: 2.5px; border-radius: 9999px; background: rgba(255,255,255,.32); transition: background-color .18s ease, box-shadow .18s ease; }
+.at-scrub-seg:is(.is-on, .is-active) { background: var(--at-gold-soft); box-shadow: 0 0 10px rgba(212,175,55,.85); }
 
-body #vehicleGrid > article:hover img,
-body #vehicleGrid .vehicle-card:hover img {
-  transform: scale(1.035);
-}
-
-body #vehicleGrid .vehicle-price,
-body #vehicleGrid [data-vehicle-price],
-body #vehicleGrid .showroom-card-asking strong {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -.025em;
-  color: var(--price-tone);
-}
-
-/* Desktop Hover Photo Scrubbing Bars */
-.at-scrub-bars {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 9px;
-  display: flex;
-  gap: 4px;
-  z-index: 6;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .22s ease;
-}
-
-#vehicleGrid article:hover .at-scrub-bars,
-#vehicleGrid .showroom-card:hover .at-scrub-bars {
-  opacity: 1;
-}
-
-.at-scrub-seg {
-  flex: 1;
-  height: 2.5px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, .32);
-  transition: background-color .18s ease, box-shadow .18s ease;
-}
-
-.at-scrub-seg.is-on,
-.at-scrub-seg.is-active {
-  background: var(--at-gold-soft);
-  box-shadow: 0 0 10px rgba(212, 175, 55, .85);
-}
-
-/* ==========================================================================
-   4. BENTO STUDIO — COHESIVE TIERED DEPTH & ZERO CONTRAST BUGS (DARK & LIGHT)
-   ========================================================================== */
-body #bento .bento-tile,
-body #bento #dannyContact,
-body #bento #bentoBudgetTile,
-body #bento #bentoHandoversTile,
-body #bento #bentoTintTile,
-body #bento #location {
-  background: var(--at-tier-1);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: 1.75rem;
-  box-shadow: var(--at-card-shadow);
+/* 5. Bento Studio (Contact, Budget, Handovers, Window Tint, Showrooms) */
+body #bento :is(.bento-tile, #dannyContact, #bentoBudgetTile, #bentoHandoversTile, #bentoTintTile, #location) {
+  background: var(--at-tier-1); color: var(--text-primary); border: 1px solid var(--border-subtle);
+  border-radius: 1.75rem; box-shadow: var(--at-card-shadow);
   transition: border-color .28s ease, transform .32s var(--at-ease), box-shadow .32s var(--at-ease);
 }
+body #bento .bento-tile:hover { border-color: color-mix(in srgb, var(--accent) 42%, var(--border-strong)); }
+body #bento :is(.bento-tile h3, .bento-tile h4, #bentoTintTile .vt-title, #locTitle) { color: var(--title-tone); letter-spacing: -.025em; }
+body #bento :is(.bento-tile p, #siteHoursText, #locAddress, #budgetBasis) { color: var(--text-secondary); }
+.bento-tile.no-tilt::after { opacity: 0; transition: opacity .35s ease; background: radial-gradient(420px circle at var(--tx, 50%) var(--ty, 50%), rgba(255,255,255,.10), transparent 62%); }
+html:root[data-theme-mode="light"] .bento-tile.no-tilt::after { background: radial-gradient(420px circle at var(--tx, 50%) var(--ty, 50%), rgba(15,23,42,.055), transparent 62%); }
+.bento-tile.no-tilt:hover::after { opacity: 1; }
 
-body #bento .bento-tile:hover {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--border-strong));
+/* Contact & AAA WhatsApp */
+body #bento :is(#dannyCallLink, #dannyContact .grid a) {
+  background: var(--at-tier-2); color: var(--text-primary); border: 1px solid var(--border-subtle); border-radius: .95rem;
+  min-height: 46px; font-size: .92rem; font-weight: 700; transition: background-color .2s ease, border-color .2s ease, transform .2s var(--at-ease);
 }
-
-body #bento .bento-tile h3,
-body #bento .bento-tile h4,
-body #bento #bentoTintTile .vt-title,
-body #bento #locTitle {
-  color: var(--title-tone);
-  letter-spacing: -.025em;
+body #bento :is(#dannyCallLink, #dannyContact .grid a):hover { background: var(--at-tier-2-hover); border-color: var(--border-strong); transform: translateY(-1px); }
+html:root:not([data-theme-mode="light"]) #dannyContact img[src*="tiktok"] { filter: invert(1) brightness(1.15); }
+body :is(#bento #dannyContactLink, #bento #bentoTintTile .vt-wa-btn, #detailModal #detailWhatsappLink, #detailModal #detailViewingWaLink) {
+  background: var(--at-wa-bg) !important; color: var(--at-wa-ink) !important;
+  border: 1px solid rgba(4,29,17,.14); font-weight: 700; box-shadow: 0 10px 24px -8px rgba(16,185,129,.45);
 }
+body :is(#bento #dannyContactLink, #bento #bentoTintTile .vt-wa-btn, #detailModal #detailWhatsappLink):hover { background: var(--at-wa-bg-hover) !important; }
+body :is(#bento #dannyContactLink, #detailModal #detailWhatsappLink) img { filter: brightness(0); }
+@keyframes atPulseRing { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.62); } 70% { box-shadow: 0 0 0 8px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
+#liveOpenDot { background: var(--at-emerald); animation: atPulseRing 2.2s infinite; }
 
-body #bento .bento-tile p,
-body #bento #siteHoursText,
-body #bento #locAddress,
-body #bento #budgetBasis {
-  color: var(--text-secondary);
-}
-
-/* 4a. Danny Contact Card — Crisp WhatsApp AAA Ink & Social Pills */
-body #bento #dannyCallLink,
-body #bento #dannyContact .grid a {
-  background: var(--at-tier-2);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: .95rem;
-  transition: background-color .2s ease, border-color .2s ease, transform .2s var(--at-ease);
-}
-
-body #bento #dannyCallLink:hover,
-body #bento #dannyContact .grid a:hover {
-  background: var(--at-tier-2-hover);
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
-}
-
-html:root:not([data-theme-mode="light"]) #dannyContact img[src*="tiktok"] {
-  filter: invert(1) brightness(1.15);
-}
-
-body #bento #dannyContactLink,
-body #bento #bentoTintTile .vt-wa-btn,
-body #detailModal #detailWhatsappLink,
-body #detailModal #detailViewingWaLink {
-  background: var(--at-wa-bg) !important;
-  color: var(--at-wa-ink) !important;
-  border: 1px solid rgba(4, 29, 17, .14);
-  font-weight: 700;
-  box-shadow: 0 10px 24px -8px rgba(16, 185, 129, .45);
-}
-
-body #bento #dannyContactLink:hover,
-body #bento #bentoTintTile .vt-wa-btn:hover,
-body #detailModal #detailWhatsappLink:hover {
-  background: var(--at-wa-bg-hover) !important;
-  color: var(--at-wa-ink) !important;
-}
-
-body #bento #dannyContactLink img,
-body #detailModal #detailWhatsappLink img {
-  filter: brightness(0);
-}
-
-/* Live Open Radar Pulse */
-@keyframes atPulseRing {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, .62); }
-  70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-}
-
-#liveOpenDot {
-  background: var(--at-emerald);
-  animation: atPulseRing 2.2s infinite;
-}
-
-/* 4b. Monthly Budget Explorer */
-body #bento #bentoBudgetValue {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -.035em;
-  color: var(--price-tone);
-}
-
-body #bento #bentoMatchCount {
-  color: var(--at-emerald);
-  font-variant-numeric: tabular-nums;
-}
-
+/* Budget & Handovers */
+body #bento #bentoBudgetValue { font-size: 2rem; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.035em; color: var(--price-tone); }
+body #bento #bentoMatchCount { color: var(--at-emerald); font-variant-numeric: tabular-nums; }
 body #bento #bentoFilterJumpBtn {
-  background: var(--at-tier-3-bg);
-  color: var(--at-tier-3-fg);
-  border: 1px solid var(--border-subtle);
-  font-weight: 700;
-  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .35);
+  background: var(--at-tier-3-bg); color: var(--at-tier-3-fg); border: 1px solid var(--border-subtle);
+  min-height: 46px; font-weight: 700; box-shadow: 0 10px 24px -10px rgba(0,0,0,.35);
 }
+body #bento #bentoFilterJumpBtn:hover { opacity: .94; transform: translateY(-1px); }
+body #bento #deliveryRail .handover-acc-item { border-radius: 1rem; transition: transform .26s var(--at-ease); }
+body #bento #deliveryRail .handover-acc-item:hover { transform: translateY(-3px); }
+body #bento #deliveryRail img { border: 1px solid var(--border-subtle); }
+body #bento #deliveryRail .handover-acc-meta strong { color: var(--text-primary); font-weight: 700; }
+body #bento #deliveryRail :is(.handover-acc-meta, .handover-acc-meta span) { color: var(--text-secondary); }
 
-body #bento #bentoFilterJumpBtn:hover {
-  opacity: .94;
-  transform: translateY(-1px);
+/* Window Tint Studio */
+body #bento #bentoTintTile :is(.vt-pkg-kicker, .vt-car-label, .vt-pkg-name, .vt-quote-price) { color: var(--text-primary); }
+body #bento #bentoTintTile :is(.vt-eyebrow, .vt-pkg-price, .vt-quote-name) { color: var(--text-secondary); }
+body #bento #bentoTintTile .vt-unsure-toggle { color: var(--service-link); }
+body #bento #bentoTintTile :is(.vt-car-btn, .vt-pkg-btn) { background: var(--at-tier-2); color: var(--text-primary); border: 1.5px solid var(--border-subtle); }
+body #bento #bentoTintTile :is(.vt-car-btn, .vt-pkg-btn):hover { background: var(--at-tier-2-hover); border-color: var(--border-strong); }
+body #bento #bentoTintTile :is(.vt-car-btn, .vt-pkg-btn)[aria-pressed="true"] {
+  background: var(--at-tier-3-bg); color: var(--at-tier-3-fg); border-color: var(--at-gold);
+  box-shadow: 0 10px 26px -10px rgba(212,175,55,.42);
 }
-
-/* 4c. Handovers Rail — Crisp High-Contrast Vehicle Titles */
-body #bento #deliveryRail .handover-acc-item {
-  border-radius: 1rem;
-  transition: transform .26s var(--at-ease);
-}
-
-body #bento #deliveryRail .handover-acc-item:hover {
-  transform: translateY(-3px);
-}
-
-body #bento #deliveryRail img {
-  border: 1px solid var(--border-subtle);
-}
-
-body #bento #deliveryRail .handover-acc-meta strong {
-  color: var(--text-primary);
-  font-weight: 700;
-}
-
-body #bento #deliveryRail .handover-acc-meta,
-body #bento #deliveryRail .handover-acc-meta span {
-  color: var(--text-secondary);
-}
-
-/* 4d. Window Tint Studio (Beats visual-tint.css cleanly in BOTH Dark & Light) */
-body #bento #bentoTintTile .vt-pkg-kicker,
-body #bento #bentoTintTile .vt-car-label,
-body #bento #bentoTintTile .vt-pkg-name,
-body #bento #bentoTintTile .vt-quote-price {
-  color: var(--text-primary);
-}
-
-body #bento #bentoTintTile .vt-eyebrow,
-body #bento #bentoTintTile .vt-pkg-price,
-body #bento #bentoTintTile .vt-quote-name {
-  color: var(--text-secondary);
-}
-
-body #bento #bentoTintTile .vt-unsure-toggle {
-  color: var(--service-link);
-}
-
-body #bento #bentoTintTile .vt-car-btn,
-body #bento #bentoTintTile .vt-pkg-btn {
-  background: var(--at-tier-2);
-  color: var(--text-primary);
-  border: 1.5px solid var(--border-subtle);
-}
-
-body #bento #bentoTintTile .vt-car-btn:hover,
-body #bento #bentoTintTile .vt-pkg-btn:hover {
-  background: var(--at-tier-2-hover);
-  border-color: var(--border-strong);
-}
-
-body #bento #bentoTintTile .vt-car-btn[aria-pressed="true"],
-body #bento #bentoTintTile .vt-pkg-btn[aria-pressed="true"] {
-  background: var(--at-tier-3-bg);
-  color: var(--at-tier-3-fg);
-  border-color: var(--at-gold);
-  box-shadow: 0 10px 26px -10px rgba(212, 175, 55, .42);
-}
-
-body #bento #bentoTintTile .vt-car-btn[aria-pressed="true"] .vt-car-label,
-body #bento #bentoTintTile .vt-pkg-btn[aria-pressed="true"] .vt-pkg-name {
-  color: var(--at-tier-3-fg);
-}
-
-body #bento #bentoTintTile .vt-pkg-btn[aria-pressed="true"] .vt-pkg-price {
-  color: color-mix(in srgb, var(--at-tier-3-fg) 74%, transparent);
-}
-
-body #bento #bentoTintTile #tintSelectedPrice {
-  color: var(--price-tone);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Right-side Visual Tint Stage — Studio Backdrop with Always-Crisp Labels */
+body #bento #bentoTintTile :is(.vt-car-btn, .vt-pkg-btn)[aria-pressed="true"] :is(.vt-car-label, .vt-pkg-name) { color: var(--at-tier-3-fg); }
+body #bento #bentoTintTile .vt-pkg-btn[aria-pressed="true"] .vt-pkg-price { color: color-mix(in srgb, var(--at-tier-3-fg) 74%, transparent); }
+body #bento #bentoTintTile #tintSelectedPrice { color: var(--price-tone); font-variant-numeric: tabular-nums; }
 body #bento #bentoTintTile .vt-stage-card {
   background: radial-gradient(ellipse at 50% 42%, #2c3342 0%, #121620 72%, #0b0e15 100%);
-  border: 1px solid rgba(255, 255, 255, .14);
-  color: #f6f7fa;
+  border: 1px solid rgba(255,255,255,.14); color: #f6f7fa;
+}
+body #bento #bentoTintTile .vt-stage-card :is(.vt-stage-footer, .vt-stage-footer span, .vt-stage-footer p, .vt-stage-caption) { color: #e4e8f0; }
+body #bento #bentoTintTile .vt-stage-card :is(.vt-mode-group, .vt-stage-top > div) {
+  background: rgba(8,10,15,.72); border: 1px solid rgba(255,255,255,.16); border-radius: 9999px; padding: 3px;
+}
+body #bento #bentoTintTile .vt-stage-card .vt-mode-btn { color: #d6dce8; border-radius: 9999px; padding: 0 14px; }
+body #bento #bentoTintTile .vt-stage-card .vt-mode-btn[aria-pressed="true"] { background: #f5e8c8; color: #07090d; font-weight: 700; }
+
+/* Showrooms */
+body #bento #location #showroomTabs { background: var(--at-tier-2); border: 1px solid var(--border-subtle); padding: 4px; border-radius: 1rem; }
+body #bento #location .loc-tab { color: var(--text-secondary); border-radius: .75rem; min-height: 44px; font-size: .875rem; font-weight: 650; transition: background-color .2s ease, color .2s ease; }
+body #bento #location .loc-tab:hover { color: var(--text-primary); }
+body #bento #location .loc-tab[aria-pressed="true"] { background: var(--at-tier-3-bg); color: var(--at-tier-3-fg); font-weight: 700; box-shadow: 0 6px 18px -6px rgba(0,0,0,.35); }
+body #bento #location #locMapsLink { background: var(--at-tier-3-bg); color: var(--at-tier-3-fg); border: 1px solid var(--border-subtle); min-height: 44px; font-weight: 700; }
+body #bento #location :is(#locWazeLink, #copyAddressBtn, #locCarsHereBtn) {
+  background: var(--at-tier-2); color: var(--text-primary); border: 1px solid var(--border-subtle); min-height: 44px; font-weight: 650;
+}
+body #bento #location :is(#locWazeLink, #copyAddressBtn, #locCarsHereBtn):hover { background: var(--at-tier-2-hover); border-color: var(--border-strong); }
+body #bento #location #showroomMapPanel summary { color: var(--text-primary); }
+
+/* 6. Quick View Modal, Modals & Desktop Expanded Panels */
+#detailModal { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(7,9,13,.76) !important; }
+#detailModal .quick-car-panel { will-change: transform, opacity; contain: layout style; }
+#detailStageFrame { box-shadow: 0 14px 36px rgba(0,0,0,.18); }
+#detailStageFrame:not([data-is-doc="true"]) #detailImage { object-fit: cover !important; }
+#detailStageFrame[data-is-doc="true"] #detailImage { object-fit: contain !important; object-position: 50% 50% !important; background: #0b0d11; }
+#detailModal #detailFullLink { display: none !important; }
+#detailStageFrame :is(#detailPrevPhotoBtn, #detailNextPhotoBtn) { width: 44px; height: 44px; background: rgba(9,14,23,.78); border: 1px solid rgba(255,255,255,.32); }
+#detailStageFrame :is(#detailPrevPhotoBtn, #detailNextPhotoBtn):hover { background: rgba(9,14,23,.95); }
+#detailGalleryThumbs { scrollbar-width: none; -ms-overflow-style: none; }
+#detailGalleryThumbs::-webkit-scrollbar { display: none; }
+#detailGalleryTabs button { min-height: 36px !important; padding-inline: 12px !important; font-size: .84rem !important; font-weight: 620 !important; }
+#detailGalleryThumbs button { min-height: 56px !important; border-radius: 10px !important; }
+#detailName { letter-spacing: -.035em !important; line-height: 1.1 !important; }
+#detailPrice { letter-spacing: -.03em !important; font-variant-numeric: tabular-nums; }
+#detailMonthlyQuickBadge { margin-top: 6px; font-size: .95rem; font-weight: 650; color: var(--text-secondary); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 6px; }
+#detailMonthlyQuickBadge strong { color: var(--text-primary); font-weight: 750; }
+#detailMonthlyQuickBadge:empty { display: none; }
+#detailModal .quick-car-actions #detailWhatsappLink { font-size: .96rem !important; min-height: 50px !important; padding-inline: 22px !important; }
+#detailModal .quick-car-actions #detailCompareToggleBtn { font-size: .9rem !important; min-height: 50px !important; border: 1px solid var(--border-subtle); }
+#detailAuctionGradeHelp { border: 0 !important; border-top: 1px solid var(--border-subtle) !important; border-radius: 0 !important; padding: 4px 0 !important; background: transparent !important; }
+#detailAuctionGradeHelp summary { min-height: 36px; display: inline-flex; align-items: center; gap: 6px; font-size: .84rem !important; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+#detailAuctionGradeHelp p { font-size: .85rem !important; line-height: 1.55; padding: 4px 0 8px; color: var(--text-secondary); }
+@media (min-width: 960px) {
+  #detailMonthlyQuickBadge, #stockFilterToggle { display: none !important; }
+  #stockFilterPanel { display: flex !important; flex-wrap: wrap; align-items: center; gap: 10px; }
+  #detailModal .quick-car-panel { max-width: 78rem !important; }
+  #detailModal .quick-car-scroll { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) !important; gap: 28px !important; align-items: start !important; }
+  #detailModal .quick-car-photos { position: static !important; align-self: start !important; }
+  #detailModal .quick-car-info { gap: 14px !important; }
+  #detailModal :is(#detailLoanCalcBox, #detailViewingWrap) { border: 1px solid var(--border-subtle) !important; border-radius: 16px !important; background: var(--at-tier-2) !important; padding: 0 16px !important; }
+  #detailModal #detailLoanCalcBox summary, #detailModal #detailPlanViewingBtn { pointer-events: none; font-size: 1rem !important; font-weight: 700 !important; min-height: 44px !important; padding: 12px 0 6px !important; }
+  #detailModal #detailLoanCalcBox summary::after, #detailModal #detailPlanViewingBtn::after, #detailModal #detailViewingToggleHint { display: none !important; }
+  #detailModal #detailViewingPanel { display: block !important; border-top: 0 !important; padding: 4px 0 14px !important; }
+  #detailModal #detailViewingPanel a { min-height: 44px !important; font-size: .875rem !important; padding: 0 14px !important; }
+  #showroomMapPanel > summary { pointer-events: none; list-style: none; font-size: .95rem !important; font-weight: 700 !important; margin-bottom: 8px; }
+  #showroomMapPanel > summary::after, #showroomMapPanel > summary::-webkit-details-marker { display: none !important; }
 }
 
-body #bento #bentoTintTile .vt-stage-card .vt-stage-footer,
-body #bento #bentoTintTile .vt-stage-card .vt-stage-footer span,
-body #bento #bentoTintTile .vt-stage-card .vt-stage-footer p,
-body #bento #bentoTintTile .vt-stage-card .vt-stage-caption {
-  color: #e4e8f0;
+/* 7. Glowing Filled-Track Sliders & Owner Pro Cockpit */
+input[type="range"]:is([data-at-slider], #bentoBudgetSlider, #calcDownSlider, #calcTenureSlider, #calcRateSlider, #editFocalX, #editFocalY, #editZoom) {
+  -webkit-appearance: none; appearance: none; height: 6px; min-height: 6px; padding: 0; margin: 12px 0; border: 0; border-radius: 9999px;
+  background: linear-gradient(90deg, var(--at-gold-soft) 0%, var(--at-emerald) var(--slider-pct, 50%), var(--at-slider-rail) var(--slider-pct, 50%), var(--at-slider-rail) 100%);
+  outline: none; cursor: pointer;
 }
-
-body #bento #bentoTintTile .vt-stage-card .vt-mode-group,
-body #bento #bentoTintTile .vt-stage-card .vt-stage-top > div {
-  background: rgba(8, 10, 15, .72);
-  border: 1px solid rgba(255, 255, 255, .16);
-  border-radius: 9999px;
-  padding: 3px;
+input[type="range"]:is([data-at-slider], #bentoBudgetSlider, #calcDownSlider, #calcTenureSlider, #calcRateSlider, #editFocalX, #editFocalY, #editZoom)::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 9999px; background: #fff;
+  border: 2.5px solid var(--at-gold); box-shadow: 0 0 0 4px rgba(212,175,55,.24), 0 4px 14px rgba(0,0,0,.42); cursor: grab;
 }
-
-body #bento #bentoTintTile .vt-stage-card .vt-mode-btn {
-  color: #d6dce8;
-  border-radius: 9999px;
-  padding: 0 14px;
+input[type="range"]:is([data-at-slider], #bentoBudgetSlider, #calcDownSlider, #calcTenureSlider, #calcRateSlider, #editFocalX, #editFocalY, #editZoom)::-moz-range-thumb {
+  width: 20px; height: 20px; border-radius: 9999px; background: #fff;
+  border: 2.5px solid var(--at-gold); box-shadow: 0 0 0 4px rgba(212,175,55,.24), 0 4px 14px rgba(0,0,0,.42); cursor: grab;
 }
-
-body #bento #bentoTintTile .vt-stage-card .vt-mode-btn[aria-pressed="true"] {
-  background: #f5e8c8;
-  color: #07090d;
-  font-weight: 700;
-}
-
-/* 4e. Showrooms Card — Unmistakable Active Tab & Action Hierarchy */
-body #bento #location #showroomTabs {
-  background: var(--at-tier-2);
-  border: 1px solid var(--border-subtle);
-  padding: 4px;
-  border-radius: 1rem;
-}
-
-body #bento #location .loc-tab {
-  color: var(--text-secondary);
-  border-radius: .75rem;
-  font-weight: 650;
-  transition: background-color .2s ease, color .2s ease;
-}
-
-body #bento #location .loc-tab:hover {
-  color: var(--text-primary);
-}
-
-body #bento #location .loc-tab[aria-pressed="true"] {
-  background: var(--at-tier-3-bg);
-  color: var(--at-tier-3-fg);
-  font-weight: 700;
-  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .35);
-}
-
-body #bento #location #locMapsLink {
-  background: var(--at-tier-3-bg);
-  color: var(--at-tier-3-fg);
-  border: 1px solid var(--border-subtle);
-  font-weight: 700;
-}
-
-body #bento #location #locWazeLink,
-body #bento #location #copyAddressBtn,
-body #bento #location #locCarsHereBtn {
-  background: var(--at-tier-2);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  font-weight: 650;
-}
-
-body #bento #location #locWazeLink:hover,
-body #bento #location #copyAddressBtn:hover,
-body #bento #location #locCarsHereBtn:hover {
-  background: var(--at-tier-2-hover);
-  border-color: var(--border-strong);
-}
-
-body #bento #location #showroomMapPanel summary {
-  color: var(--text-primary);
-}
-
-/* ==========================================================================
-   5. HARDWARE-GRADE GLOWING FILLED-TRACK SLIDERS (Visible in Dark & Light)
-   ========================================================================== */
-input[type="range"]#bentoBudgetSlider,
-input[type="range"]#calcDownSlider,
-input[type="range"]#calcTenureSlider,
-input[type="range"]#calcRateSlider,
-input[type="range"]#editFocalX,
-input[type="range"]#editFocalY,
-input[type="range"]#editZoom {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 6px;
-  min-height: 6px;
-  padding: 0;
-  margin: 12px 0;
-  border: 0;
-  border-radius: 9999px;
-  background: linear-gradient(
-    90deg,
-    var(--at-gold-soft) 0%,
-    var(--at-emerald) var(--slider-pct, 50%),
-    var(--at-slider-rail) var(--slider-pct, 50%),
-    var(--at-slider-rail) 100%
-  );
-  outline: none;
-  cursor: pointer;
-}
-
-input[type="range"]#bentoBudgetSlider::-webkit-slider-thumb,
-input[type="range"]#calcDownSlider::-webkit-slider-thumb,
-input[type="range"]#calcTenureSlider::-webkit-slider-thumb,
-input[type="range"]#calcRateSlider::-webkit-slider-thumb,
-input[type="range"]#editFocalX::-webkit-slider-thumb,
-input[type="range"]#editFocalY::-webkit-slider-thumb,
-input[type="range"]#editZoom::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 9999px;
-  background: #ffffff;
-  border: 2.5px solid var(--at-gold);
-  box-shadow: 0 0 0 4px rgba(212, 175, 55, .24), 0 4px 14px rgba(0, 0, 0, .42);
-  transition: transform .18s var(--at-ease), box-shadow .18s ease;
-  cursor: grab;
-}
-
-input[type="range"]#bentoBudgetSlider::-moz-range-thumb,
-input[type="range"]#calcDownSlider::-moz-range-thumb,
-input[type="range"]#calcTenureSlider::-moz-range-thumb,
-input[type="range"]#calcRateSlider::-moz-range-thumb,
-input[type="range"]#editFocalX::-moz-range-thumb,
-input[type="range"]#editFocalY::-moz-range-thumb,
-input[type="range"]#editZoom::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
-  border-radius: 9999px;
-  background: #ffffff;
-  border: 2.5px solid var(--at-gold);
-  box-shadow: 0 0 0 4px rgba(212, 175, 55, .24), 0 4px 14px rgba(0, 0, 0, .42);
-  cursor: grab;
-}
-
-/* ==========================================================================
-   6. OWNER PRO COCKPIT — TELEMETRY PILL, LEICA VIEWFINDER & DRAWER CONTRAST
-   ========================================================================== */
 #ownerLotTelemetry {
-  display: inline-flex;
-  align-items: center;
-  gap: .65rem;
-  padding: .38rem .85rem;
-  border-radius: 9999px;
-  background: var(--at-tier-2);
-  border: 1px solid color-mix(in srgb, var(--at-gold) 36%, var(--border-subtle));
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-  letter-spacing: .02em;
+  display: inline-flex; align-items: center; gap: .65rem; padding: .38rem .85rem; border-radius: 9999px;
+  background: var(--at-tier-2); border: 1px solid color-mix(in srgb, var(--at-gold) 36%, var(--border-subtle));
+  font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary);
 }
-
-.at-tel-item {
-  display: inline-flex;
-  align-items: center;
-  gap: .32rem;
-}
-
-.at-tel-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  display: inline-block;
-}
-
-#ownerPreviewFrame {
-  position: relative;
-}
-
+.at-tel-item { display: inline-flex; align-items: center; gap: .32rem; }
+.at-tel-dot { width: 7px; height: 7px; border-radius: 9999px; display: inline-block; }
+#ownerPreviewFrame { position: relative; }
 #ownerRuleOfThirds {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 8;
-  opacity: 0;
-  transition: opacity .22s ease;
+  position: absolute; inset: 0; pointer-events: none; z-index: 8; opacity: 0; transition: opacity .22s ease;
   background-image:
-    linear-gradient(to right, transparent calc(33.333% - .5px), rgba(240, 215, 140, .52) 33.333%, transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(240, 215, 140, .52) 66.666%, transparent calc(66.666% + .5px)),
-    linear-gradient(to bottom, transparent calc(33.333% - .5px), rgba(240, 215, 140, .52) 33.333%, transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(240, 215, 140, .52) 66.666%, transparent calc(66.666% + .5px));
+    linear-gradient(to right, transparent calc(33.333% - .5px), rgba(240,215,140,.52) 33.333%, transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(240,215,140,.52) 66.666%, transparent calc(66.666% + .5px)),
+    linear-gradient(to bottom, transparent calc(33.333% - .5px), rgba(240,215,140,.52) 33.333%, transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(240,215,140,.52) 66.666%, transparent calc(66.666% + .5px));
 }
-
-#ownerPreviewFrame:hover #ownerRuleOfThirds,
-#ownerPreviewFrame.is-framing #ownerRuleOfThirds {
-  opacity: 1;
+#ownerPreviewFrame:is(:hover, .is-framing) #ownerRuleOfThirds { opacity: 1; }
+#ownerDrawer .drawer-panel, #detailModal .quick-car-panel, :is(#compareModal, #publishConfirmModal, #deleteConfirmModal) .sheet-panel {
+  background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-subtle);
 }
+#ownerDrawer .studio-input { background: var(--at-tier-2); color: var(--text-primary); border: 1px solid var(--border-subtle); }
 
-#ownerDrawer .drawer-panel,
-#detailModal .quick-car-panel,
-#compareModal .sheet-panel,
-#publishConfirmModal .sheet-panel,
-#deleteConfirmModal .sheet-panel {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  border-color: var(--border-subtle);
-}
-
-#ownerDrawer .studio-input {
-  background: var(--at-tier-2);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-}
-
-/* ==========================================================================
-   7. FOOTER & SHOW, DON'T TELL
-   ========================================================================== */
-html:root:not([data-theme-mode="light"]) footer.ghost-fibers {
-  background: #040507;
-  color: #f6f7fa;
-  border-top: 1px solid rgba(212, 175, 55, .18);
-}
-
-html:root[data-theme-mode="light"] footer.ghost-fibers {
-  background: #eae6dc;
-  color: #0b0d12;
-  border-top: 1px solid rgba(11, 13, 18, .10);
-}
-
-.at-hide-fluff,
-#bento .bento-ai-desc {
-  display: none;
-}
-
+/* 8. Motion, Crossfade, Scroll Reveal & Footer */
+@keyframes dannyGlideNext { from { opacity: 0; translate: 22px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes dannyGlidePrev { from { opacity: 0; translate: -22px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes dannySoftFade { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+@keyframes dannyHeroTextIn { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+#heroImage.danny-glide-next { animation: dannyGlideNext .44s var(--at-ease) both; }
+#heroImage.danny-glide-prev { animation: dannyGlidePrev .44s var(--at-ease) both; }
+:is(#heroVehicleInfo, #heroPrice).danny-text-in { animation: dannyHeroTextIn .38s var(--at-ease) both; }
+#detailImage.danny-glide-next { animation: dannyGlideNext .28s var(--at-ease) both; }
+#detailImage.danny-glide-prev { animation: dannyGlidePrev .28s var(--at-ease) both; }
+#detailImage.danny-soft-fade { animation: dannySoftFade .24s var(--at-ease) both; }
+#detailModal .quick-car-info.danny-glide-next { animation: dannyGlideNext .32s var(--at-ease) both; }
+#detailModal .quick-car-info.danny-glide-prev { animation: dannyGlidePrev .32s var(--at-ease) both; }
+.danny-xfade-ghost { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; pointer-events: none !important; z-index: 1 !important; opacity: 1; transition: opacity .42s var(--at-ease) !important; }
+.danny-xfade-ghost.is-out { opacity: 0 !important; }
+.danny-reveal-ready { opacity: 0; translate: 0 16px; transition: opacity .52s var(--at-ease), translate .52s var(--at-ease); }
+.danny-reveal-ready.danny-revealed { opacity: 1; translate: 0 0; }
+:is(#heroInspectBtn, #heroWhatsappLink, #bentoFilterJumpBtn, .showroom-card-actions button):active { transform: scale(.965); }
+html:root:not([data-theme-mode="light"]) footer.ghost-fibers { background: #040507; color: #f6f7fa; border-top: 1px solid rgba(212,175,55,.18); }
+html:root[data-theme-mode="light"] footer.ghost-fibers { background: #eae6dc; color: #0b0d12; border-top: 1px solid rgba(11,13,18,.10); }
+.at-hide-fluff, #bento .bento-ai-desc { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
-  }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .danny-reveal-ready { opacity: 1 !important; translate: none !important; }
 }
