@@ -708,7 +708,7 @@
         fab.target = '_blank';
         fab.rel = 'noopener noreferrer';
         fab.setAttribute('aria-label', 'WhatsApp Danny');
-        fab.innerHTML = '<img src="/assets/icons/whatsapp-official.svg" alt="" width="22" height="22" aria-hidden="true" /><span>WhatsApp</span>';
+        fab.innerHTML = '<img src="/assets/icons/whatsapp-official.svg" alt="" width="26" height="26" aria-hidden="true" />';
         document.body.appendChild(fab);
       }
 
@@ -742,8 +742,12 @@
             sleigh.alt = '';
             sleigh.loading = 'lazy';
             sleigh.decoding = 'async';
+            const stage = document.createElement('div');
+            stage.className = 'xmas-santa-stage';
+            stage.setAttribute('aria-hidden', 'true');
             track.appendChild(sleigh);
-            document.body.appendChild(track);
+            stage.appendChild(track);
+            document.body.appendChild(stage);
           }
         })
         .catch(() => {});
@@ -830,6 +834,80 @@
         const el = $(id);
         if (el) new MutationObserver(kick).observe(el, { attributes: true, attributeFilter: ['class'] });
       });
+
+      // Default to compact horizontal stock cards on phones so 3-4 cars fit cleanly on screen
+      if (window.innerWidth < 720) {
+        const morph = $('layoutMorphBtn');
+        const gridEl = $('vehicleGrid');
+        if (morph && gridEl && !gridEl.classList.contains('layout-list')) {
+          setTimeout(() => {
+            if (!gridEl.classList.contains('layout-list')) morph.click();
+          }, 0);
+        }
+      }
+
+      // Make Finance Calculator & Visit Showroom headers unmistakably discoverable with icons & subtitles
+      const CALC_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/><line x1="8" y1="19" x2="12" y2="19"/></svg>';
+      const MAP_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+
+      const getCardSubs = () => {
+        const lang = (document.documentElement.lang || 'en').toLowerCase();
+        if (lang.startsWith('zh')) return { calc: '贷款计算器 · 调整首付 / 年限 / 利率', map: '展厅地址 · Google Maps · Waze 导航' };
+        if (lang.startsWith('ms')) return { calc: 'Kalkulator pinjaman · Deposit & tempoh', map: 'Lokasi bilik pameran · Maps & Waze' };
+        return { calc: 'Loan calculator · Downpayment & tenure', map: 'Showroom location · Google Maps & Waze' };
+      };
+
+      const decorateDetailCards = () => {
+        const subs = getCardSubs();
+        const finLabel = $('detailFinanceLabel');
+        if (finLabel) {
+          let head = finLabel.closest('.danny-card-head');
+          if (!head && finLabel.parentElement) {
+            head = document.createElement('span');
+            head.className = 'danny-card-head';
+            const ico = document.createElement('span');
+            ico.className = 'danny-card-ico danny-card-ico--calc';
+            ico.innerHTML = CALC_SVG;
+            const copy = document.createElement('span');
+            copy.className = 'danny-card-copy';
+            const sub = document.createElement('span');
+            sub.id = 'detailFinanceSub';
+            sub.className = 'danny-card-sub';
+            sub.textContent = subs.calc;
+            finLabel.parentElement.insertBefore(head, finLabel);
+            copy.append(finLabel, sub);
+            head.append(ico, copy);
+          } else {
+            const sub = $('detailFinanceSub');
+            if (sub) sub.textContent = subs.calc;
+          }
+        }
+        const viewLabel = $('detailViewingLabel');
+        if (viewLabel) {
+          let head = viewLabel.closest('.danny-card-head');
+          if (!head && viewLabel.parentElement) {
+            head = document.createElement('span');
+            head.className = 'danny-card-head';
+            const ico = document.createElement('span');
+            ico.className = 'danny-card-ico danny-card-ico--map';
+            ico.innerHTML = MAP_SVG;
+            const copy = document.createElement('span');
+            copy.className = 'danny-card-copy';
+            const sub = document.createElement('span');
+            sub.id = 'detailViewingSub';
+            sub.className = 'danny-card-sub';
+            sub.textContent = subs.map;
+            viewLabel.parentElement.insertBefore(head, viewLabel);
+            copy.append(viewLabel, sub);
+            head.append(ico, copy);
+          } else {
+            const sub = $('detailViewingSub');
+            if (sub) sub.textContent = subs.map;
+          }
+        }
+      };
+      decorateDetailCards();
+      new MutationObserver(decorateDetailCards).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     })();
 
     const publishErr = $('publishConfirmError');
