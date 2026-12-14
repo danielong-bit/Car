@@ -611,8 +611,7 @@
       refreshDetail();
     }
 
-
-    // ── Alpine Christmas Edition (auto-active, zero-lag canvas snowfall + subtle header/footer accents) ──
+    // ── Alpine Christmas Edition (auto-active, zero-lag canvas snowfall + bespoke tree & sleigh) ──
     (function initChristmasEdition() {
       const FLAKE_SVG = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M4.93 7l14.14 10M19.07 7L4.93 17M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/></svg>';
 
@@ -634,16 +633,62 @@
       }
 
       const footerRow = document.querySelector('footer.ghost-fibers > div');
-      if (footerRow && !footerRow.querySelector('.xmas-footer-pill')) {
+      if (footerRow && !footerRow.querySelector('.xmas-footer-center')) {
+        const wrap = document.createElement('div');
+        wrap.className = 'xmas-footer-center';
         const pill = document.createElement('div');
         pill.className = 'xmas-footer-pill';
         pill.innerHTML = `${FLAKE_SVG}<span>Merry Christmas · Season&#39;s Greetings</span><span class="xmas-holly" aria-hidden="true"><i></i><i></i></span>`;
+        wrap.append(pill);
         const actionGroup = footerRow.lastElementChild;
-        if (actionGroup && actionGroup !== footerRow.firstElementChild) footerRow.insertBefore(pill, actionGroup);
-        else footerRow.appendChild(pill);
+        if (actionGroup && actionGroup !== footerRow.firstElementChild) footerRow.insertBefore(wrap, actionGroup);
+        else footerRow.appendChild(wrap);
       }
 
-      if (isJsdom || reducedMotion || $('dannySnowCanvas')) return;
+      if (isJsdom) return;
+
+      const isPaused = () =>
+        document.hidden ||
+        Boolean(document.querySelector('#detailModal.open, #ownerDrawer.open, #compareModal.open, #spotlightModal.open'));
+
+      // Lazy-load bespoke frosted tree & Santa sleigh after initial paint (0ms LCP impact)
+      fetch('/xmas-assets.json', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((art) => {
+          if (!art) return;
+          const wrap = document.querySelector('.xmas-footer-center');
+          if (art.tree && wrap && !wrap.querySelector('.xmas-footer-tree')) {
+            const treeImg = document.createElement('img');
+            treeImg.className = 'xmas-footer-tree';
+            treeImg.src = art.tree;
+            treeImg.alt = '';
+            treeImg.setAttribute('aria-hidden', 'true');
+            treeImg.loading = 'lazy';
+            treeImg.decoding = 'async';
+            wrap.insertBefore(treeImg, wrap.firstChild);
+          }
+          if (art.sleigh && !reducedMotion && !$('dannyXmasSleigh')) {
+            const sleigh = document.createElement('img');
+            sleigh.id = 'dannyXmasSleigh';
+            sleigh.src = art.sleigh;
+            sleigh.alt = '';
+            sleigh.setAttribute('aria-hidden', 'true');
+            sleigh.decoding = 'async';
+            document.body.appendChild(sleigh);
+            const flyOnce = () => {
+              if (isPaused()) return;
+              sleigh.classList.remove('is-flying');
+              void sleigh.offsetWidth;
+              sleigh.classList.add('is-flying');
+            };
+            sleigh.addEventListener('animationend', () => sleigh.classList.remove('is-flying'));
+            setTimeout(flyOnce, 3200);
+            setInterval(flyOnce, 32000);
+          }
+        })
+        .catch(() => {});
+
+      if (reducedMotion || $('dannySnowCanvas')) return;
       const canvas = document.createElement('canvas');
       canvas.id = 'dannySnowCanvas';
       canvas.setAttribute('aria-hidden', 'true');
@@ -677,10 +722,6 @@
         if (flakes.length < target) while (flakes.length < target) flakes.push(makeFlake(true));
         else if (flakes.length > target) flakes.length = target;
       };
-
-      const isPaused = () =>
-        document.hidden ||
-        Boolean(document.querySelector('#detailModal.open, #ownerDrawer.open, #compareModal.open, #spotlightModal.open'));
 
       const step = (ts) => {
         rafId = 0;
