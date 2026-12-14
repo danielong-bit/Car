@@ -757,8 +757,11 @@
           strip.setAttribute('aria-label', 'Featured vehicles');
           heroSection.appendChild(strip);
         }
-        const list = cachedVehicles.filter((v) => v.image).slice(0, tot || cachedVehicles.length);
-        if (list.length <= 1 || list.length !== tot) {
+        const sourceList = cachedVehicles.length ? cachedVehicles : (typeof window !== 'undefined' && window.CMS_DATA ? normalizeList(window.CMS_DATA) : []);
+        const available = sourceList.filter((v) => v.image && v.status === 'In Stock');
+        const pool = available.length >= 2 ? available : sourceList.filter((v) => v.image);
+        const list = pool.slice(0, Math.min(tot || pool.length, 6));
+        if (list.length <= 1) {
           strip.hidden = true;
           return;
         }
@@ -766,9 +769,9 @@
         if (strip.dataset.count !== String(list.length)) {
           strip.dataset.count = String(list.length);
           strip.innerHTML = list.map((v, i) =>
-            `<button type="button" class="at-film-btn${i === curIdx ? ' is-active' : ''}" data-film-idx="${i}" aria-label="${esc([v.year, v.brand, v.model].filter(Boolean).join(' '))}">` +
+            `<button type="button" class="at-filmstrip-btn${i === curIdx ? ' is-active' : ''}" data-film-idx="${i}" aria-label="${esc([v.year, v.brand, v.model].filter(Boolean).join(' '))}">` +
             `<img src="${esc(v.image)}" alt="" loading="lazy" decoding="async" />` +
-            `<span class="at-film-tag">${esc(v.model || v.brand)}</span></button>`
+            `<span class="at-filmstrip-cap">${esc(v.model || v.brand)}</span></button>`
           ).join('');
           strip.onclick = (e) => {
             const btn = e.target.closest?.('[data-film-idx]');
@@ -788,7 +791,7 @@
             proxy.remove();
           };
         } else {
-          strip.querySelectorAll('.at-film-btn').forEach((b, i) => b.classList.toggle('is-active', i === curIdx));
+          strip.querySelectorAll('.at-filmstrip-btn').forEach((b, i) => b.classList.toggle('is-active', i === curIdx));
         }
       };
       const heroDockForStrip = document.getElementById('heroSwitcherDock');
@@ -796,6 +799,7 @@
         new MutationObserver(renderHeroFilmstrip).observe(heroDockForStrip, { childList: true, characterData: true, subtree: true });
       }
       document.addEventListener('danny:vehicles-ready', renderHeroFilmstrip);
+      renderHeroFilmstrip();
 
       // 4e. Desktop Card Hover Photo Scrubbing (Porsche / Collecting Cars style instant gallery peek)
       const bindCardScrub = () => {

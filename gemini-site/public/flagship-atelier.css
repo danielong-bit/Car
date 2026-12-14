@@ -1,92 +1,255 @@
 /* ==========================================================================
-   DANNY RECOND SELECT — Flagship Atelier v2 Design System
-   Porsche × Apple Quiet-Luxury Interactive Showroom & Pro Owner Cockpit
-   Principle: Show, Don't Tell — zero AI fluff, pure tactile craft.
+   DANNY RECOND SELECT — Flagship Atelier v3: Obsidian Grand Showroom
+   Porsche × Aston Martin × Apple Quiet-Luxury Interactive Showroom & Cockpit
+   Principle: Show, Don't Tell — bold cinema contrast, zero AI fluff.
    ========================================================================== */
 
 :root {
   --at-ease: cubic-bezier(.22, 1, .36, 1);
-  --at-obsidian: #0a0c10;
-  --at-obsidian-2: #12161e;
+  --at-obsidian: #06070a;
+  --at-obsidian-2: #0d1017;
+  --at-obsidian-3: #141923;
+  --at-gold: #d4af37;
+  --at-gold-soft: #e8c97a;
+  --at-gold-glow: rgba(212, 175, 55, .30);
   --at-emerald: #10b981;
-  --at-emerald-glow: rgba(16, 185, 129, .32);
-  --at-hairline: rgba(15, 23, 42, .09);
-  --at-hairline-strong: rgba(15, 23, 42, .18);
-  --at-card-shadow: 0 1px 2px rgba(10, 12, 16, .04), 0 14px 36px -14px rgba(10, 12, 16, .09);
-  --at-card-shadow-hover: 0 2px 6px rgba(10, 12, 16, .06), 0 24px 54px -16px rgba(10, 12, 16, .16);
-}
-
-html.dark,
-html[data-theme="dark"] {
+  --at-emerald-glow: rgba(16, 185, 129, .34);
   --at-hairline: rgba(255, 255, 255, .09);
-  --at-hairline-strong: rgba(255, 255, 255, .18);
-  --at-card-shadow: 0 1px 2px rgba(0, 0, 0, .28), 0 16px 40px -14px rgba(0, 0, 0, .48);
-  --at-card-shadow-hover: 0 4px 10px rgba(0, 0, 0, .35), 0 26px 60px -14px rgba(0, 0, 0, .65);
+  --at-hairline-strong: rgba(255, 255, 255, .20);
+  --at-card-shadow: 0 2px 6px rgba(0, 0, 0, .38), 0 20px 50px -16px rgba(0, 0, 0, .68);
+  --at-card-shadow-hover: 0 4px 14px rgba(0, 0, 0, .48), 0 30px 70px -16px rgba(0, 0, 0, .82), 0 0 0 1px rgba(212, 175, 55, .36);
 }
 
-/* 0. SCROLL-AWARE HEADER ELEVATION */
-header.at-scrolled nav.liquid-glass {
-  box-shadow: 0 14px 36px -14px rgba(0, 0, 0, .34);
-  border-color: var(--at-hairline-strong);
+/* ==========================================================================
+   0. OBSIDIAN GRAND SHOWROOM TOKENS (Beats later-loaded route/shared CSS)
+   Active by default (system + dark); explicit light mode gets Gallery Ivory.
+   ========================================================================== */
+html:root:not([data-theme-mode="light"]) {
+  color-scheme: dark;
+  --bg-base: #06070a;
+  --bg-surface: rgba(13, 16, 23, .86);
+  --bg-elevated: #0d1017;
+  --bg-subtle: rgba(255, 255, 255, .06);
+  --border-subtle: rgba(255, 255, 255, .09);
+  --border-strong: rgba(255, 255, 255, .20);
+  --text-primary: #f5f6f8;
+  --text-secondary: #98a0b2;
+  --title-tone: #ffffff;
+  --price-tone: #f5e6c4;
+  --accent: #e8c97a;
+  --accent-fg: #08090c;
+  --hero-aura: #d4af37;
+  --drs-hdr-bg: rgba(7, 9, 13, .82);
+  --drs-hdr-border: rgba(255, 255, 255, .10);
+  --drs-hdr-fg: #f6f7f9;
+  --drs-hdr-muted: #98a0b2;
+  --drs-hdr-surface: rgba(255, 255, 255, .07);
+  --drs-hdr-surface-hover: rgba(255, 255, 255, .13);
+  --drs-hdr-drawer-bg: #0b0e14;
+  --drs-hdr-accent: #e8c97a;
+  --drs-hdr-accent-fg: #07090d;
+  --drs-hdr-wa-bg: rgba(16, 185, 129, .18);
+  --drs-hdr-wa-bg-hover: rgba(16, 185, 129, .28);
 }
 
-/* 1. HERO STAGE — Cinema Contrast Scrim, Glass Arrows, Filmstrip Dock & Progress Hairline */
-#hero {
+html:root:not([data-theme-mode="light"]) body {
+  background-color: #06070a;
+  background-image:
+    radial-gradient(ellipse 85% 42% at 50% 0%, rgba(212, 175, 55, .085), transparent 66%),
+    radial-gradient(ellipse 60% 30% at 85% 32%, rgba(16, 185, 129, .04), transparent 62%);
+  color: #f5f6f8;
+}
+
+/* Explicit Light Mode: Porsche Museum Gallery Porcelain */
+html:root[data-theme-mode="light"] {
+  --bg-base: #f2efe9;
+  --bg-surface: rgba(255, 254, 250, .90);
+  --bg-elevated: #ffffff;
+  --bg-subtle: rgba(12, 14, 20, .055);
+  --border-subtle: rgba(12, 14, 20, .10);
+  --border-strong: rgba(12, 14, 20, .24);
+  --text-primary: #0b0d12;
+  --text-secondary: #565b66;
+  --title-tone: #0b0d12;
+  --price-tone: #0b0d12;
+  --accent: #b88c28;
+  --accent-fg: #ffffff;
+  --at-hairline: rgba(12, 14, 20, .10);
+  --at-hairline-strong: rgba(12, 14, 20, .24);
+  --at-card-shadow: 0 2px 6px rgba(12, 14, 20, .05), 0 18px 42px -16px rgba(12, 14, 20, .12);
+  --at-card-shadow-hover: 0 4px 12px rgba(12, 14, 20, .08), 0 28px 60px -16px rgba(12, 14, 20, .20), 0 0 0 1px rgba(184, 140, 40, .42);
+}
+
+/* ==========================================================================
+   1. SMOKED-GLASS COCKPIT HEADER
+   ========================================================================== */
+html:root:not([data-theme-mode="light"]) header,
+html:root:not([data-theme-mode="light"]) .drs-hdr {
+  background: rgba(7, 9, 13, .78);
+  border-bottom-color: rgba(255, 255, 255, .09);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+
+html:root:not([data-theme-mode="light"]) header .brand-logo-dark,
+html:root:not([data-theme-mode="light"]) header img[src*="brand-symbol-white"] {
+  display: block;
+}
+
+html:root:not([data-theme-mode="light"]) header img[src*="brand-symbol-black"] {
+  display: none;
+}
+
+header.at-scrolled nav.liquid-glass,
+header.at-scrolled.drs-hdr {
+  box-shadow: 0 16px 40px -14px rgba(0, 0, 0, .55);
+  border-color: rgba(212, 175, 55, .24);
+}
+
+/* ==========================================================================
+   2. CINEMA-GRADE HERO STAGE + FILMSTRIP DOCK + GOLD PROGRESS RAIL
+   ========================================================================== */
+body #hero {
   position: relative;
+  background: #050608;
+  color: #ffffff;
 }
 
-/* Ensure crisp white display text legibility even over bright sky hero photos */
-#hero .showroom-hero-info h1,
-#hero .showroom-hero-price {
-  text-shadow: 0 2px 24px rgba(0, 0, 0, .46), 0 1px 4px rgba(0, 0, 0, .34);
+body #hero .showroom-hero-photo::after {
+  background:
+    linear-gradient(90deg, rgba(5, 6, 9, .86) 0%, rgba(5, 6, 9, .48) 42%, rgba(5, 6, 9, .10) 76%, rgba(5, 6, 9, .24) 100%),
+    linear-gradient(180deg, rgba(5, 6, 9, .38) 0%, rgba(5, 6, 9, .06) 36%, rgba(5, 6, 9, .42) 72%, rgba(5, 6, 9, .92) 100%);
 }
 
-#hero .showroom-hero-specs,
-#hero .showroom-hero-subtitle {
-  text-shadow: 0 1px 12px rgba(0, 0, 0, .52);
+body #hero #heroBrand {
+  display: block;
+  font-size: clamp(.72rem, 1vw, .86rem);
+  font-weight: 700;
+  letter-spacing: .26em;
+  text-transform: uppercase;
+  color: var(--at-gold-soft);
+  margin-bottom: .35rem;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .65);
 }
 
-#hero .showroom-hero-nav button {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-color: rgba(255, 255, 255, .24);
+body #hero .showroom-hero-info h1,
+body #hero #heroTitle {
+  letter-spacing: -.04em;
+  line-height: .98;
+  color: #ffffff;
+  text-shadow: 0 4px 32px rgba(0, 0, 0, .62), 0 1px 6px rgba(0, 0, 0, .42);
+}
+
+body #hero .showroom-hero-price,
+body #hero #heroPrice {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
+  color: #f8ecd0;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, .68);
+}
+
+body #hero .showroom-hero-specs,
+body #hero .showroom-hero-subtitle {
+  color: rgba(244, 246, 250, .88);
+  text-shadow: 0 1px 14px rgba(0, 0, 0, .65);
+}
+
+body #hero .showroom-hero-specs > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+
+body #hero #heroInspectBtn {
+  background: #ffffff;
+  color: #07090d;
+  border: 1px solid rgba(255, 255, 255, .92);
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, .55), 0 0 0 1px rgba(212, 175, 55, .18);
+  transition: transform .24s var(--at-ease), box-shadow .24s var(--at-ease), background-color .2s ease;
+}
+
+body #hero #heroInspectBtn:hover {
+  background: #f8ecd0;
+  border-color: var(--at-gold-soft);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 38px -8px rgba(212, 175, 55, .38);
+}
+
+body #hero #heroWhatsappLink {
   background: rgba(10, 12, 16, .52);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, .24);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: .68rem 1.15rem;
+  border-radius: 9999px;
+  transition: transform .22s var(--at-ease), background-color .2s ease, border-color .2s ease;
+}
+
+body #hero #heroWhatsappLink:hover {
+  background: rgba(16, 185, 129, .24);
+  border-color: rgba(16, 185, 129, .62);
+  transform: translateY(-2px);
+}
+
+body #hero .showroom-hero-nav button {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, .26);
+  background: rgba(8, 10, 14, .62);
+  color: #ffffff;
   transition: transform .22s var(--at-ease), background-color .22s ease, border-color .22s ease;
 }
 
-#hero .showroom-hero-nav button:hover {
-  background: rgba(255, 255, 255, .18);
-  border-color: rgba(255, 255, 255, .52);
-  transform: scale(1.06);
+body #hero .showroom-hero-nav button:hover {
+  background: rgba(212, 175, 55, .22);
+  border-color: var(--at-gold-soft);
+  transform: scale(1.07);
 }
 
-#hero .showroom-hero-nav button:active {
-  transform: scale(.94);
+/* Progress Rail along base of Hero */
+#heroProgressRail, .at-hero-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, .12);
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
 }
 
-/* Interactive Desktop Hero Thumbnail Filmstrip */
+#heroProgressFill, .at-hero-rail-fill {
+  height: 100%;
+  width: 25%;
+  background: linear-gradient(90deg, rgba(212, 175, 55, .55), #f5e0a3 60%, #ffffff 100%);
+  box-shadow: 0 0 16px rgba(212, 175, 55, .65);
+  transition: width .48s var(--at-ease);
+}
+
+/* Desktop Hero Thumbnail Filmstrip Dock */
 #heroFilmstrip {
   display: none;
 }
 
-@media (min-width: 960px) {
-  #heroFilmstrip {
+@media (min-width: 900px) {
+  #heroFilmstrip:not([hidden]) {
     position: absolute;
-    left: 50%;
-    bottom: 22px;
-    transform: translateX(-50%);
-    z-index: 4;
-    display: flex;
+    right: clamp(1.25rem, 3.2vw, 3rem);
+    bottom: clamp(1.35rem, 3vw, 2.35rem);
+    z-index: 7;
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px;
-    border-radius: 18px;
-    background: rgba(10, 12, 16, .56);
+    gap: .5rem;
+    padding: .45rem;
+    border-radius: 1.05rem;
+    background: rgba(8, 10, 15, .74);
     border: 1px solid rgba(255, 255, 255, .16);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .65);
-    max-width: min(520px, 46vw);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    box-shadow: 0 18px 46px -12px rgba(0, 0, 0, .78);
+    max-width: min(46vw, 560px);
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -95,543 +258,416 @@ header.at-scrolled nav.liquid-glass {
     display: none;
   }
 
-  #heroFilmstrip[hidden] {
-    display: none !important;
-  }
-
-  .at-film-btn {
+  .at-filmstrip-btn {
     position: relative;
     flex: 0 0 auto;
-    width: 66px;
-    height: 44px;
-    border-radius: 12px;
+    width: 74px;
+    height: 46px;
+    border-radius: .65rem;
     overflow: hidden;
-    border: 1.5px solid rgba(255, 255, 255, .16);
-    background: #0d1016;
+    border: 1.5px solid rgba(255, 255, 255, .18);
+    background: #0a0c10;
     padding: 0;
     cursor: pointer;
-    opacity: .64;
-    transition: transform .24s var(--at-ease), opacity .22s ease, border-color .22s ease, box-shadow .22s ease;
+    opacity: .60;
+    transition: opacity .22s ease, transform .24s var(--at-ease), border-color .22s ease, box-shadow .22s ease;
   }
 
-  .at-film-btn img {
+  .at-filmstrip-btn img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
+    pointer-events: none;
   }
 
-  .at-film-btn:hover {
+  .at-filmstrip-btn:hover {
     opacity: .95;
     transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, .48);
+    border-color: rgba(255, 255, 255, .6);
   }
 
-  .at-film-btn.is-active {
+  .at-filmstrip-btn.is-active {
     opacity: 1;
-    border-color: #ffffff;
-    box-shadow: 0 0 0 2px rgba(16, 185, 129, .55), 0 8px 20px -6px rgba(0, 0, 0, .7);
-    transform: translateY(-2px) scale(1.04);
+    border-color: var(--at-gold-soft);
+    box-shadow: 0 0 0 1px var(--at-gold), 0 8px 22px -6px rgba(212, 175, 55, .55);
+    transform: translateY(-2px);
   }
 
-  .at-film-tag {
+  .at-filmstrip-cap {
     position: absolute;
-    left: 4px;
-    right: 4px;
-    bottom: 3px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 2px 5px;
     font-size: 9px;
     font-weight: 700;
-    letter-spacing: .01em;
+    letter-spacing: .04em;
     color: #ffffff;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, .9);
+    background: linear-gradient(180deg, transparent, rgba(5, 6, 9, .86));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    pointer-events: none;
     text-align: left;
+  }
+
+  /* Lift Hero prev/next dock cleanly above the filmstrip so they never collide */
+  body #hero .showroom-hero-nav {
+    bottom: clamp(5.85rem, 8vw, 6.75rem);
   }
 }
 
-#heroProgressRail {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: rgba(255, 255, 255, .10);
-  z-index: 4;
-  pointer-events: none;
-  overflow: hidden;
+/* ==========================================================================
+   3. SHOWROOM STOCK STAGE — COMMAND FILTER BAR & ARCHITECTURAL CARDS
+   ========================================================================== */
+body #showroom .showroom-stock-heading h2 {
+  font-size: clamp(1.65rem, 3vw, 2.55rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  color: var(--title-tone);
 }
 
-#heroProgressFill {
-  height: 100%;
-  width: 25%;
-  background: linear-gradient(90deg, rgba(255, 255, 255, .45), #ffffff 65%, var(--at-emerald));
-  transition: width .42s var(--at-ease);
-}
-
-/* 2. CURRENT STOCK — Editorial Gallery Grid, Command Filter Bar & Card Photo Scrubbing */
-#showroom .showroom-stock-heading {
-  margin-bottom: 18px;
-}
-
-#showroom .showroom-stock-heading h2 {
-  font-size: clamp(1.75rem, 2.8vw, 2.45rem);
+body #showroom #liveStockPill {
+  background: rgba(212, 175, 55, .14);
+  color: var(--at-gold-soft);
+  border: 1px solid rgba(212, 175, 55, .32);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
-  letter-spacing: -.045em;
-  line-height: 1.05;
+  padding: .28rem .75rem;
+  border-radius: 9999px;
 }
 
-#showroom .showroom-filter-bar {
-  padding: 14px;
-  border-radius: 22px;
+html:root[data-theme-mode="light"] #showroom #liveStockPill {
+  color: #8f6a14;
+  background: rgba(184, 140, 40, .12);
+}
+
+body #showroom .showroom-filter-bar {
+  background: var(--bg-elevated);
   border: 1px solid var(--at-hairline);
-  background: color-mix(in srgb, var(--bg-elevated, #ffffff) 92%, transparent);
+  border-radius: 1.4rem;
+  padding: .85rem;
   box-shadow: var(--at-card-shadow);
-  margin-bottom: 24px;
+  margin-bottom: 1.75rem;
 }
 
-#showroom .showroom-filter-bar #searchInput {
-  border-radius: 14px !important;
-  font-weight: 500;
+body #showroom #searchInput,
+body #showroom #statusFilter,
+body #showroom #sortSelect,
+body #showroom #stockMaxPrice {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--at-hairline);
+  border-radius: .9rem;
+  transition: border-color .2s ease, box-shadow .2s ease;
 }
 
-#showroom .showroom-filter-bar #searchInput:focus {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #111318) 14%, transparent);
+body #showroom #searchInput:focus,
+body #showroom #stockMaxPrice:focus {
+  border-color: var(--at-gold);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, .16);
 }
 
-#categoryPills {
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+body #showroom #categoryPills button {
+  border-radius: 9999px;
+  border: 1px solid var(--at-hairline);
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .2s var(--at-ease);
 }
 
-#categoryPills::-webkit-scrollbar {
-  display: none;
+body #showroom #categoryPills button[aria-pressed="true"],
+body #showroom #categoryPills button.active,
+body #showroom #categoryPills button.is-active {
+  background: #f8ecd0;
+  color: #07090d;
+  border-color: var(--at-gold-soft);
+  font-weight: 700;
 }
 
-#categoryPills button {
-  border-radius: 999px !important;
-  border: 1px solid var(--at-hairline) !important;
-  transition: transform .2s var(--at-ease), background-color .18s ease, color .18s ease, border-color .18s ease !important;
-}
-
-#categoryPills button[aria-pressed="true"],
-#categoryPills button.is-active {
-  background: #0d1016 !important;
-  color: #ffffff !important;
-  border-color: #0d1016 !important;
-  box-shadow: 0 6px 16px -6px rgba(10, 12, 16, .35);
-}
-
-html.dark #categoryPills button[aria-pressed="true"],
-html.dark #categoryPills button.is-active {
-  background: #ffffff !important;
-  color: #0a0c10 !important;
-  border-color: #ffffff !important;
-}
-
-/* Museum-Grade Vehicle Cards + Hover Photo Scrubbing Bars */
-#vehicleGrid article,
-#vehicleGrid .showroom-card {
-  border-radius: 22px !important;
-  border: 1px solid var(--at-hairline) !important;
-  box-shadow: var(--at-card-shadow);
+/* Flagship Vehicle Cards */
+body #vehicleGrid > article,
+body #vehicleGrid .vehicle-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--at-hairline);
+  border-radius: 1.5rem;
   overflow: hidden;
-  transition: transform .34s var(--at-ease), box-shadow .34s var(--at-ease), border-color .28s ease !important;
+  box-shadow: var(--at-card-shadow);
+  transition: transform .36s var(--at-ease), box-shadow .36s var(--at-ease), border-color .3s ease;
 }
 
-#vehicleGrid article:hover,
-#vehicleGrid .showroom-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--at-card-shadow-hover) !important;
-  border-color: var(--at-hairline-strong) !important;
+body #vehicleGrid > article:hover,
+body #vehicleGrid .vehicle-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(212, 175, 55, .42);
+  box-shadow: var(--at-card-shadow-hover);
 }
 
-#vehicleGrid article img,
-#vehicleGrid .showroom-card img {
-  transition: transform .65s var(--at-ease) !important;
-  will-change: transform;
+body #vehicleGrid > article img,
+body #vehicleGrid .vehicle-card img {
+  transition: transform .58s var(--at-ease);
 }
 
-#vehicleGrid article:hover img,
-#vehicleGrid .showroom-card:hover img {
-  transform: scale(1.038);
+body #vehicleGrid > article:hover img,
+body #vehicleGrid .vehicle-card:hover img {
+  transform: scale(1.035);
 }
 
+body #vehicleGrid .vehicle-price,
+body #vehicleGrid [data-vehicle-price] {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+  color: var(--price-tone);
+}
+
+/* Desktop Hover Photo Scrubbing Bars */
 .at-scrub-bars {
   position: absolute;
   left: 10px;
   right: 10px;
-  bottom: 10px;
-  z-index: 6;
+  bottom: 9px;
   display: flex;
   gap: 4px;
-  pointer-events: none;
+  z-index: 6;
   opacity: 0;
+  pointer-events: none;
   transition: opacity .22s ease;
 }
 
 #vehicleGrid article:hover .at-scrub-bars,
-#vehicleGrid .showroom-card:hover .at-scrub-bars {
+#vehicleGrid .showroom-card:hover .at-scrub-bars,
+.at-scrub-host:hover .at-scrub-bars {
   opacity: 1;
 }
 
 .at-scrub-seg {
   flex: 1;
-  height: 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .36);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, .45);
-  transition: background-color .16s ease, transform .16s ease;
+  height: 2.5px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, .28);
+  transition: background-color .18s ease, box-shadow .18s ease;
 }
 
-.at-scrub-seg.is-on {
-  background: #ffffff;
-  transform: scaleY(1.25);
+.at-scrub-seg.is-on,
+.at-scrub-seg.is-active {
+  background: var(--at-gold-soft);
+  box-shadow: 0 0 10px rgba(212, 175, 55, .85);
 }
 
-#vehicleGrid .showroom-card-actions .showroom-primary,
-#vehicleGrid .showroom-card-actions button:first-child {
-  border-radius: 14px !important;
-  font-weight: 660 !important;
-  letter-spacing: -.015em;
+/* ==========================================================================
+   4. BENTO INTERACTIVE STUDIO — OBSIDIAN INSTRUMENTS (Budget, Tint, Showrooms)
+   ========================================================================== */
+body #bento .bento-tile,
+body #bento #dannyContact,
+body #bento #bentoBudgetTile,
+body #bento #bentoHandoversTile,
+body #bento #bentoTintTile,
+body #bento #location {
+  background: linear-gradient(160deg, #10141d 0%, #090b10 100%);
+  color: #f5f6f8;
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 1.75rem;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .72);
+  transition: border-color .28s ease, transform .32s var(--at-ease), box-shadow .32s var(--at-ease);
 }
 
-/* 3. HARDWARE-GRADE FILLED-TRACK SLIDERS */
-input[type="range"][data-at-slider="1"] {
-  background: linear-gradient(
-    90deg,
-    var(--at-emerald) 0%,
-    var(--at-emerald) var(--slider-pct, 50%),
-    rgba(128, 138, 156, .24) var(--slider-pct, 50%),
-    rgba(128, 138, 156, .24) 100%
-  ) !important;
+body #bento .bento-tile:hover {
+  border-color: rgba(212, 175, 55, .32);
 }
 
-/* 4. ATELIER BENTO — Show, Don't Tell Interactive Modules */
-#bento .bento-tile {
-  border-radius: 26px !important;
-  border: 1px solid var(--at-hairline) !important;
-  box-shadow: var(--at-card-shadow);
-  transition: transform .32s var(--at-ease), box-shadow .32s var(--at-ease), border-color .28s ease;
+body #bento .bento-tile h3,
+body #bento .bento-tile h4,
+body #bento #bentoTintTile .vt-title {
+  color: #ffffff;
+  letter-spacing: -.025em;
 }
 
-#bento .bento-tile:hover {
-  border-color: var(--at-hairline-strong) !important;
+body #bento .bento-tile p,
+body #bento .bento-tile .text-xs {
+  color: #9ba3b4;
 }
 
-/* Signature Obsidian Monthly Budget Explorer */
-#bentoBudgetTile {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(62% 72% at 92% 0%, rgba(16, 185, 129, .18), transparent 64%),
-    radial-gradient(50% 60% at 8% 100%, rgba(56, 189, 248, .10), transparent 62%),
-    linear-gradient(160deg, #10141c 0%, #090b10 100%) !important;
-  border-color: rgba(255, 255, 255, .11) !important;
-  color: #f8fafc !important;
-  box-shadow: 0 22px 54px -20px rgba(0, 0, 0, .55) !important;
+/* Monthly Budget Value Highlight */
+body #bento #bentoBudgetValue {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+  color: #f8ecd0;
 }
 
-#bentoBudgetTile label,
-#bentoBudgetTile .budget-values span {
-  color: rgba(255, 255, 255, .56) !important;
-  font-size: .75rem !important;
-  font-weight: 650 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
-}
-
-#bentoBudgetTile #bentoBudgetValue {
-  color: #ffffff !important;
-  font-size: clamp(2rem, 3.2vw, 2.65rem) !important;
-  font-weight: 760 !important;
-  letter-spacing: -.045em !important;
-  line-height: 1.06 !important;
-}
-
-#bentoBudgetTile #bentoMatchCount {
-  color: #6ee7b7 !important;
-  font-weight: 720 !important;
+body #bento #bentoMatchCount {
+  color: var(--at-emerald);
   font-variant-numeric: tabular-nums;
 }
 
-#bentoBudgetTile input[type="range"]#bentoBudgetSlider {
-  height: 5px !important;
+/* Window Tint Studio Obsidian Override (beats visual-tint.css) */
+body #bento #bentoTintTile .vt-chip,
+body #bento #bentoTintTile button[data-brand],
+body #bento #bentoTintTile button[data-size] {
+  background: rgba(255, 255, 255, .07);
+  color: #e6e9ef;
+  border: 1px solid rgba(255, 255, 255, .14);
 }
 
-#bentoBudgetTile input[type="range"]#bentoBudgetSlider::-webkit-slider-thumb {
-  background: var(--at-emerald) !important;
-  border: 2.5px solid #ffffff !important;
-  box-shadow: 0 0 0 5px rgba(16, 185, 129, .24), 0 4px 12px rgba(0, 0, 0, .4) !important;
+body #bento #bentoTintTile button[aria-pressed="true"],
+body #bento #bentoTintTile .is-active {
+  background: #f8ecd0;
+  color: #07090d;
+  border-color: var(--at-gold-soft);
 }
 
-#bentoBudgetTile input[type="range"]#bentoBudgetSlider::-moz-range-thumb {
-  background: var(--at-emerald) !important;
-  border: 2.5px solid #ffffff !important;
-  box-shadow: 0 0 0 5px rgba(16, 185, 129, .24), 0 4px 12px rgba(0, 0, 0, .4) !important;
+body #bento #bentoTintTile #tintSelectedPrice {
+  color: #f8ecd0;
+  font-variant-numeric: tabular-nums;
 }
 
-#bentoBudgetTile #budgetBasis {
-  color: rgba(255, 255, 255, .44) !important;
-  font-size: .74rem !important;
-  letter-spacing: .01em;
-}
-
-#bentoBudgetTile #bentoFilterJumpBtn {
-  background: #ffffff !important;
-  color: #090b10 !important;
-  border-radius: 14px !important;
-  font-weight: 700 !important;
-  letter-spacing: -.015em;
-  box-shadow: 0 10px 26px -8px rgba(0, 0, 0, .45);
-}
-
-#bentoBudgetTile #bentoFilterJumpBtn:hover {
-  background: #ecfdf5 !important;
-  transform: translateY(-1px);
-}
-
-/* Concierge Card Live Radar Pulse */
+/* Live Open Radar Pulse */
 @keyframes atPulseRing {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, .45); }
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, .62); }
   70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
   100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
 
 #liveOpenDot {
-  animation: atPulseRing 2.2s cubic-bezier(.4, 0, .6, 1) infinite;
+  background: var(--at-emerald);
+  animation: atPulseRing 2.2s infinite;
 }
 
-#dannyContact #dannyContactLink {
-  background: var(--at-emerald) !important;
-  color: #05130d !important;
-  box-shadow: 0 10px 26px -8px var(--at-emerald-glow);
+/* ==========================================================================
+   5. HARDWARE-GRADE GLOWING FILLED-TRACK SLIDERS
+   ========================================================================== */
+input[type="range"]#bentoBudgetSlider,
+input[type="range"]#calcDownSlider,
+input[type="range"]#calcTenureSlider,
+input[type="range"]#calcRateSlider,
+input[type="range"]#editFocalX,
+input[type="range"]#editFocalY,
+input[type="range"]#editZoom {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    var(--at-gold-soft) 0%,
+    var(--at-emerald) var(--slider-pct, 50%),
+    rgba(255, 255, 255, .14) var(--slider-pct, 50%),
+    rgba(255, 255, 255, .14) 100%
+  );
+  outline: none;
+  cursor: pointer;
 }
 
-#dannyContact #dannyContactLink:hover {
-  background: #34d399 !important;
-  transform: translateY(-1px);
+input[type="range"]#bentoBudgetSlider::-webkit-slider-thumb,
+input[type="range"]#calcDownSlider::-webkit-slider-thumb,
+input[type="range"]#calcTenureSlider::-webkit-slider-thumb,
+input[type="range"]#calcRateSlider::-webkit-slider-thumb,
+input[type="range"]#editFocalX::-webkit-slider-thumb,
+input[type="range"]#editFocalY::-webkit-slider-thumb,
+input[type="range"]#editZoom::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid var(--at-gold-soft);
+  box-shadow: 0 0 0 4px rgba(212, 175, 55, .20), 0 4px 14px rgba(0, 0, 0, .55);
+  transition: transform .18s var(--at-ease), box-shadow .18s ease;
 }
 
-/* XPEL · 3M Studio Tile */
-#bentoTintTile #tintSizeToggle button[aria-pressed="true"],
-#bentoTintTile #tintSizeToggle button.is-active {
-  background: #0d1016 !important;
-  color: #ffffff !important;
+input[type="range"]#bentoBudgetSlider::-webkit-slider-thumb:hover,
+input[type="range"]#calcDownSlider::-webkit-slider-thumb:hover,
+input[type="range"]#calcTenureSlider::-webkit-slider-thumb:hover,
+input[type="range"]#calcRateSlider::-webkit-slider-thumb:hover,
+input[type="range"]#editFocalX::-webkit-slider-thumb:hover,
+input[type="range"]#editFocalY::-webkit-slider-thumb:hover,
+input[type="range"]#editZoom::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 6px rgba(212, 175, 55, .32), 0 6px 18px rgba(0, 0, 0, .65);
 }
 
-html.dark #bentoTintTile #tintSizeToggle button[aria-pressed="true"],
-html.dark #bentoTintTile #tintSizeToggle button.is-active {
-  background: #ffffff !important;
-  color: #0a0c10 !important;
-}
-
-#bentoTintTile #tintSelectedPrice {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -.035em;
-}
-
-/* 5. QUICK VIEW MODAL — Porsche Configurator Split Precision */
-#detailModal .quick-car-panel {
-  border-radius: 26px !important;
-  border: 1px solid var(--at-hairline-strong) !important;
-  box-shadow: 0 32px 84px -18px rgba(0, 0, 0, .48) !important;
-}
-
-#detailStageFrame {
-  border-radius: 20px !important;
-}
-
-#detailModal #detailWhatsappLink {
-  border-radius: 14px !important;
-  background: var(--at-emerald) !important;
-  color: #05130d !important;
-}
-
-#detailModal #detailWhatsappLink:hover {
-  background: #34d399 !important;
-}
-
-/* 6. SERVICES & TINT PAGE — Zero AI Tutorial Copy, Obsidian Live VLT Simulator */
-.exhibition-services .tint-intro {
-  padding: 18px 0 14px !important;
-}
-
-.exhibition-services .tint-intro > p:not(.eyebrow),
-.exhibition-services .tint-process,
-.exhibition-services .tint-collection-heading p,
-.exhibition-services .tint-sheet-banner p:not(.eyebrow) {
-  display: none !important;
-}
-
-.exhibition-services .tint-intro h1 {
-  letter-spacing: -.045em;
-  line-height: 1.04;
-}
-
-.exhibition-services .tint-simulator-card {
-  border-radius: 24px !important;
-  background:
-    radial-gradient(60% 70% at 95% 0%, rgba(16, 185, 129, .14), transparent 62%),
-    linear-gradient(160deg, #10141c 0%, #090b10 100%) !important;
-  border: 1px solid rgba(255, 255, 255, .11) !important;
-  color: #f8fafc !important;
-  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .48) !important;
-}
-
-.exhibition-services .tint-simulator-card .tint-sim-header {
-  border-bottom-color: rgba(255, 255, 255, .10) !important;
-}
-
-.exhibition-services .tint-simulator-card h2,
-.exhibition-services .tint-simulator-card h3,
-.exhibition-services .tint-simulator-card .tint-sim-bar-label {
-  color: #ffffff !important;
-}
-
-.exhibition-services .tint-simulator-card .tint-sim-copy p {
-  color: rgba(255, 255, 255, .64) !important;
-}
-
-.exhibition-services .tint-simulator-card .tint-vlt-btn {
-  background: rgba(255, 255, 255, .05) !important;
-  border-color: rgba(255, 255, 255, .12) !important;
-  color: #ffffff !important;
-  border-radius: 14px !important;
-}
-
-.exhibition-services .tint-simulator-card .tint-vlt-btn small {
-  color: rgba(255, 255, 255, .55) !important;
-}
-
-.exhibition-services .tint-simulator-card .tint-vlt-btn.is-active,
-.exhibition-services .tint-simulator-card .tint-vlt-btn[aria-pressed="true"] {
-  background: #ffffff !important;
-  border-color: #ffffff !important;
-  color: #090b10 !important;
-  box-shadow: 0 10px 24px -8px rgba(255, 255, 255, .32) !important;
-}
-
-.exhibition-services .tint-simulator-card .tint-vlt-btn.is-active small,
-.exhibition-services .tint-simulator-card .tint-vlt-btn[aria-pressed="true"] small {
-  color: rgba(9, 11, 16, .68) !important;
-}
-
-.exhibition-services .tint-simulator-card .tint-sim-bars {
-  background: rgba(255, 255, 255, .04) !important;
-  border-color: rgba(255, 255, 255, .09) !important;
-  border-radius: 16px !important;
-}
-
-.exhibition-services .tint-simulator-card .tint-sim-bar-track {
-  background: rgba(255, 255, 255, .12) !important;
-}
-
-.exhibition-services .tint-simulator-card .tint-sim-bar-track > span {
-  background: linear-gradient(90deg, #34d399, #10b981) !important;
-}
-
-.exhibition-services .tint-card {
-  border-radius: 22px !important;
-  box-shadow: var(--at-card-shadow);
-}
-
-/* 7. OWNER PERSPECTIVE — Pro Apple / Linear Cockpit + Leica Viewfinder Grid */
-#ownerBar {
-  padding: 5px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg-elevated, #ffffff) 92%, transparent);
-  border: 1px solid var(--at-hairline);
-  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .18);
-}
-
+/* ==========================================================================
+   6. OWNER PRO COCKPIT — TELEMETRY PILL & LEICA RULE-OF-THIRDS VIEWFINDER
+   ========================================================================== */
 #ownerLotTelemetry {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  height: 32px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg-subtle, #f1f5f9) 88%, transparent);
-  border: 1px solid var(--at-hairline);
+  gap: .65rem;
+  padding: .38rem .85rem;
+  border-radius: 9999px;
+  background: rgba(13, 16, 23, .92);
+  border: 1px solid rgba(212, 175, 55, .28);
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  color: #f5f6f8;
+  letter-spacing: .02em;
 }
 
-#ownerLotTelemetry .at-tel-item {
+.at-tel-item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: .32rem;
 }
 
-#ownerLotTelemetry .at-tel-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
+.at-tel-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  display: inline-block;
 }
 
-#ownerDrawer .studio-field {
-  border-radius: 14px !important;
-  border: 1px solid var(--at-hairline) !important;
-  transition: border-color .18s ease, box-shadow .18s ease;
+.at-tel-dot.is-green { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, .7); }
+.at-tel-dot.is-amber { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, .7); }
+.at-tel-dot.is-rose { background: #f43f5e; box-shadow: 0 0 8px rgba(244, 63, 94, .7); }
+
+/* Leica Rule-of-Thirds Framing Grid inside Owner Preview */
+#ownerPreviewFrame {
+  position: relative;
 }
 
-#ownerDrawer .studio-field:focus-within {
-  border-color: var(--at-hairline-strong) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #111318) 12%, transparent);
-}
-
-/* Leica Rule-of-Thirds Viewfinder overlay inside Owner Photo Preview (hover/drag only) */
 #ownerRuleOfThirds {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 4;
+  z-index: 8;
   opacity: 0;
   transition: opacity .22s ease;
   background-image:
-    linear-gradient(to right, transparent calc(33.333% - .5px), rgba(255, 255, 255, .24) calc(33.333% - .5px), rgba(255, 255, 255, .24) calc(33.333% + .5px), transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(255, 255, 255, .24) calc(66.666% - .5px), rgba(255, 255, 255, .24) calc(66.666% + .5px), transparent calc(66.666% + .5px)),
-    linear-gradient(to bottom, transparent calc(33.333% - .5px), rgba(255, 255, 255, .24) calc(33.333% - .5px), rgba(255, 255, 255, .24) calc(33.333% + .5px), transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(255, 255, 255, .24) calc(66.666% - .5px), rgba(255, 255, 255, .24) calc(66.666% + .5px), transparent calc(66.666% + .5px));
+    linear-gradient(to right, transparent calc(33.333% - .5px), rgba(232, 201, 122, .45) 33.333%, transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(232, 201, 122, .45) 66.666%, transparent calc(66.666% + .5px)),
+    linear-gradient(to bottom, transparent calc(33.333% - .5px), rgba(232, 201, 122, .45) 33.333%, transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), rgba(232, 201, 122, .45) 66.666%, transparent calc(66.666% + .5px));
 }
 
 #ownerPreviewFrame:hover #ownerRuleOfThirds,
-#ownerPreviewFrame:active #ownerRuleOfThirds {
+#ownerPreviewFrame.is-framing #ownerRuleOfThirds {
   opacity: 1;
 }
 
-/* Hide redundant AI-style explanatory helper blurbs in Admin Workbench while keeping all controls & aria labels */
-.wb-help,
-.wb-field-hint,
-.ow-subcopy-muted {
-  display: none !important;
+/* ==========================================================================
+   7. MODALS, QUICK VIEW & OBSIDIAN FOOTER POLISH
+   ========================================================================== */
+html:root:not([data-theme-mode="light"]) [role="dialog"] > div,
+html:root:not([data-theme-mode="light"]) #detailModal > div,
+html:root:not([data-theme-mode="light"]) #editorModal > div {
+  background-color: #0d1017;
+  border-color: rgba(255, 255, 255, .12);
+  color: #f5f6f8;
 }
 
-/* Mobile refinements (< 640px) */
-@media (max-width: 639px) {
-  #showroom .showroom-filter-bar {
-    padding: 10px;
-    border-radius: 18px;
-  }
-  #bento .bento-tile {
-    border-radius: 22px !important;
-  }
-  #detailModal .quick-car-panel {
-    border-radius: 22px 22px 0 0 !important;
-  }
+body footer.ghost-fibers {
+  background: #040507;
+  border-top: 1px solid rgba(212, 175, 55, .16);
+}
+
+/* ==========================================================================
+   8. SHOW, DON'T TELL — HIDE VERBOSE AI EXPLANATORY SUBTITLES
+   ========================================================================== */
+.at-hide-fluff,
+#bento .bento-ai-desc {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #heroProgressFill,
-  #vehicleGrid article,
-  #vehicleGrid article img,
-  #bento .bento-tile,
-  #liveOpenDot {
-    transition: none !important;
-    animation: none !important;
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
   }
 }
