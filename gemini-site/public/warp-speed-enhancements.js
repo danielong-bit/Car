@@ -690,6 +690,30 @@
         }
       }
 
+      // 4. Hero ambient slide progress hairline (synced to #heroCounter, zero impact on pricing/framing)
+      const heroSection = document.getElementById('hero');
+      if (heroSection && !document.getElementById('heroProgressRail')) {
+        const rail = document.createElement('div');
+        rail.id = 'heroProgressRail';
+        rail.setAttribute('aria-hidden', 'true');
+        const fill = document.createElement('div');
+        fill.id = 'heroProgressFill';
+        rail.appendChild(fill);
+        heroSection.appendChild(rail);
+        const syncHeroProgress = () => {
+          const txt = (document.getElementById('heroCounter')?.textContent || '').trim();
+          const m = txt.match(/(\d+)\s*\/\s*(\d+)/);
+          if (!m) { rail.style.opacity = '0'; return; }
+          const cur = Math.max(1, Number(m[1]));
+          const tot = Math.max(1, Number(m[2]));
+          rail.style.opacity = tot > 1 ? '1' : '0';
+          fill.style.width = `${Math.min(100, Math.round((cur / tot) * 100))}%`;
+        };
+        const dock = document.getElementById('heroSwitcherDock');
+        if (dock) new MutationObserver(syncHeroProgress).observe(dock, { childList: true, characterData: true, subtree: true });
+        syncHeroProgress();
+      }
+
       // 5. Enrich #siteFooter with clean verified Shah Alam showroom line
       const siteFooter = document.getElementById('siteFooter');
       const sig = siteFooter?.querySelector('.drf-signature');

@@ -1,0 +1,437 @@
+/* ==========================================================================
+   DANNY RECOND SELECT — Flagship Atelier Design System
+   Porsche × Apple Quiet-Luxury Showroom & Pro Owner Studio
+   Principle: Show, Don't Tell — zero AI fluff, pure interactive craft.
+   ========================================================================== */
+
+:root {
+  --at-ease: cubic-bezier(.22, 1, .36, 1);
+  --at-obsidian: #0a0c10;
+  --at-obsidian-2: #12161e;
+  --at-emerald: #10b981;
+  --at-emerald-glow: rgba(16, 185, 129, .32);
+  --at-hairline: rgba(15, 23, 42, .09);
+  --at-hairline-strong: rgba(15, 23, 42, .18);
+  --at-card-shadow: 0 1px 2px rgba(10, 12, 16, .04), 0 14px 36px -14px rgba(10, 12, 16, .09);
+  --at-card-shadow-hover: 0 2px 6px rgba(10, 12, 16, .06), 0 24px 54px -16px rgba(10, 12, 16, .16);
+}
+
+html.dark,
+html[data-theme="dark"] {
+  --at-hairline: rgba(255, 255, 255, .09);
+  --at-hairline-strong: rgba(255, 255, 255, .18);
+  --at-card-shadow: 0 1px 2px rgba(0, 0, 0, .28), 0 16px 40px -14px rgba(0, 0, 0, .48);
+  --at-card-shadow-hover: 0 4px 10px rgba(0, 0, 0, .35), 0 26px 60px -14px rgba(0, 0, 0, .65);
+}
+
+/* 1. HERO STAGE — Cinema precision + ambient slide progress hairline */
+#hero {
+  position: relative;
+}
+
+#hero .showroom-hero-nav button {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-color: rgba(255, 255, 255, .24);
+  background: rgba(10, 12, 16, .48);
+  transition: transform .22s var(--at-ease), background-color .22s ease, border-color .22s ease;
+}
+
+#hero .showroom-hero-nav button:hover {
+  background: rgba(255, 255, 255, .18);
+  border-color: rgba(255, 255, 255, .48);
+  transform: scale(1.05);
+}
+
+#hero .showroom-hero-nav button:active {
+  transform: scale(.94);
+}
+
+#heroProgressRail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, .10);
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#heroProgressFill {
+  height: 100%;
+  width: 25%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, .45), #ffffff 65%, var(--at-emerald));
+  transition: width .42s var(--at-ease);
+}
+
+/* 2. CURRENT STOCK — Editorial Gallery Grid & Sleek Command Filter Bar */
+#showroom .showroom-stock-heading {
+  margin-bottom: 18px;
+}
+
+#showroom .showroom-stock-heading h2 {
+  font-size: clamp(1.75rem, 2.8vw, 2.45rem);
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1.05;
+}
+
+#showroom .showroom-filter-bar {
+  padding: 14px;
+  border-radius: 22px;
+  border: 1px solid var(--at-hairline);
+  background: color-mix(in srgb, var(--bg-elevated, #ffffff) 92%, transparent);
+  box-shadow: var(--at-card-shadow);
+  margin-bottom: 24px;
+}
+
+#showroom .showroom-filter-bar #searchInput {
+  border-radius: 14px !important;
+  font-weight: 500;
+}
+
+#showroom .showroom-filter-bar #searchInput:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #111318) 14%, transparent);
+}
+
+#categoryPills {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+#categoryPills::-webkit-scrollbar {
+  display: none;
+}
+
+#categoryPills button {
+  border-radius: 999px !important;
+  border: 1px solid var(--at-hairline) !important;
+  transition: transform .2s var(--at-ease), background-color .18s ease, color .18s ease, border-color .18s ease !important;
+}
+
+#categoryPills button[aria-pressed="true"],
+#categoryPills button.is-active {
+  background: #0d1016 !important;
+  color: #ffffff !important;
+  border-color: #0d1016 !important;
+  box-shadow: 0 6px 16px -6px rgba(10, 12, 16, .35);
+}
+
+html.dark #categoryPills button[aria-pressed="true"],
+html.dark #categoryPills button.is-active {
+  background: #ffffff !important;
+  color: #0a0c10 !important;
+  border-color: #ffffff !important;
+}
+
+/* Museum-Grade Vehicle Cards */
+#vehicleGrid article,
+#vehicleGrid .showroom-card {
+  border-radius: 22px !important;
+  border: 1px solid var(--at-hairline) !important;
+  box-shadow: var(--at-card-shadow);
+  overflow: hidden;
+  transition: transform .34s var(--at-ease), box-shadow .34s var(--at-ease), border-color .28s ease !important;
+}
+
+#vehicleGrid article:hover,
+#vehicleGrid .showroom-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--at-card-shadow-hover) !important;
+  border-color: var(--at-hairline-strong) !important;
+}
+
+#vehicleGrid article img,
+#vehicleGrid .showroom-card img {
+  transition: transform .65s var(--at-ease) !important;
+  will-change: transform;
+}
+
+#vehicleGrid article:hover img,
+#vehicleGrid .showroom-card:hover img {
+  transform: scale(1.038);
+}
+
+#vehicleGrid .showroom-card-actions .showroom-primary,
+#vehicleGrid .showroom-card-actions button:first-child {
+  border-radius: 14px !important;
+  font-weight: 660 !important;
+  letter-spacing: -.015em;
+}
+
+/* 3. ATELIER BENTO — Show, Don't Tell Interactive Modules */
+#bento .bento-tile {
+  border-radius: 26px !important;
+  border: 1px solid var(--at-hairline) !important;
+  box-shadow: var(--at-card-shadow);
+  transition: transform .32s var(--at-ease), box-shadow .32s var(--at-ease), border-color .28s ease;
+}
+
+#bento .bento-tile:hover {
+  border-color: var(--at-hairline-strong) !important;
+}
+
+/* Signature Obsidian Monthly Budget Explorer (anchors mid-page with Hero & Footer) */
+#bentoBudgetTile {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(62% 72% at 92% 0%, rgba(16, 185, 129, .18), transparent 64%),
+    radial-gradient(50% 60% at 8% 100%, rgba(56, 189, 248, .10), transparent 62%),
+    linear-gradient(160deg, #10141c 0%, #090b10 100%) !important;
+  border-color: rgba(255, 255, 255, .11) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 22px 54px -20px rgba(0, 0, 0, .55) !important;
+}
+
+#bentoBudgetTile label,
+#bentoBudgetTile .budget-values span {
+  color: rgba(255, 255, 255, .56) !important;
+  font-size: .75rem !important;
+  font-weight: 650 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+}
+
+#bentoBudgetTile #bentoBudgetValue {
+  color: #ffffff !important;
+  font-size: clamp(2rem, 3.2vw, 2.65rem) !important;
+  font-weight: 760 !important;
+  letter-spacing: -.045em !important;
+  line-height: 1.06 !important;
+}
+
+#bentoBudgetTile #bentoMatchCount {
+  color: #6ee7b7 !important;
+  font-weight: 720 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+#bentoBudgetTile input[type="range"]#bentoBudgetSlider {
+  background: rgba(255, 255, 255, .20) !important;
+  height: 4px !important;
+}
+
+#bentoBudgetTile input[type="range"]#bentoBudgetSlider::-webkit-slider-thumb {
+  background: var(--at-emerald) !important;
+  border: 2.5px solid #ffffff !important;
+  box-shadow: 0 0 0 5px rgba(16, 185, 129, .22), 0 4px 12px rgba(0, 0, 0, .4) !important;
+}
+
+#bentoBudgetTile input[type="range"]#bentoBudgetSlider::-moz-range-thumb {
+  background: var(--at-emerald) !important;
+  border: 2.5px solid #ffffff !important;
+  box-shadow: 0 0 0 5px rgba(16, 185, 129, .22), 0 4px 12px rgba(0, 0, 0, .4) !important;
+}
+
+#bentoBudgetTile #budgetBasis {
+  color: rgba(255, 255, 255, .44) !important;
+  font-size: .74rem !important;
+  letter-spacing: .01em;
+}
+
+#bentoBudgetTile #bentoFilterJumpBtn {
+  background: #ffffff !important;
+  color: #090b10 !important;
+  border-radius: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.015em;
+  box-shadow: 0 10px 26px -8px rgba(0, 0, 0, .45);
+}
+
+#bentoBudgetTile #bentoFilterJumpBtn:hover {
+  background: #ecfdf5 !important;
+  transform: translateY(-1px);
+}
+
+/* Concierge Card Live Pulse */
+#liveOpenDot {
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, .20);
+}
+
+#dannyContact #dannyContactLink {
+  background: var(--at-emerald) !important;
+  color: #05130d !important;
+  box-shadow: 0 10px 26px -8px var(--at-emerald-glow);
+}
+
+#dannyContact #dannyContactLink:hover {
+  background: #34d399 !important;
+  transform: translateY(-1px);
+}
+
+/* XPEL · 3M Studio Tile */
+#bentoTintTile #tintSizeToggle button[aria-pressed="true"],
+#bentoTintTile #tintSizeToggle button.is-active {
+  background: #0d1016 !important;
+  color: #ffffff !important;
+}
+
+html.dark #bentoTintTile #tintSizeToggle button[aria-pressed="true"],
+html.dark #bentoTintTile #tintSizeToggle button.is-active {
+  background: #ffffff !important;
+  color: #0a0c10 !important;
+}
+
+#bentoTintTile #tintSelectedPrice {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+}
+
+/* 4. QUICK VIEW MODAL — Porsche Configurator Split Precision */
+#detailModal .quick-car-panel {
+  border-radius: 26px !important;
+  border: 1px solid var(--at-hairline-strong) !important;
+  box-shadow: 0 32px 84px -18px rgba(0, 0, 0, .48) !important;
+}
+
+#detailStageFrame {
+  border-radius: 20px !important;
+}
+
+#detailModal #detailWhatsappLink {
+  border-radius: 14px !important;
+  background: var(--at-emerald) !important;
+  color: #05130d !important;
+}
+
+#detailModal #detailWhatsappLink:hover {
+  background: #34d399 !important;
+}
+
+/* 5. SERVICES & TINT PAGE — Kill AI Tutorial Copy, Lead with Interactive Simulator */
+.exhibition-services .tint-intro {
+  padding: 18px 0 14px !important;
+}
+
+.exhibition-services .tint-intro > p:not(.eyebrow),
+.exhibition-services .tint-process,
+.exhibition-services .tint-collection-heading p,
+.exhibition-services .tint-sheet-banner p:not(.eyebrow) {
+  display: none !important;
+}
+
+.exhibition-services .tint-intro h1 {
+  letter-spacing: -.045em;
+  line-height: 1.04;
+}
+
+.exhibition-services .tint-simulator-card {
+  border-radius: 24px !important;
+  background:
+    radial-gradient(60% 70% at 95% 0%, rgba(16, 185, 129, .14), transparent 62%),
+    linear-gradient(160deg, #10141c 0%, #090b10 100%) !important;
+  border: 1px solid rgba(255, 255, 255, .11) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .48) !important;
+}
+
+.exhibition-services .tint-simulator-card .tint-sim-header {
+  border-bottom-color: rgba(255, 255, 255, .10) !important;
+}
+
+.exhibition-services .tint-simulator-card h2,
+.exhibition-services .tint-simulator-card h3,
+.exhibition-services .tint-simulator-card .tint-sim-bar-label {
+  color: #ffffff !important;
+}
+
+.exhibition-services .tint-simulator-card .tint-sim-copy p {
+  color: rgba(255, 255, 255, .64) !important;
+}
+
+.exhibition-services .tint-simulator-card .tint-vlt-btn {
+  background: rgba(255, 255, 255, .05) !important;
+  border-color: rgba(255, 255, 255, .12) !important;
+  color: #ffffff !important;
+  border-radius: 14px !important;
+}
+
+.exhibition-services .tint-simulator-card .tint-vlt-btn small {
+  color: rgba(255, 255, 255, .55) !important;
+}
+
+.exhibition-services .tint-simulator-card .tint-vlt-btn.is-active,
+.exhibition-services .tint-simulator-card .tint-vlt-btn[aria-pressed="true"] {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #090b10 !important;
+  box-shadow: 0 10px 24px -8px rgba(255, 255, 255, .32) !important;
+}
+
+.exhibition-services .tint-simulator-card .tint-vlt-btn.is-active small,
+.exhibition-services .tint-simulator-card .tint-vlt-btn[aria-pressed="true"] small {
+  color: rgba(9, 11, 16, .68) !important;
+}
+
+.exhibition-services .tint-simulator-card .tint-sim-bars {
+  background: rgba(255, 255, 255, .04) !important;
+  border-color: rgba(255, 255, 255, .09) !important;
+  border-radius: 16px !important;
+}
+
+.exhibition-services .tint-simulator-card .tint-sim-bar-track {
+  background: rgba(255, 255, 255, .12) !important;
+}
+
+.exhibition-services .tint-simulator-card .tint-sim-bar-track > span {
+  background: linear-gradient(90deg, #34d399, #10b981) !important;
+}
+
+.exhibition-services .tint-card {
+  border-radius: 22px !important;
+  box-shadow: var(--at-card-shadow);
+}
+
+/* 6. OWNER PERSPECTIVE — Pro Apple / Linear Studio Polish (zero tutorial clutter) */
+#ownerBar {
+  padding: 5px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elevated, #ffffff) 92%, transparent);
+  border: 1px solid var(--at-hairline);
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, .14);
+}
+
+#ownerDrawer .studio-field {
+  border-radius: 14px !important;
+  border: 1px solid var(--at-hairline) !important;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+#ownerDrawer .studio-field:focus-within {
+  border-color: var(--at-hairline-strong) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #111318) 12%, transparent);
+}
+
+/* Hide redundant AI-style explanatory helper blurbs in Admin Workbench while keeping all controls & aria labels */
+.wb-help,
+.wb-field-hint,
+.ow-subcopy-muted {
+  display: none !important;
+}
+
+/* Mobile refinements (< 640px) */
+@media (max-width: 639px) {
+  #showroom .showroom-filter-bar {
+    padding: 10px;
+    border-radius: 18px;
+  }
+  #bento .bento-tile {
+    border-radius: 22px !important;
+  }
+  #detailModal .quick-car-panel {
+    border-radius: 22px 22px 0 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #heroProgressFill,
+  #vehicleGrid article,
+  #vehicleGrid article img,
+  #bento .bento-tile {
+    transition: none !important;
+  }
+}
