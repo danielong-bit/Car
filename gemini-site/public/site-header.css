@@ -812,10 +812,10 @@ html body header#top.drs-header .drs-header-inner {
   position: relative !important;
   overflow: visible !important;
   border-radius: 20px !important;
-  background: rgba(9, 13, 22, 0.72) !important;
+  background: rgba(11, 12, 16, 0.78) !important;
   backdrop-filter: blur(24px) saturate(165%) !important;
   -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
-  border: 1px solid rgba(226, 240, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
   box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
   padding: 0 12px !important;
 }
