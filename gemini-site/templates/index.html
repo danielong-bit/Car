@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark scroll-smooth">
+<html lang="en" class="dark scroll-smooth" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -10,13 +10,15 @@
   <script>
     (function(){
       var r=document.documentElement;
-      r.classList.add('app-booting');
+      r.classList.add('app-booting','dark');
+      r.classList.remove('theme-titanium');
+      r.dataset.theme='dark';
+      r.dataset.themeMode='dark';
+      r.style.colorScheme='dark';
       try{
-        var t=localStorage.getItem('drs_v3_theme')||'obsidian';
-        r.classList.toggle('dark',t!=='porcelain');
-        r.classList.toggle('theme-titanium',t==='titanium');
-        var m=document.querySelector('meta[name="theme-color"]');
-        if(m)m.setAttribute('content',t==='porcelain'?'#f5f4f0':t==='titanium'?'#0b0a09':'#050507');
+        localStorage.setItem('drs_v3_theme','obsidian');
+        localStorage.setItem('danny-theme','dark');
+        localStorage.setItem('danny-theme-mode','dark');
       }catch(e){}
       setTimeout(function(){r.classList.remove('app-booting');},450);
     })();
@@ -29,14 +31,13 @@
   <link rel="stylesheet" href="/apple-showroom.css?v=buyer-v4-20261213" />
   <link rel="stylesheet" href="/danny-type.css?v=20261213a">
   <link rel="stylesheet" href="/owner-workspace.css?v=workspace-20261213" />
-  <link rel="stylesheet" href="/flagship-atelier.css?v=atelier-20261214b" />
+  <link rel="stylesheet" href="/flagship-atelier.css?v=atelier-20261214e" />
 </head>
 <body class="selection:bg-[#38bdf8]/30 selection:text-white">
   <header class="safe-top fixed top-0 inset-x-0 z-40 px-3 sm:px-6">
     <nav class="max-w-7xl mx-auto liquid-glass rounded-2xl px-3 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-2">
       <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left tap-target px-1 rounded-xl focus:outline-none">
-        <img src="/assets/brand-symbol-white.png" alt="Danny Recond Select" class="w-8 h-6 object-contain hidden dark:block" />
-        <img src="/assets/brand-symbol-black.png" alt="Danny Recond Select" class="w-8 h-6 object-contain block dark:hidden" />
+        <img src="/assets/brand-symbol-white.png" alt="Danny Recond Select" class="w-8 h-6 object-contain block" />
         <span class="leading-none min-w-0">
           <span id="siteBrandTitle" class="block text-[11px] sm:text-[13px] font-bold tracking-[0.14em] sm:tracking-[0.17em] uppercase whitespace-nowrap">DANNY RECOND</span>
           <span id="siteBrandSub" class="block text-[9px] sm:text-[10px] tracking-[0.12em] sm:tracking-[0.16em] text-[var(--text-secondary)] mt-0.5 whitespace-nowrap">SELECT</span>
@@ -60,11 +61,7 @@
           <button type="button" data-lang="ms" class="lang-btn px-2.5 py-1 rounded-full transition-all">BM</button>
         </div>
         <button id="mobileLangBtn" type="button" class="sm:hidden tap-target px-2.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-xs font-semibold flex items-center justify-center" aria-label="Language">EN</button>
-        <button id="themeToggleBtn" type="button" class="tap-target w-10 h-10 rounded-full bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/10 dark:hover:bg-white/15 flex items-center justify-center transition-colors shrink-0" aria-label="Switch theme">
-          <i id="themeIconMoon" data-lucide="moon" class="w-4 h-4"></i>
-          <i id="themeIconSparkle" data-lucide="sparkles" class="w-4 h-4 hidden text-[#d4b483]"></i>
-          <i id="themeIconSun" data-lucide="sun" class="w-4 h-4 hidden"></i>
-        </button>
+        <button id="themeToggleBtn" type="button" hidden aria-hidden="true" class="hidden"></button>
         <a id="navPublicWhatsapp" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="tap-target px-3.5 sm:px-4 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all bg-emerald-500 hover:bg-emerald-400 text-zinc-950">
           <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">WhatsApp</span>
@@ -296,8 +293,7 @@
   <footer class="ghost-fibers border-t border-[var(--border-subtle)] mt-6">
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <img src="/assets/brand-symbol-white.png" alt="Danny Recond Select" class="w-7 h-5 object-contain hidden dark:block" />
-        <img src="/assets/brand-symbol-black.png" alt="Danny Recond Select" class="w-7 h-5 object-contain block dark:hidden" />
+        <img src="/assets/brand-symbol-white.png" alt="Danny Recond Select" class="w-7 h-5 object-contain block" />
         <span class="text-xs font-bold tracking-[0.18em] uppercase">DANNY RECOND SELECT</span>
       </div>
       <div class="flex items-center gap-2 text-xs">
@@ -638,6 +634,6 @@
   </div>
 
   <script defer src="/apple-showroom.js?v=hero-desktop-20261213"></script>
-  <script defer src="/warp-speed-enhancements.js?v=atelier-20261214b"></script>
+  <script defer src="/warp-speed-enhancements.js?v=atelier-20261214e"></script>
 </body>
 </html>
