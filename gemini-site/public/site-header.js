@@ -150,6 +150,12 @@
       waBtn.setAttribute('title', c.waAria);
     }
 
+    var quickLang = document.getElementById('hdrLangQuickBtn');
+    if (quickLang) {
+      quickLang.textContent = lang === 'zh' ? '中文' : (lang === 'ms' ? 'BM' : 'EN');
+      quickLang.setAttribute('aria-label', c.language);
+    }
+
     document.querySelectorAll('[data-hdr-lang]').forEach(function (btn) {
       btn.setAttribute('aria-pressed', String(btn.getAttribute('data-hdr-lang') === lang));
     });
@@ -442,6 +448,20 @@
         }
       });
     });
+
+    var quickLangBtn = document.getElementById('hdrLangQuickBtn');
+    if (quickLangBtn) {
+      quickLangBtn.addEventListener('click', function () {
+        var order = ['en', 'zh', 'ms'];
+        var cur = getLang();
+        var nextLang = order[(order.indexOf(cur) + 1) % order.length];
+        if (window.DannyLang && typeof window.DannyLang.set === 'function') {
+          window.DannyLang.set(nextLang);
+        }
+        propagateLanguageToRoute(nextLang);
+        syncLabels();
+      });
+    }
 
     document.querySelectorAll('[data-hdr-lang]').forEach(function (btn) {
       btn.addEventListener('click', function () {

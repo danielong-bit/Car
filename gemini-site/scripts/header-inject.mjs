@@ -1,4 +1,4 @@
-const HEADER_VER = 'unified-20261213f';
+const HEADER_VER = 'unified-20261214a';
 
 export function buildUnifiedHeaderMarkup(isHome = false) {
   const prefix = isHome ? '' : '/';
@@ -29,6 +29,7 @@ export function buildUnifiedHeaderMarkup(isHome = false) {
       </nav>
       <div class="drs-actions">
         <a id="mobileStockLink" href="${prefix}#showroom" class="drs-mobile-stock" data-hdr-i18n="stock">Stock</a>
+        <button id="hdrLangQuickBtn" type="button" class="drs-lang-pill" aria-label="Language">EN</button>
         <a id="navPublicWhatsapp" class="drs-wa-btn nav-contact" href="https://wa.me/60125686528" target="_blank" rel="noopener" aria-label="WhatsApp Danny">
           <img class="drs-wa-icon" src="/assets/icons/whatsapp-official.svg" width="22" height="22" alt="" aria-hidden="true" />
           <span class="drs-wa-label" data-hdr-i18n="waLabel">WhatsApp</span>
@@ -66,7 +67,7 @@ export function buildUnifiedHeaderMarkup(isHome = false) {
           <button type="button" class="drs-seg-btn" data-hdr-lang="zh" aria-pressed="false">中文</button>
         </div>
       </div>
-      <div class="drs-pref-group">
+      <div class="drs-pref-group drs-pref-group--appearance">
         <span class="drs-pref-label" data-hdr-i18n="appearance">Appearance</span>
         <div class="drs-seg-row" role="group" aria-label="Appearance">
           <button type="button" class="drs-seg-btn" data-hdr-theme="system" aria-pressed="true" data-hdr-i18n="system">System</button>
