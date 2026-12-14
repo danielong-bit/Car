@@ -1194,3 +1194,119 @@ footer#siteFooter {
 #adminPanelModal #adminFacebookStudioLink {
   color: #e2e8f0 !important;
 }
+/* 13. Mobile Hero Overlap Fix & Refined Cobalt-Blue Accents (Obsidian x White x Ice Blue) */
+@media (max-width: 767px) {
+  body #hero {
+    padding-top: calc(var(--drs-hdr-h, 56px) + 22px + env(safe-area-inset-top, 0px)) !important;
+  }
+  body #hero .showroom-hero-inner {
+    padding: 0.5rem 0 1.35rem !important;
+  }
+  body #hero #heroBrand {
+    margin-bottom: 0.35rem !important;
+    padding-right: 7.5rem !important;
+    line-height: 1.4 !important;
+  }
+  body #hero .showroom-hero-info h1,
+  body #hero h1 {
+    font-size: clamp(2.15rem, 10.2vw, 3.2rem) !important;
+    line-height: 1.05 !important;
+    z-index: 4 !important;
+  }
+  body #hero .showroom-hero-nav {
+    top: 0.35rem !important;
+    bottom: auto !important;
+    right: var(--hero-edge) !important;
+    gap: 0.35rem !important;
+    z-index: 5 !important;
+  }
+  body #hero .showroom-hero-nav button {
+    width: 36px !important;
+    height: 36px !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    background: rgba(15, 18, 26, 0.78) !important;
+  }
+  body #hero #heroCounter {
+    font-size: 0.8rem !important;
+    color: rgba(241, 245, 249, 0.92) !important;
+  }
+  body #hero .showroom-hero-photo {
+    margin-block: 0.85rem 0.65rem !important;
+    aspect-ratio: 4 / 3 !important;
+  }
+  body #hero .showroom-hero-photo::after {
+    background: linear-gradient(180deg, rgba(7, 8, 11, 0.16) 0%, transparent 24%, transparent 72%, rgba(7, 8, 11, 0.88) 100%) !important;
+  }
+}
+
+/* Refined Cobalt / Ice-Blue Accents on Obsidian Surfaces */
+body #hero #heroBrand {
+  color: #38bdf8 !important;
+}
+#heroProgressFill {
+  background: linear-gradient(90deg, #0a84ff 0%, #38bdf8 65%, #e0f2fe 100%) !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.65) !important;
+}
+body #showroom #liveStockPill {
+  background: rgba(56, 189, 248, 0.12) !important;
+  color: #7dd3fc !important;
+  border-color: rgba(56, 189, 248, 0.34) !important;
+}
+body #bento #bentoMatchCount {
+  color: #38bdf8 !important;
+}
+input[type="range"]:is([data-at-slider], #bentoBudgetSlider, #calcDownSlider, #calcTenureSlider, #calcRateSlider, #editFocalX, #editFocalY, #editZoom) {
+  background: linear-gradient(90deg, #0a84ff 0%, #38bdf8 var(--slider-pct, 50%), var(--at-slider-rail) var(--slider-pct, 50%), var(--at-slider-rail) 100%) !important;
+}
+input[type="range"]:is([data-at-slider], #bentoBudgetSlider, #calcDownSlider, #calcTenureSlider, #calcRateSlider, #editFocalX, #editFocalY, #editZoom)::-webkit-slider-thumb {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.24), 0 4px 12px rgba(0, 0, 0, 0.42) !important;
+}
+input[type="range"]:is([data-at-slider], #bentoBudgetSlider, #calcDownSlider, #calcTenureSlider, #calcRateSlider, #editFocalX, #editFocalY, #editZoom)::-moz-range-thumb {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.24), 0 4px 12px rgba(0, 0, 0, 0.42) !important;
+}
+body #showroom :is(#searchInput, #stockMaxPrice):focus {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.20) !important;
+}
+body #vehicleGrid :is(> article, .vehicle-card, .showroom-card):hover,
+#showroom .car-card:hover,
+#bento .bento-card:hover,
+article.car-card:hover {
+  border-color: rgba(56, 189, 248, 0.38) !important;
+}
+#detailModal #detailAuctionGradeHelp {
+  border-color: rgba(56, 189, 248, 0.28) !important;
+  background: rgba(56, 189, 248, 0.08) !important;
+}
+#detailModal #detailAuctionGradeHelp[open] {
+  border-color: rgba(56, 189, 248, 0.46) !important;
+  background: rgba(56, 189, 248, 0.13) !important;
+}
+#detailModal #detailAuctionGradeHelp summary {
+  color: #7dd3fc !important;
+}
+#detailModal #detailAuctionGradeHelp summary::before {
+  background: rgba(56, 189, 248, 0.22) !important;
+  border-color: rgba(125, 211, 252, 0.48) !important;
+  color: #e0f2fe !important;
+}
+#detailModal #detailAuctionGradeHelp summary::after {
+  color: #7dd3fc !important;
+}
+.danny-card-ico--calc {
+  background: rgba(56, 189, 248, 0.14) !important;
+  border-color: rgba(56, 189, 248, 0.32) !important;
+  color: #38bdf8 !important;
+}
+.xmas-brand-mark,
+.xmas-footer-pill svg {
+  color: #7dd3fc !important;
+}
+.xmas-footer-pill {
+  border-color: rgba(56, 189, 248, 0.24) !important;
+}
+#adminPanelModal #adminFacebookStudioLink {
+  color: #7dd3fc !important;
+}
