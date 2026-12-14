@@ -714,6 +714,178 @@
         syncHeroProgress();
       }
 
+      // 4b. Scroll-aware header glass elevation
+      const topHeader = document.querySelector('body > header');
+      if (topHeader && !/jsdom/i.test(navigator.userAgent || '')) {
+        const syncHdrScroll = () => topHeader.classList.toggle('at-scrolled', window.scrollY > 24);
+        window.addEventListener('scroll', syncHdrScroll, { passive: true });
+        syncHdrScroll();
+      }
+
+      // 4c. Hardware-grade glowing filled-track range sliders
+      const syncSliderFill = (el) => {
+        if (!el) return;
+        const min = Number(el.min || 0);
+        const max = Number(el.max || 100);
+        const val = Number(el.value || min);
+        const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+        el.dataset.atSlider = '1';
+        el.style.setProperty('--slider-pct', `${pct.toFixed(1)}%`);
+      };
+      ['bentoBudgetSlider', 'calcDownSlider', 'calcTenureSlider', 'calcRateSlider', 'editFocalX', 'editFocalY', 'editZoom'].forEach((sid) => {
+        const s = document.getElementById(sid);
+        if (!s || s.dataset.atSliderBound) return;
+        s.dataset.atSliderBound = '1';
+        s.addEventListener('input', () => syncSliderFill(s));
+        s.addEventListener('change', () => syncSliderFill(s));
+        syncSliderFill(s);
+      });
+
+      // 4d. Interactive Desktop Hero Thumbnail Filmstrip (jumps natively via #heroSwitcherDock)
+      const renderHeroFilmstrip = () => {
+        if (!heroSection || /jsdom/i.test(navigator.userAgent || '')) return;
+        const dock = document.getElementById('heroSwitcherDock');
+        const txt = (document.getElementById('heroCounter')?.textContent || '').trim();
+        const m = txt.match(/(\d+)\s*\/\s*(\d+)/);
+        const curIdx = m ? Math.max(0, Number(m[1]) - 1) : 0;
+        const tot = m ? Number(m[2]) : cachedVehicles.length;
+        let strip = document.getElementById('heroFilmstrip');
+        if (!strip) {
+          strip = document.createElement('div');
+          strip.id = 'heroFilmstrip';
+          strip.setAttribute('role', 'group');
+          strip.setAttribute('aria-label', 'Featured vehicles');
+          heroSection.appendChild(strip);
+        }
+        const list = cachedVehicles.filter((v) => v.image).slice(0, tot || cachedVehicles.length);
+        if (list.length <= 1 || list.length !== tot) {
+          strip.hidden = true;
+          return;
+        }
+        strip.hidden = false;
+        if (strip.dataset.count !== String(list.length)) {
+          strip.dataset.count = String(list.length);
+          strip.innerHTML = list.map((v, i) =>
+            `<button type="button" class="at-film-btn${i === curIdx ? ' is-active' : ''}" data-film-idx="${i}" aria-label="${esc([v.year, v.brand, v.model].filter(Boolean).join(' '))}">` +
+            `<img src="${esc(v.image)}" alt="" loading="lazy" decoding="async" />` +
+            `<span class="at-film-tag">${esc(v.model || v.brand)}</span></button>`
+          ).join('');
+          strip.onclick = (e) => {
+            const btn = e.target.closest?.('[data-film-idx]');
+            if (!btn || !dock) return;
+            const targetIdx = Number(btn.dataset.filmIdx);
+            const curMatch = (document.getElementById('heroCounter')?.textContent || '').match(/(\d+)\s*\/\s*(\d+)/);
+            const nowIdx = curMatch ? Number(curMatch[1]) - 1 : 0;
+            const delta = targetIdx - nowIdx;
+            if (!delta) return;
+            heroDir = delta < 0 ? -1 : 1;
+            const proxy = document.createElement('button');
+            proxy.type = 'button';
+            proxy.hidden = true;
+            proxy.dataset.heroStep = String(delta);
+            dock.appendChild(proxy);
+            proxy.click();
+            proxy.remove();
+          };
+        } else {
+          strip.querySelectorAll('.at-film-btn').forEach((b, i) => b.classList.toggle('is-active', i === curIdx));
+        }
+      };
+      const heroDockForStrip = document.getElementById('heroSwitcherDock');
+      if (heroDockForStrip) {
+        new MutationObserver(renderHeroFilmstrip).observe(heroDockForStrip, { childList: true, characterData: true, subtree: true });
+      }
+      document.addEventListener('danny:vehicles-ready', renderHeroFilmstrip);
+
+      // 4e. Desktop Card Hover Photo Scrubbing (Porsche / Collecting Cars style instant gallery peek)
+      const bindCardScrub = () => {
+        if (!isFinePointer || !cachedVehicles.length) return;
+        const grid = document.getElementById('vehicleGrid');
+        if (!grid) return;
+        grid.querySelectorAll('article, .showroom-card').forEach((card) => {
+          if (card.dataset.atScrubBound) return;
+          const cardImg = card.querySelector('img');
+          if (!cardImg) return;
+          const rawSrc = (cardImg.getAttribute('src') || '').split('?')[0];
+          const carId = card.dataset.vehicleId || card.dataset.id || card.querySelector('[data-vehicle-id]')?.dataset.vehicleId || '';
+          const car = (carId && cachedVehicles.find((v) => v.id === carId))
+            || cachedVehicles.find((v) => v.image && v.image.split('?')[0] === rawSrc);
+          if (!car) return;
+          const photos = [car.image, ...(car.gallery || []).filter((g) => g.url && !g.isDoc).map((g) => g.url)]
+            .filter((u, idx, arr) => u && arr.indexOf(u) === idx)
+            .slice(0, 5);
+          if (photos.length < 2) return;
+          card.dataset.atScrubBound = '1';
+          const photoHost = cardImg.parentElement;
+          if (!photoHost) return;
+          if (getComputedStyle(photoHost).position === 'static') photoHost.style.position = 'relative';
+          const bars = document.createElement('div');
+          bars.className = 'at-scrub-bars';
+          bars.setAttribute('aria-hidden', 'true');
+          bars.innerHTML = photos.map((_, i) => `<span class="at-scrub-seg${i === 0 ? ' is-on' : ''}"></span>`).join('');
+          photoHost.appendChild(bars);
+          const segs = bars.querySelectorAll('.at-scrub-seg');
+          const origSrc = cardImg.getAttribute('src') || photos[0];
+          let activeIdx = 0;
+          let warmed = false;
+          photoHost.addEventListener('pointerenter', () => {
+            if (warmed || navigator.connection?.saveData) return;
+            warmed = true;
+            photos.slice(1).forEach((u) => { const p = new Image(); p.decoding = 'async'; p.src = u; });
+          }, { passive: true });
+          photoHost.addEventListener('pointermove', (e) => {
+            const r = photoHost.getBoundingClientRect();
+            if (!r.width) return;
+            const ratio = Math.max(0, Math.min(0.999, (e.clientX - r.left) / r.width));
+            const idx = Math.floor(ratio * photos.length);
+            if (idx === activeIdx) return;
+            activeIdx = idx;
+            cardImg.src = photos[idx];
+            segs.forEach((s, i) => s.classList.toggle('is-on', i === idx));
+          }, { passive: true });
+          photoHost.addEventListener('pointerleave', () => {
+            if (activeIdx !== 0) {
+              activeIdx = 0;
+              cardImg.src = origSrc;
+              segs.forEach((s, i) => s.classList.toggle('is-on', i === 0));
+            }
+          }, { passive: true });
+        });
+      };
+      const gridForScrub = document.getElementById('vehicleGrid');
+      if (gridForScrub && isFinePointer) {
+        new MutationObserver(bindCardScrub).observe(gridForScrub, { childList: true });
+        document.addEventListener('danny:vehicles-ready', bindCardScrub);
+      }
+
+      // 4f. Owner Pro Studio — Live Lot Telemetry Pill + Leica Rule-of-Thirds Viewfinder
+      const syncOwnerTelemetry = () => {
+        if (!ownerBar || !cachedVehicles.length) return;
+        let tel = document.getElementById('ownerLotTelemetry');
+        if (!tel) {
+          tel = document.createElement('div');
+          tel.id = 'ownerLotTelemetry';
+          tel.setAttribute('aria-label', 'Lot status summary');
+          ownerBar.insertBefore(tel, ownerBar.firstChild);
+        }
+        const inStock = cachedVehicles.filter((v) => v.status === 'In Stock').length;
+        const booked = cachedVehicles.filter((v) => v.status === 'Booked').length;
+        const sold = cachedVehicles.filter((v) => v.status === 'Sold').length;
+        tel.innerHTML =
+          `<span class="at-tel-item"><span class="at-tel-dot" style="background:#10b981"></span>${inStock}</span>` +
+          (booked ? `<span class="at-tel-item"><span class="at-tel-dot" style="background:#f59e0b"></span>${booked}</span>` : '') +
+          (sold ? `<span class="at-tel-item"><span class="at-tel-dot" style="background:#f43f5e"></span>${sold}</span>` : '');
+      };
+      document.addEventListener('danny:vehicles-ready', syncOwnerTelemetry);
+
+      const ownerPreviewFrame = document.getElementById('ownerPreviewFrame');
+      if (ownerPreviewFrame && !document.getElementById('ownerRuleOfThirds')) {
+        const thirds = document.createElement('div');
+        thirds.id = 'ownerRuleOfThirds';
+        thirds.setAttribute('aria-hidden', 'true');
+        ownerPreviewFrame.appendChild(thirds);
+      }
+
       // 5. Enrich #siteFooter with clean verified Shah Alam showroom line
       const siteFooter = document.getElementById('siteFooter');
       const sig = siteFooter?.querySelector('.drf-signature');
