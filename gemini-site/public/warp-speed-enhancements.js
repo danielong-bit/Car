@@ -619,14 +619,14 @@
       const navHost = document.querySelector('header#top .drs-header-inner') || document.querySelector('header nav');
       if (navHost && !navHost.querySelector('.xmas-nav-lights')) {
         const bulbs = [
-          { left: '8%',  color: '#E0F2FE', delay: '0s' },
-          { left: '19%', color: '#3B9EFF', delay: '0.7s' },
+          { left: '8%',  color: '#FFFFFF', delay: '0s' },
+          { left: '19%', color: '#FDE68A', delay: '0.7s' },
           { left: '31%', color: '#FFFFFF', delay: '1.4s' },
-          { left: '44%', color: '#7DD3FC', delay: '0.3s' },
+          { left: '44%', color: '#34D399', delay: '0.3s' },
           { left: '56%', color: '#F43F5E', delay: '1.1s' },
-          { left: '69%', color: '#E0F2FE', delay: '1.8s' },
-          { left: '81%', color: '#FFFFFF', delay: '0.5s' },
-          { left: '92%', color: '#3B9EFF', delay: '1.3s' }
+          { left: '69%', color: '#FFFFFF', delay: '1.8s' },
+          { left: '81%', color: '#FDE68A', delay: '0.5s' },
+          { left: '92%', color: '#FFFFFF', delay: '1.3s' }
         ];
         const lights = document.createElement('div');
         lights.className = 'xmas-nav-lights';
@@ -646,12 +646,12 @@
       const addMiniLights = (host) => {
         if (!host || host.querySelector('.xmas-modal-lights')) return;
         const pts = [
-          { left: '10%', color: '#E0F2FE', delay: '0.2s' },
-          { left: '26%', color: '#3B9EFF', delay: '0.9s' },
+          { left: '10%', color: '#FFFFFF', delay: '0.2s' },
+          { left: '26%', color: '#FDE68A', delay: '0.9s' },
           { left: '42%', color: '#FFFFFF', delay: '1.5s' },
-          { left: '58%', color: '#7DD3FC', delay: '0.4s' },
+          { left: '58%', color: '#34D399', delay: '0.4s' },
           { left: '74%', color: '#F43F5E', delay: '1.2s' },
-          { left: '90%', color: '#E0F2FE', delay: '1.8s' }
+          { left: '90%', color: '#FFFFFF', delay: '1.8s' }
         ];
         const bar = document.createElement('div');
         bar.className = 'xmas-modal-lights';
@@ -669,6 +669,23 @@
       };
       addMiniLights(document.querySelector('#detailModal .quick-car-top'));
       addMiniLights(document.querySelector('#ownerDrawer .drawer-panel > div:first-child'));
+      const decorateAdminModal = () => {
+        if (typeof document === 'undefined' || !document || !document.body) return;
+        const hdr = document.querySelector('#adminPanelModal .ow-header');
+        if (hdr) addMiniLights(hdr);
+        const title = $('adminPanelTitle');
+        if (title && !title.querySelector('.xmas-brand-mark')) {
+          const am = document.createElement('span');
+          am.className = 'xmas-brand-mark';
+          am.setAttribute('aria-hidden', 'true');
+          am.innerHTML = FLAKE_SVG;
+          title.appendChild(am);
+        }
+      };
+      decorateAdminModal();
+      if (!isJsdom && document.body) {
+        new MutationObserver(decorateAdminModal).observe(document.body, { childList: true });
+      }
       const studioTitle = $('ownerDrawerTitle');
       if (studioTitle && !studioTitle.querySelector('.xmas-brand-mark')) {
         const sm = document.createElement('span');
