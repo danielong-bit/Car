@@ -121,6 +121,24 @@
         </div>
       </div>
 
+            <div id="bentoBudgetTile" class="bento-tile no-tilt budget-bar-compact">
+        <div class="budget-bar-head">
+          <label for="bentoBudgetSlider" data-i18n="monthlyBudget">Monthly budget</label>
+          <div id="bentoBudgetValue">RM 4,500</div>
+        </div>
+        <div class="budget-bar-track">
+          <input id="bentoBudgetSlider" type="range" min="2500" max="8000" step="250" value="4500" aria-describedby="budgetBasis" />
+          <p id="budgetBasis"></p>
+        </div>
+        <div class="budget-bar-action">
+          <div class="budget-bar-matches">
+            <span data-i18n="unitsFit">Matches</span>
+            <div id="bentoMatchCount" aria-live="polite"></div>
+          </div>
+          <button id="bentoFilterJumpBtn" type="button" class="tap-target" data-i18n="budgetView">View matching cars</button>
+        </div>
+      </div>
+
       <div class="showroom-filter-bar">
         <div class="showroom-search-row">
           <div class="showroom-search relative">
@@ -165,127 +183,153 @@
 
 
 
-    <section id="bento" class="max-w-7xl mx-auto px-4 sm:px-6 py-12" aria-label="Services">
-      <div class="services-layout">
-        <div id="dannyContact" class="bento-tile no-tilt md:col-span-6 rounded-[2rem] p-6 sm:p-7 flex flex-col justify-between gap-6">
-          <div class="contact-person">
-            <img id="dannyPortraitImg" loading="lazy" decoding="async" src="/assets/danny-recon-profile.png" alt="Danny Ong" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover object-top border border-[var(--border-subtle)] shrink-0" />
-            <div class="min-w-0">
-              <h3>Danny Ong</h3>
-              <div class="contact-status"><span id="liveOpenDot" aria-hidden="true"></span><span id="liveOpenLabel"></span></div>
-              <p id="siteHoursText" class="text-xs text-[var(--text-secondary)] mt-1">Mon–Sat 10–5 · Sun 11–4</p>
-            </div>
-          </div>
-          <div class="space-y-2.5">
-            <div class="contact-actions">
-              <a id="dannyCallLink" href="tel:+60125686528"><i data-lucide="phone" class="w-4 h-4 shrink-0"></i><span>012-568 6528</span></a>
-              <a id="dannyContactLink" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="tap-target w-full rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition-colors">
-              <img src="/assets/icons/whatsapp-official.svg" alt="" class="w-4 h-4 shrink-0" /><span>WhatsApp</span>
-              </a>
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <a href="https://tiktok.com/@dannyongg" target="_blank" rel="noopener" class="tap-target rounded-2xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 border border-[var(--border-subtle)] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors">
-                <img src="/assets/icons/tiktok.svg" alt="" class="w-4 h-4 shrink-0 dark:invert" /><span>TikTok</span>
-              </a>
-              <a href="https://www.rednote.com/user/profile/5da422230000000001005fbc" target="_blank" rel="noopener" class="tap-target rounded-2xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 border border-[var(--border-subtle)] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors">
-                <img src="/assets/icons/xiaohongshu.svg" alt="" class="w-4 h-4 shrink-0 rounded-sm" /><span>RedNote</span>
-              </a>
-              <a href="https://www.facebook.com/reel/1834658307548568" target="_blank" rel="noopener" class="tap-target rounded-2xl bg-[var(--bg-subtle)] hover:bg-black/10 dark:hover:bg-white/10 border border-[var(--border-subtle)] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors">
-                <img src="/assets/icons/facebook.svg" alt="" class="w-4 h-4 shrink-0" /><span>Facebook</span>
-              </a>
-            </div>
-          </div>
+    <section id="homeFaq" class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14" aria-labelledby="homeFaqTitle">
+      <div class="dr-faq-grid">
+        <div class="dr-faq-head">
+          <h2 id="homeFaqTitle">Frequently asked<br />questions</h2>
         </div>
-
-        <div id="bentoBudgetTile" class="bento-tile no-tilt">
-          <div class="budget-values">
-            <div>
-              <label for="bentoBudgetSlider" data-i18n="monthlyBudget">Monthly budget</label>
-              <div id="bentoBudgetValue">RM 4,500</div>
-            </div>
-            <div class="text-right">
-              <span data-i18n="unitsFit">Matches</span>
-              <div id="bentoMatchCount" aria-live="polite"></div>
-            </div>
-          </div>
-          <input id="bentoBudgetSlider" type="range" min="2500" max="8000" step="250" value="4500" aria-describedby="budgetBasis" />
-          <p id="budgetBasis"></p>
-          <button id="bentoFilterJumpBtn" type="button" class="tap-target" data-i18n="budgetView">View matching cars</button>
-        </div>
-
-        <div id="bentoHandoversTile" class="bento-tile no-tilt">
-          <div class="handover-heading">
-            <h3 data-i18n="deliveriesTitle">Handovers</h3>
-            <div id="deliveryControls" hidden>
-              <button id="deliveryPrev" type="button" aria-controls="deliveryRail" aria-label="Previous handover"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
-              <button id="deliveryNext" type="button" aria-controls="deliveryRail" aria-label="Next handover"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
-            </div>
-          </div>
-          <div id="deliveryRail" class="handover-accordion"></div>
-        </div>
-
-        <div id="bentoTintTile" class="bento-tile md:col-span-5 rounded-[2rem] p-6 sm:p-7 flex flex-col justify-between gap-4">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-xl sm:text-2xl font-bold tracking-tight">XPEL · 3M</h3>
-            <div class="flex p-1 rounded-full bg-[var(--bg-subtle)] text-[11px] font-semibold" id="tintSizeToggle">
-              <button type="button" data-size="Standard" class="tint-size-btn px-2.5 py-1 rounded-full">Sedan</button>
-              <button type="button" data-size="SUV" class="tint-size-btn px-2.5 py-1 rounded-full">SUV</button>
-              <button type="button" data-size="MPV" class="tint-size-btn px-2.5 py-1 rounded-full">MPV</button>
-            </div>
-          </div>
-          <div id="tintPackageGrid" class="grid grid-cols-2 gap-2"></div>
-          <div class="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)]">
-            <div><div id="tintSelectedName" class="text-xs font-semibold text-[var(--text-secondary)]">XPEL Titan · Sedan</div><div id="tintSelectedPrice" class="text-2xl font-bold tracking-tight">RM 3,000</div></div>
-            <a id="tintWhatsappBtn" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="tap-target px-4 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold flex items-center gap-1.5"><span data-i18n="bookTint">Book</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
-          </div>
-        </div>
-
-        <div id="location" class="bento-tile no-tilt md:col-span-12 rounded-[2rem] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div class="location-info">
-            <div class="space-y-3">
-              <div class="location-heading"><h3 data-i18n="visitTitle">Showrooms</h3><span>Shah Alam</span></div>
-              <div id="showroomTabs" class="sliding-tabs flex p-1 rounded-2xl bg-[var(--bg-subtle)] gap-1" role="group" aria-label="Shah Alam">
-                <button type="button" data-loc-id="mai-auto" class="loc-tab flex-1 tap-target px-2.5 rounded-xl text-xs font-bold">Mai Auto</button>
-                <button type="button" data-loc-id="zaman-motors" class="loc-tab flex-1 tap-target px-2.5 rounded-xl text-xs font-bold">Zaman Motors</button>
-                <button type="button" data-loc-id="v-ventures" class="loc-tab flex-1 tap-target px-2.5 rounded-xl text-xs font-bold">V Ventures</button>
-              </div>
-              <div aria-live="polite">
-                <div class="location-heading"><h4 id="locTitle">Mai Auto (Bukit Jelutong)</h4><span id="locUnitsBadge"></span></div>
-                <p id="locAddress"></p>
-              </div>
-            </div>
-          </div>
-          <div class="location-actions">
-              <a id="locMapsLink" href="#" target="_blank" rel="noopener" class="tap-target px-5 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 text-xs font-bold flex items-center gap-1.5"><span>Google Maps</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
-              <a id="locWazeLink" href="#" target="_blank" rel="noopener" class="tap-target px-5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs font-bold flex items-center gap-1.5"><span>Waze</span><i data-lucide="navigation" class="w-3.5 h-3.5"></i></a>
-              <button id="copyAddressBtn" type="button" class="tap-target px-4 rounded-full bg-[var(--bg-subtle)] text-xs font-semibold flex items-center gap-1.5"><i data-lucide="copy" class="w-3.5 h-3.5"></i><span data-i18n="copyAddress">Copy address</span></button>
-              <button id="locCarsHereBtn" type="button" class="tap-target px-4 rounded-full border border-[var(--border-strong)] text-xs font-bold flex items-center gap-1.5"><i data-lucide="car-front" class="w-3.5 h-3.5"></i><span data-i18n="viewHere">View cars</span></button>
-            </div>
-
-          <details id="showroomMapPanel">
-            <summary data-i18n="previewMap">Preview map</summary>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <button id="locateMeBtn" type="button" class="h-9 px-3.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 whitespace-nowrap transition-colors">
-                <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
-                <span id="locateMeText">Find nearest</span>
-              </button>
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <div class="flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-semibold">
-                  <button type="button" data-map-zoom="14" class="map-zoom-btn px-2.5 py-1 rounded-full transition-all" data-i18n="mapArea">Area</button>
-                  <button type="button" data-map-zoom="16" class="map-zoom-btn px-2.5 py-1 rounded-full transition-all" data-i18n="mapClose">Close-up</button>
-                </div>
-                <div class="flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-semibold">
-                  <button type="button" data-map-style="dark" class="map-style-btn px-2.5 py-1 rounded-full transition-all" data-i18n="mapDark">Dark</button>
-                  <button type="button" data-map-style="street" class="map-style-btn px-2.5 py-1 rounded-full transition-all" data-i18n="mapStreet">Street</button>
-                  <button type="button" data-map-style="satellite" class="map-style-btn px-2.5 py-1 rounded-full transition-all" data-i18n="mapSatellite">Satellite</button>
-                </div>
-              </div>
-            </div>
-            <div class="relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[#0c0d11] shadow-inner" style="height:clamp(240px,42vh,380px)">
-              <iframe id="googleMapFrame" title="Shah Alam Showroom Map" class="w-full h-full border-0 transition-all duration-500" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen src="about:blank" data-deferred-src="https://maps.google.com/maps?q=3.114111,101.553935&t=m&z=16&output=embed&iwloc="></iframe>
-            </div>
+        <div class="dr-faq-list" id="homeFaqList">
+          <details class="dr-faq-item">
+            <summary><span class="dr-faq-plus" aria-hidden="true">+</span><span class="dr-faq-q" data-faq-q="0">Can I verify the auction report?</span></summary>
+            <div class="dr-faq-a" data-faq-a="0">Yes. Every recond car can be reviewed with its original Japanese auction sheet, exterior and interior grade, mileage record, and condition notes. Independent pre-purchase inspection is always welcome.</div>
+          </details>
+          <details class="dr-faq-item">
+            <summary><span class="dr-faq-plus" aria-hidden="true">+</span><span class="dr-faq-q" data-faq-q="1">How do I get a financing quote?</span></summary>
+            <div class="dr-faq-a" data-faq-a="1">Use the monthly budget bar above or our <a href="/tools/" class="dr-faq-link">Loan &amp; Road Tax calculator</a> for an instant estimate, then send your preferred deposit and tenure to Danny on WhatsApp for a bank quote.</div>
+          </details>
+          <details class="dr-faq-item">
+            <summary><span class="dr-faq-plus" aria-hidden="true">+</span><span class="dr-faq-q" data-faq-q="2">What warranty and tint options are available?</span></summary>
+            <div class="dr-faq-a" data-faq-a="2">Warranty coverage and XPEL or 3M tint packages can be arranged before delivery based on vehicle body type. <a href="/services/" class="dr-faq-link">Explore Tinting &amp; Services ↗</a></div>
+          </details>
+          <details class="dr-faq-item">
+            <summary><span class="dr-faq-plus" aria-hidden="true">+</span><span class="dr-faq-q" data-faq-q="3">How do I book a showroom viewing in Shah Alam?</span></summary>
+            <div class="dr-faq-a" data-faq-a="3">Message Danny on WhatsApp with the car model or stock reference so the vehicle can be prepared for your visit at our Bukit Jelutong / Glenmarie showrooms in Shah Alam.</div>
           </details>
         </div>
+      </div>
+    </section>
+
+    <section id="bento" class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14" aria-label="Contact Danny">
+      <div class="contact-bento-header">
+        <p class="contact-bento-eyebrow" id="contactEyebrow">PRIVATE APPOINTMENT &amp; DIRECT CONCIERGE</p>
+        <h2 class="contact-bento-title" id="contactTitle">Contact Danny</h2>
+        <p class="contact-bento-sub" id="contactSubtitle">Speak with Danny about your next recond car, vehicle details, and availability.</p>
+      </div>
+
+      <div class="contact-bento-grid">
+        <div id="dannyContact" class="bento-tile no-tilt contact-profile-card">
+          <div class="contact-portrait-frame">
+            <img id="dannyPortraitImg" loading="lazy" decoding="async" src="/assets/danny-recon-profile.png" alt="Danny Ong" class="contact-portrait-img" />
+          </div>
+          <div class="contact-profile-body">
+            <h3>Danny Ong</h3>
+            <div class="contact-meta-block">
+              <span class="contact-meta-label" id="contactHoursLabel">VIEWING HOURS</span>
+              <div class="contact-status"><span id="liveOpenDot" aria-hidden="true"></span><span id="liveOpenLabel"></span></div>
+              <p id="siteHoursText" class="contact-hours-line">Mon–Sat · 10:00 AM – 5:00 PM<br />Sun · 11:00 AM – 4:00 PM</p>
+            </div>
+            <div class="contact-meta-block">
+              <span class="contact-meta-label" id="contactAssuranceLabel">ASSURANCE</span>
+              <p class="contact-assurance-line" id="contactAssuranceText">Original Auction Sheet · Pre-Purchase Inspection</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="contact-right-stack">
+          <div class="bento-tile no-tilt contact-direct-card">
+            <div class="contact-primary-row">
+              <a id="dannyContactLink" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="tap-target contact-wa-cta">
+                <img src="/assets/icons/whatsapp-official.svg" alt="" class="w-4 h-4 shrink-0" />
+                <span id="contactWaCtaLabel">WhatsApp Danny</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+              <a id="dannyCallLink" href="tel:+60125686528" class="tap-target contact-inline-link">
+                <i data-lucide="phone" class="w-4 h-4 shrink-0"></i>
+                <span>+60 12-568 6528</span>
+              </a>
+              <a href="mailto:danielong2005@gmail.com" class="tap-target contact-inline-link">
+                <i data-lucide="mail" class="w-4 h-4 shrink-0"></i>
+                <span>Email</span>
+              </a>
+            </div>
+            <div class="contact-social-row">
+              <a href="https://tiktok.com/@dannyongg" target="_blank" rel="noopener" class="tap-target contact-social-pill">
+                <img src="/assets/icons/tiktok.svg" alt="" class="w-4 h-4 shrink-0 dark:invert" /><span>TikTok</span><span class="contact-pill-arrow" aria-hidden="true">↗</span>
+              </a>
+              <a href="https://www.rednote.com/user/profile/5da422230000000001005fbc" target="_blank" rel="noopener" class="tap-target contact-social-pill">
+                <img src="/assets/icons/xiaohongshu.svg" alt="" class="w-4 h-4 shrink-0 rounded-sm" /><span>小红书</span><span class="contact-pill-arrow" aria-hidden="true">↗</span>
+              </a>
+              <a href="https://www.facebook.com/reel/1834658307548568" target="_blank" rel="noopener" class="tap-target contact-social-pill">
+                <img src="/assets/icons/facebook.svg" alt="" class="w-4 h-4 shrink-0" /><span>Facebook</span><span class="contact-pill-arrow" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+
+          <div id="location" class="bento-tile no-tilt contact-location-card">
+            <div class="location-info">
+              <div class="location-top-row">
+                <span class="contact-meta-label contact-loc-eyebrow"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span data-i18n="visitTitle">SHOWROOM LOCATION</span></span>
+                <div id="showroomTabs" class="sliding-tabs contact-showroom-tabs" role="group" aria-label="Shah Alam">
+                  <button type="button" data-loc-id="mai-auto" class="loc-tab px-2.5 py-1 rounded-lg text-[11px] font-bold">Mai Auto</button>
+                  <button type="button" data-loc-id="zaman-motors" class="loc-tab px-2.5 py-1 rounded-lg text-[11px] font-bold">Zaman Motors</button>
+                  <button type="button" data-loc-id="v-ventures" class="loc-tab px-2.5 py-1 rounded-lg text-[11px] font-bold">V Ventures</button>
+                </div>
+              </div>
+              <div aria-live="polite" class="location-address-wrap">
+                <div class="location-heading"><h4 id="locTitle">Mai Auto (Bukit Jelutong)</h4><span id="locUnitsBadge"></span></div>
+                <p id="locAddress">U8, Metropolitan Business Park, 4, Jalan Para U8/103, Bukit Jelutong, 40150 Shah Alam, Selangor</p>
+              </div>
+            </div>
+            <div class="location-actions contact-loc-actions">
+              <a id="locMapsLink" href="#" target="_blank" rel="noopener" class="tap-target contact-loc-btn"><span>Google Maps</span><span aria-hidden="true">↗</span></a>
+              <a id="locWazeLink" href="#" target="_blank" rel="noopener" class="tap-target contact-loc-btn"><span>Waze</span><span aria-hidden="true">↗</span></a>
+              <button id="copyAddressBtn" type="button" class="tap-target contact-loc-btn"><span data-i18n="copyAddress">Copy location</span></button>
+              <button id="locCarsHereBtn" type="button" class="tap-target contact-loc-btn contact-loc-btn--accent"><span data-i18n="viewHere">View cars</span></button>
+            </div>
+
+            <details id="showroomMapPanel" open>
+              <summary data-i18n="previewMap">Preview map</summary>
+              <div class="contact-map-toolbar">
+                <button id="locateMeBtn" type="button" class="h-8 px-3 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[11px] font-semibold text-[var(--text-primary)] flex items-center gap-1.5 whitespace-nowrap transition-colors">
+                  <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+                  <span id="locateMeText">Find nearest</span>
+                </button>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <div class="flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-semibold">
+                    <button type="button" data-map-zoom="14" class="map-zoom-btn px-2 py-0.5 rounded-full transition-all" data-i18n="mapArea">Area</button>
+                    <button type="button" data-map-zoom="16" class="map-zoom-btn px-2 py-0.5 rounded-full transition-all" data-i18n="mapClose">Close-up</button>
+                  </div>
+                  <div class="flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-semibold">
+                    <button type="button" data-map-style="dark" class="map-style-btn px-2 py-0.5 rounded-full transition-all" data-i18n="mapDark">Dark</button>
+                    <button type="button" data-map-style="street" class="map-style-btn px-2 py-0.5 rounded-full transition-all" data-i18n="mapStreet">Street</button>
+                    <button type="button" data-map-style="satellite" class="map-style-btn px-2 py-0.5 rounded-full transition-all" data-i18n="mapSatellite">Satellite</button>
+                  </div>
+                </div>
+              </div>
+              <div class="relative rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[#0c0d11] shadow-inner contact-map-frame">
+                <iframe id="googleMapFrame" title="Shah Alam Showroom Map" class="w-full h-full border-0 transition-all duration-500" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen src="https://maps.google.com/maps?q=3.114111,101.553935&t=m&z=16&output=embed&iwloc=" data-deferred-src="https://maps.google.com/maps?q=3.114111,101.553935&t=m&z=16&output=embed&iwloc="></iframe>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <div id="bentoHandoversTile" class="bento-tile no-tilt mt-5">
+        <div class="handover-heading">
+          <h3 data-i18n="deliveriesTitle">Handovers</h3>
+          <div id="deliveryControls" hidden>
+            <button id="deliveryPrev" type="button" aria-controls="deliveryRail" aria-label="Previous handover"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+            <button id="deliveryNext" type="button" aria-controls="deliveryRail" aria-label="Next handover"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+          </div>
+        </div>
+        <div id="deliveryRail" class="handover-accordion"></div>
+      </div>
+      <div id="bentoTintTile" hidden aria-hidden="true" style="display:none!important">
+        <div id="tintSizeToggle"></div>
+        <div id="tintPackageGrid"></div>
+        <span id="tintSelectedName"></span>
+        <span id="tintSelectedPrice"></span>
+        <a id="tintWhatsappBtn" href="https://wa.me/60125686528"></a>
       </div>
     </section>
   </main>
@@ -369,7 +413,7 @@
           <details id="detailLoanCalcBox" class="quick-car-finance rounded-2xl bg-[var(--bg-subtle)]"><summary><span id="detailFinanceLabel">Finance estimate</span></summary><div class="quick-car-finance-content space-y-3.5">
             <div class="flex items-end justify-between border-b border-[var(--border-subtle)] pb-2.5 gap-3">
               <div><span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]"><span id="detailMonthlyLabel">Monthly payment</span> <span class="px-1.5 py-0.5 rounded border border-[var(--border-subtle)] text-[10px]" id="detailEstimateLabel">Estimate</span></span><span id="calcMonthlyOut" class="block text-2xl font-bold"></span></div>
-              <div class="text-right"><span class="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]" id="detailTaxLabel">Road Tax / yr</span><span id="calcRoadTaxOut" class="text-sm font-bold text-[var(--text-primary)]"></span></div>
+              <div class="text-right"><span class="block text-10px font-bold uppercase tracking-wider text-[var(--text-secondary)]" id="detailTaxLabel">Road Tax / yr</span><span id="calcRoadTaxOut" class="text-sm font-bold text-[var(--text-primary)]"></span></div>
             </div>
             <div><div class="flex justify-between text-xs mb-1"><span class="text-[var(--text-secondary)]" id="detailDownLabel">Downpayment</span><span id="calcDownLabel" class="font-semibold"></span></div><input id="calcDownSlider" aria-labelledby="detailDownLabel" aria-describedby="calcDownLabel" type="range" min="10" max="50" step="5" value="10" class="w-full" /></div>
             <div class="grid grid-cols-2 gap-3">
