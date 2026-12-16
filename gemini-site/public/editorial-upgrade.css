@@ -1103,3 +1103,720 @@ body.exhibition-tools #drsHeaderBar::before {
   pointer-events: none;
   z-index: 6;
 }
+
+/* === V3_POLISH_20261216D === */
+
+/* A. Animated Blue-to-White-to-Blue Glowing Border on Homepage Budget Button */
+@keyframes drsBudgetGlowFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+#showroom #budgetDrawerToggle.budget-toggle-btn {
+  position: relative !important;
+  border: 1.5px solid transparent !important;
+  background-image:
+    linear-gradient(#0b101b, #0b101b),
+    linear-gradient(115deg, #2563eb 0%, #38bdf8 24%, #ffffff 50%, #38bdf8 76%, #2563eb 100%) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  background-size: 100% 100%, 260% 260% !important;
+  animation: drsBudgetGlowFlow 3.2s linear infinite !important;
+  box-shadow: 0 0 14px -3px rgba(56, 189, 248, 0.5), inset 0 0 10px -4px rgba(56, 189, 248, 0.22) !important;
+  color: #f8fafc !important;
+  font-weight: 700 !important;
+}
+#showroom #budgetDrawerToggle.budget-toggle-btn[aria-expanded="true"],
+#showroom #budgetDrawerToggle.budget-toggle-btn.is-active {
+  background-image:
+    linear-gradient(rgba(14, 30, 56, 0.96), rgba(14, 30, 56, 0.96)),
+    linear-gradient(115deg, #38bdf8 0%, #ffffff 35%, #2563eb 68%, #ffffff 100%) !important;
+  box-shadow: 0 0 18px -2px rgba(56, 189, 248, 0.68), inset 0 0 12px -3px rgba(56, 189, 248, 0.32) !important;
+}
+html[data-theme="light"] #showroom #budgetDrawerToggle.budget-toggle-btn {
+  background-image:
+    linear-gradient(#ffffff, #ffffff),
+    linear-gradient(115deg, #2563eb 0%, #38bdf8 25%, #e0f2fe 50%, #38bdf8 75%, #2563eb 100%) !important;
+  color: #0f172a !important;
+  box-shadow: 0 0 12px -3px rgba(37, 99, 235, 0.35) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #showroom #budgetDrawerToggle.budget-toggle-btn {
+    animation: none !important;
+  }
+}
+
+/* B. Compact Contact Danny Section (#bento) */
+#bento {
+  padding-top: 2rem !important;
+  padding-bottom: 2rem !important;
+}
+.contact-bento-header {
+  margin-bottom: 0.9rem !important;
+}
+.contact-bento-eyebrow {
+  color: #38bdf8 !important;
+  margin-bottom: 0.25rem !important;
+}
+.contact-bento-title {
+  font-size: clamp(1.55rem, 2.8vw, 2.2rem) !important;
+  margin-bottom: 0.25rem !important;
+}
+.contact-bento-sub {
+  font-size: 0.84rem !important;
+  line-height: 1.45 !important;
+}
+.contact-bento-grid {
+  gap: 0.8rem !important;
+}
+.contact-right-stack {
+  gap: 0.75rem !important;
+}
+.contact-direct-card {
+  padding: 0.85rem 1rem !important;
+  gap: 0.65rem !important;
+}
+.contact-primary-row {
+  gap: 0.5rem !important;
+}
+.contact-wa-cta {
+  height: 2.55rem !important;
+  font-size: 0.84rem !important;
+}
+.contact-social-pill {
+  height: 2.15rem !important;
+  min-height: 36px !important;
+  font-size: 0.76rem !important;
+  padding: 0 0.65rem !important;
+}
+@media (max-width: 960px) {
+  .contact-profile-card {
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 0.85rem !important;
+    gap: 0.85rem !important;
+  }
+  .contact-portrait-frame {
+    width: 86px !important;
+    height: 86px !important;
+    border-radius: 0.9rem !important;
+    border: 1px solid rgba(56, 189, 248, 0.28) !important;
+  }
+  #dannyContact #dannyPortraitImg,
+  .contact-portrait-img {
+    object-position: center 28% !important;
+  }
+  .contact-profile-body {
+    padding: 0 !important;
+    gap: 0.35rem !important;
+    min-width: 0 !important;
+  }
+  .contact-profile-body h3 {
+    font-size: 1.12rem !important;
+    line-height: 1.15 !important;
+  }
+  .contact-meta-label {
+    font-size: 0.61rem !important;
+  }
+  .contact-hours-line,
+  .contact-assurance-line {
+    font-size: 0.75rem !important;
+    line-height: 1.35 !important;
+  }
+  .contact-status {
+    font-size: 0.74rem !important;
+  }
+  .contact-primary-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0.45rem !important;
+  }
+  .contact-wa-cta {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+  .contact-inline-link {
+    justify-content: center !important;
+    border: 1px solid var(--border-subtle) !important;
+    background: var(--bg-subtle) !important;
+    padding: 0.45rem 0.5rem !important;
+    font-size: 0.78rem !important;
+    min-height: 38px !important;
+  }
+  .contact-social-row {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.45rem !important;
+  }
+  .contact-social-pill {
+    justify-content: center !important;
+    padding: 0 0.4rem !important;
+  }
+}
+
+/* C. Permanent Double WhatsApp Icon Fix on Subpages (beats product-system.css specificity) */
+html body header#top.drs-header #navPublicWhatsapp.drs-wa-btn > .wa-brand,
+html body #top .nav-contact.drs-wa-btn > .wa-brand {
+  display: none !important;
+}
+
+/* D. Unified Black + Electric Blue Theme & Compact Layout for /services/ (Tinting) */
+body.exhibition-services,
+html[data-theme="dark"] body.exhibition-services {
+  --blue: #38bdf8 !important;
+  --accent: #38bdf8 !important;
+  --champagne: #38bdf8 !important;
+  --mint: #38bdf8 !important;
+  --gold: #60a5fa !important;
+  --price-accent: #60a5fa !important;
+  --on-accent: #ffffff !important;
+}
+body.exhibition-services .section-wrap {
+  padding-top: 84px !important;
+}
+body.exhibition-services .care-breadcrumb {
+  display: none !important;
+}
+body.exhibition-services .tint-intro {
+  padding: 6px 0 14px !important;
+}
+body.exhibition-services .tint-intro h1 {
+  font-size: clamp(24px, 4vw, 36px) !important;
+  margin: 0 !important;
+}
+body.exhibition-services .tint-intro > p:not(.eyebrow) {
+  font-size: 13.5px !important;
+  margin-top: 6px !important;
+  line-height: 1.45 !important;
+}
+body.exhibition-services .tint-simulator-card {
+  margin: 0 0 18px !important;
+  padding: 16px !important;
+  border-radius: 16px !important;
+  background: linear-gradient(160deg, #0d121d 0%, #080b12 100%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.24) !important;
+}
+body.exhibition-services .tint-sim-header {
+  gap: 10px !important;
+  padding-bottom: 12px !important;
+  align-items: center !important;
+}
+body.exhibition-services .tint-sim-header h2 {
+  font-size: 18px !important;
+}
+body.exhibition-services .tint-sim-shades {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100% !important;
+}
+@media (min-width: 760px) {
+  body.exhibition-services .tint-sim-shades {
+    width: auto !important;
+  }
+}
+body.exhibition-services .tint-vlt-btn {
+  min-width: 0 !important;
+  min-height: 46px !important;
+  padding: 6px 6px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #e2e8f0 !important;
+}
+body.exhibition-services .tint-vlt-btn strong {
+  font-size: 15px !important;
+}
+body.exhibition-services .tint-vlt-btn small {
+  font-size: 9.5px !important;
+  color: #94a3b8 !important;
+}
+body.exhibition-services .tint-vlt-btn:hover {
+  border-color: rgba(56, 189, 248, 0.55) !important;
+}
+body.exhibition-services .tint-vlt-btn.is-active,
+body.exhibition-services .tint-vlt-btn[aria-pressed="true"] {
+  background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%) !important;
+  border-color: #60a5fa !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px -4px rgba(56, 189, 248, 0.55) !important;
+}
+body.exhibition-services .tint-vlt-btn.is-active small,
+body.exhibition-services .tint-vlt-btn[aria-pressed="true"] small {
+  color: rgba(255, 255, 255, 0.92) !important;
+}
+body.exhibition-services .tint-sim-body {
+  margin-top: 12px !important;
+  gap: 14px !important;
+}
+body.exhibition-services .tint-sim-stage {
+  aspect-ratio: 16 / 9 !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(56, 189, 248, 0.22) !important;
+}
+body.exhibition-services .tint-sim-stage img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  transition: filter 0.25s ease !important;
+}
+body.exhibition-services .tint-sim-stage[data-scene="night"] img {
+  filter: brightness(0.58) contrast(1.08) saturate(0.88) !important;
+}
+html body #service-care .tint-sim-glass-layer {
+  display: none !important;
+}
+html body #service-care .tint-sim-night-layer {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+body.exhibition-services .tint-glass-svg {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+}
+body.exhibition-services .tint-glass-svg .tint-window-fill {
+  transition: fill-opacity 0.24s ease !important;
+}
+body.exhibition-services .tint-split-line {
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.95), #ffffff, rgba(56, 189, 248, 0.95)) !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7) !important;
+}
+body.exhibition-services .tint-split-knob {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.5) !important;
+}
+body.exhibition-services .tint-sim-metrics {
+  gap: 10px !important;
+}
+body.exhibition-services .tint-sim-copy h3 {
+  font-size: 16.5px !important;
+  margin-bottom: 3px !important;
+}
+body.exhibition-services .tint-sim-copy p {
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+}
+html body #service-care .tint-jpj-card {
+  padding: 10px 11px !important;
+  border-radius: 12px !important;
+  background: rgba(15, 23, 42, 0.55) !important;
+  border: 1px solid rgba(56, 189, 248, 0.2) !important;
+}
+html body #service-care .tint-jpj-head {
+  margin-bottom: 8px !important;
+}
+html body #service-care .tint-jpj-head span {
+  font-size: 12px !important;
+  color: #e2e8f0 !important;
+}
+html body #service-care .tint-jpj-head small {
+  font-size: 10.5px !important;
+  color: #7dd3fc !important;
+}
+html body #service-care .tint-jpj-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+html body #service-care .tint-jpj-row {
+  padding: 8px 7px !important;
+  border-radius: 9px !important;
+  background: rgba(6, 10, 18, 0.75) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  gap: 2px !important;
+}
+html body #service-care .tint-jpj-zone {
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+}
+html body #service-care .tint-jpj-rule {
+  font-size: 10px !important;
+}
+html body #service-care .tint-jpj-status {
+  font-size: 10.5px !important;
+}
+body.exhibition-services .tint-shade-note {
+  font-size: 11.5px !important;
+  line-height: 1.4 !important;
+  margin: 0 !important;
+  color: #94a3b8 !important;
+}
+body.exhibition-services .tint-toolbar {
+  padding: 12px 14px !important;
+  gap: 12px !important;
+  background: #0b0f18 !important;
+  border-color: rgba(56, 189, 248, 0.18) !important;
+}
+body.exhibition-services .tint-brands button[aria-pressed="true"],
+body.exhibition-services .tint-body button[aria-pressed="true"] {
+  background: rgba(37, 99, 235, 0.2) !important;
+  border-color: #38bdf8 !important;
+  color: #7dd3fc !important;
+}
+body.exhibition-services .tint-card {
+  background: #0b0f18 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+body.exhibition-services .tint-card.is-featured-package {
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  box-shadow: inset 0 2px 0 #38bdf8 !important;
+}
+body.exhibition-services .tint-popular-badge,
+body.exhibition-services .tint-spec-badges span {
+  background: rgba(56, 189, 248, 0.14) !important;
+  color: #7dd3fc !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+}
+body.exhibition-services .tint-spec-code strong,
+body.exhibition-services .tint-price {
+  color: #60a5fa !important;
+}
+
+/* E. Unified Black + Electric Blue Theme & Compact Layout for /tools/ (Calculator & JPJ) */
+body.exhibition-tools,
+html[data-theme="dark"] body.exhibition-tools {
+  --blue: #38bdf8 !important;
+  --accent: #38bdf8 !important;
+  --champagne: #38bdf8 !important;
+  --mint: #38bdf8 !important;
+  --gold: #60a5fa !important;
+  --price-accent: #60a5fa !important;
+  --on-accent: #ffffff !important;
+}
+body.exhibition-tools .tools-layout {
+  margin-top: 0 !important;
+  padding-top: 86px !important;
+}
+body.exhibition-tools .tools-layout > .eyebrow,
+body.exhibition-tools .chrono-kicker,
+body.exhibition-tools .tools-utilities-head .eyebrow {
+  color: #38bdf8 !important;
+}
+body.exhibition-tools .tools-layout > h1 {
+  font-size: clamp(24px, 4vw, 36px) !important;
+  margin: 4px 0 4px !important;
+}
+body.exhibition-tools .tools-lead {
+  font-size: 13.5px !important;
+  margin: 0 0 14px !important;
+  color: #94a3b8 !important;
+}
+body.exhibition-tools .tools-grid {
+  gap: 14px !important;
+}
+body.exhibition-tools .tool-panel {
+  padding: 16px !important;
+  border-radius: 16px !important;
+  background: linear-gradient(160deg, #0d121d 0%, #080b12 100%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.22) !important;
+}
+body.exhibition-tools .tool-panel-head {
+  margin-bottom: 12px !important;
+  gap: 8px !important;
+}
+body.exhibition-tools .tool-panel-head h2 {
+  font-size: 19px !important;
+  margin: 2px 0 0 !important;
+}
+html body.exhibition-tools .tool-panel-badge {
+  background: rgba(56, 189, 248, 0.12) !important;
+  border: 1px solid rgba(56, 189, 248, 0.32) !important;
+  color: #7dd3fc !important;
+  font-size: 10.5px !important;
+  padding: 4px 10px !important;
+}
+html body.exhibition-tools .chrono-dial-card {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  text-align: left !important;
+  gap: 14px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 12px !important;
+  border-radius: 13px !important;
+  background: rgba(15, 23, 42, 0.58) !important;
+  border: 1px solid rgba(56, 189, 248, 0.22) !important;
+}
+html body.exhibition-tools .chrono-dial-gauge {
+  width: 78px !important;
+  height: 78px !important;
+  flex-shrink: 0 !important;
+}
+html body.exhibition-tools .chrono-dial-center small {
+  font-size: 8px !important;
+  color: #94a3b8 !important;
+}
+html body.exhibition-tools .chrono-dial-center span {
+  font-size: 13px !important;
+  color: #ffffff !important;
+}
+html body.exhibition-tools .chrono-dial-arc.is-principal {
+  stroke: #38bdf8 !important;
+}
+html body.exhibition-tools .chrono-dial-arc.is-interest {
+  stroke: #2563eb !important;
+}
+html body.exhibition-tools .chrono-monthly-output {
+  font-size: clamp(22px, 5vw, 30px) !important;
+  color: #f8fafc !important;
+  line-height: 1.15 !important;
+}
+html body.exhibition-tools .chrono-dial-sub {
+  font-size: 12px !important;
+  color: #94a3b8 !important;
+  margin-top: 3px !important;
+}
+body.exhibition-tools .chrono-form {
+  gap: 10px !important;
+}
+body.exhibition-tools .tools-car-picker {
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+body.exhibition-tools .tool-car-link {
+  color: #38bdf8 !important;
+  font-size: 12.5px !important;
+}
+body.exhibition-tools .chrono-field {
+  gap: 5px !important;
+}
+body.exhibition-tools .chrono-slider {
+  accent-color: #38bdf8 !important;
+  background: linear-gradient(
+    90deg,
+    #2563eb 0%,
+    #38bdf8 var(--slider-pct, 30%),
+    rgba(255, 255, 255, 0.14) var(--slider-pct, 30%)
+  ) !important;
+}
+body.exhibition-tools .chrono-slider::-webkit-slider-thumb {
+  background: #ffffff !important;
+  border: 2px solid #38bdf8 !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.65) !important;
+}
+body.exhibition-tools .chrono-slider::-moz-range-thumb {
+  background: #ffffff !important;
+  border: 2px solid #38bdf8 !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.65) !important;
+}
+body.exhibition-tools .tool-chip {
+  font-size: 12px !important;
+  padding: 5px 10px !important;
+  min-height: 34px !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #e2e8f0 !important;
+}
+body.exhibition-tools .tool-chip:hover,
+body.exhibition-tools .tool-chip.is-active,
+body.exhibition-tools .tool-chip[aria-pressed="true"] {
+  border-color: #38bdf8 !important;
+  background: rgba(56, 189, 248, 0.16) !important;
+  color: #ffffff !important;
+}
+body.exhibition-tools .chrono-calc-submit,
+body.exhibition-tools #buyingTax .button[type="submit"] {
+  background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%) !important;
+  border-color: #60a5fa !important;
+  color: #ffffff !important;
+}
+body.exhibition-tools .tools-compact-note {
+  display: block !important;
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+  color: #94a3b8 !important;
+  margin-top: 8px !important;
+}
+body.exhibition-tools .tools-compact-note a {
+  color: #38bdf8 !important;
+  font-weight: 600 !important;
+}
+body.exhibition-tools .tools-utilities-section {
+  margin-top: 22px !important;
+  padding-top: 18px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+body.exhibition-tools .tools-utilities-head {
+  margin-bottom: 12px !important;
+}
+body.exhibition-tools .tools-utilities-head h2 {
+  font-size: 20px !important;
+  margin: 3px 0 0 !important;
+}
+body.exhibition-tools .tools-utilities-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+@media (max-width: 520px) {
+  body.exhibition-tools .tools-utilities-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+}
+body.exhibition-tools .utility-card {
+  padding: 12px 14px !important;
+  border-radius: 13px !important;
+  background: #0b0f18 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  gap: 5px !important;
+}
+body.exhibition-tools .utility-card--highlight {
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  background: linear-gradient(155deg, rgba(14, 30, 56, 0.55) 0%, #0b0f18 100%) !important;
+}
+body.exhibition-tools .utility-badge {
+  font-size: 9.5px !important;
+  padding: 2px 7px !important;
+  background: rgba(56, 189, 248, 0.12) !important;
+  border: 1px solid rgba(56, 189, 248, 0.28) !important;
+  color: #7dd3fc !important;
+  align-self: flex-start !important;
+}
+body.exhibition-tools .utility-card h3 {
+  font-size: 14.5px !important;
+  margin: 2px 0 0 !important;
+  color: #f8fafc !important;
+}
+body.exhibition-tools .utility-card p {
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  color: #94a3b8 !important;
+  margin: 0 !important;
+}
+html body.exhibition-tools .utility-link {
+  color: #38bdf8 !important;
+  font-size: 12.5px !important;
+  margin-top: 2px !important;
+}
+
+/* F. Clean Photo-Free Tint Package Pricing Cards */
+body.exhibition-services .tint-collection-heading {
+  padding: 14px 0 10px !important;
+}
+body.exhibition-services .tint-collection-heading h2 {
+  font-size: 19px !important;
+  margin: 0 !important;
+}
+body.exhibition-services .tint-collection-heading p {
+  font-size: 12px !important;
+  margin: 3px 0 0 !important;
+}
+body.exhibition-services .tint-grid-clean {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+@media (max-width: 560px) {
+  body.exhibition-services .tint-grid-clean {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+}
+body.exhibition-services .tint-card-clean {
+  padding: 13px 14px !important;
+  border-radius: 13px !important;
+  gap: 9px !important;
+  background: #0b0f18 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+body.exhibition-services .tint-clean-top {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+body.exhibition-services .tint-card-clean h3 {
+  font-size: 17px !important;
+  margin: 2px 0 0 !important;
+  color: #f8fafc !important;
+}
+body.exhibition-services .tint-card-clean .tint-price {
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  color: #60a5fa !important;
+  white-space: nowrap !important;
+  margin: 0 !important;
+}
+body.exhibition-services .tint-compact-specs {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+}
+body.exhibition-services .tint-compact-specs span {
+  font-size: 10.5px !important;
+  font-weight: 650 !important;
+  padding: 3px 8px !important;
+  border-radius: 6px !important;
+  background: rgba(56, 189, 248, 0.1) !important;
+  border: 1px solid rgba(56, 189, 248, 0.24) !important;
+  color: #bae6fd !important;
+}
+body.exhibition-services .tint-clean-wa {
+  width: 100% !important;
+  min-height: 38px !important;
+  padding: 7px 12px !important;
+  font-size: 12.5px !important;
+  justify-content: space-between !important;
+}
+body.exhibition-services .tint-footnote {
+  font-size: 11.5px !important;
+  margin: 12px 0 20px !important;
+}
+
+/* G. Minimal Reference Links Strip on /tools/ */
+body.exhibition-tools .tools-ref-strip {
+  margin-top: 16px !important;
+  padding: 14px 16px !important;
+  border-radius: 14px !important;
+  background: #0b0f18 !important;
+  border: 1px solid rgba(56, 189, 248, 0.2) !important;
+}
+body.exhibition-tools .tools-ref-head h2 {
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  color: #7dd3fc !important;
+  margin: 0 0 10px !important;
+}
+body.exhibition-tools .tools-ref-links {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+@media (max-width: 640px) {
+  body.exhibition-tools .tools-ref-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+body.exhibition-tools .tools-ref-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding: 9px 11px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #e2e8f0 !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  transition: border-color 0.18s ease, color 0.18s ease !important;
+}
+body.exhibition-tools .tools-ref-pill:hover {
+  border-color: #38bdf8 !important;
+  color: #ffffff !important;
+}
+body.exhibition-tools .tools-ref-pill--accent {
+  border-color: rgba(56, 189, 248, 0.38) !important;
+  background: rgba(56, 189, 248, 0.1) !important;
+  color: #7dd3fc !important;
+}
