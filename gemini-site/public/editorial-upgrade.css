@@ -226,6 +226,37 @@
   }
 }
 
+@media (max-width: 719px) {
+  #vehicleGrid.layout-list .showroom-stock-card {
+    padding: 10px !important;
+    position: relative !important;
+  }
+  #vehicleGrid.layout-list .showroom-card-cover {
+    align-self: start !important;
+  }
+  #vehicleGrid.layout-list .showroom-card-badges {
+    position: absolute !important;
+    grid-area: auto !important;
+    inset-inline: auto !important;
+    top: 15px !important;
+    left: 15px !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    z-index: 4 !important;
+  }
+  #vehicleGrid.layout-list .showroom-card-badges .stock-status {
+    padding: 2px 7px !important;
+    font-size: 9.5px !important;
+    line-height: 1.25 !important;
+    border-radius: 6px !important;
+  }
+}
+
 /* 3. 2-Column Editorial FAQ Section (#homeFaq) — Image 1 */
 .dr-faq-grid {
   display: grid;
@@ -359,16 +390,23 @@
 }
 .contact-portrait-frame {
   width: 100%;
-  aspect-ratio: 4 / 3.7;
+  height: 220px;
+  aspect-ratio: auto;
   overflow: hidden;
   background: #0b0e15;
+  flex-shrink: 0;
 }
+#dannyContact #dannyPortraitImg,
 .contact-portrait-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 22%;
-  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center 42% !important;
+  border-radius: 0 !important;
+  display: block !important;
 }
 .contact-profile-body {
   padding: 1.25rem 1.35rem 1.4rem;
@@ -595,7 +633,8 @@
     grid-template-columns: 1fr;
   }
   .contact-portrait-frame {
-    aspect-ratio: 16 / 11;
+    height: 175px;
+    aspect-ratio: auto;
   }
 }
 
