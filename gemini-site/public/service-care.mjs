@@ -4,10 +4,10 @@ import {tintPackages as defaultTintPackages} from './tint-packages.mjs';
 import {appendAttributionToMessage} from './visitor-stats.mjs';
 
 const VLT_PRESETS=[
- {vlt:70,code:'70% VLT',opacity:.18,tag:{en:'Light',zh:'浅色',ms:'Cerah'},desc:{en:'Clear daylight visibility. Meets JPJ front windscreen & front side rules.',zh:'透光清晰，符合马来西亚 JPJ 前挡与前侧窗法规要求。',ms:'Penglihatan siang yang jelas. Mematuhi had VLT cermin hadapan & sisi hadapan JPJ.'}},
- {vlt:50,code:'50% VLT',opacity:.38,tag:{en:'Medium',zh:'中等',ms:'Sederhana'},desc:{en:'Balanced shade for front side windows. Meets JPJ ≥50% front side rule.',zh:'均衡深浅，符合马来西亚 JPJ 前侧窗 ≥50% 透光法规。',ms:'Tona seimbang untuk tingkap sisi hadapan. Mematuhi had ≥50% sisi hadapan JPJ.'}},
- {vlt:30,code:'30% VLT',opacity:.62,tag:{en:'Dark',zh:'深色',ms:'Gelap'},desc:{en:'Stronger cabin privacy for rear side & rear glass under JPJ guidelines.',zh:'私密性更佳，按 JPJ 法规适用于后排侧窗与后挡风玻璃。',ms:'Privasi kabin lebih tinggi untuk tingkap sisi belakang & cermin belakang mengikut JPJ.'}},
- {vlt:15,code:'15% VLT',opacity:.82,tag:{en:'Very dark',zh:'更深',ms:'Sangat gelap'},desc:{en:'Maximum privacy tint preview, suited for rear passenger & back glass.',zh:'深色隐私预览，适合后排侧窗与后挡风玻璃搭配方案。',ms:'Pratonton paling gelap, sesuai untuk tingkap penumpang belakang & cermin belakang.'}}
+ {vlt:70,code:'70% VLT',opacity:.26,tag:{en:'Light',zh:'浅色',ms:'Cerah'},desc:{en:'Clear daylight visibility. Meets JPJ front windscreen & front side rules.',zh:'透光清晰，符合马来西亚 JPJ 前挡与前侧窗法规要求。',ms:'Penglihatan siang yang jelas. Mematuhi had VLT cermin hadapan & sisi hadapan JPJ.'}},
+ {vlt:50,code:'50% VLT',opacity:.50,tag:{en:'Medium',zh:'中等',ms:'Sederhana'},desc:{en:'Balanced shade for front side windows. Meets JPJ ≥50% front side rule.',zh:'均衡深浅，符合马来西亚 JPJ 前侧窗 ≥50% 透光法规。',ms:'Tona seimbang untuk tingkap sisi hadapan. Mematuhi had ≥50% sisi hadapan JPJ.'}},
+ {vlt:30,code:'30% VLT',opacity:.74,tag:{en:'Dark',zh:'深色',ms:'Gelap'},desc:{en:'Stronger cabin privacy for rear side & rear glass under JPJ guidelines.',zh:'私密性更佳，按 JPJ 法规适用于后排侧窗与后挡风玻璃。',ms:'Privasi kabin lebih tinggi untuk tingkap sisi belakang & cermin belakang mengikut JPJ.'}},
+ {vlt:15,code:'15% VLT',opacity:.91,tag:{en:'Very dark',zh:'更深',ms:'Sangat gelap'},desc:{en:'Maximum privacy tint preview, suited for rear passenger & back glass.',zh:'深色隐私预览，适合后排侧窗与后挡风玻璃搭配方案。',ms:'Pratonton paling gelap, sesuai untuk tingkap penumpang belakang & cermin belakang.'}}
 ];
 
 export function jpjComplianceForVlt(vlt){
@@ -26,7 +26,7 @@ export function renderServiceCare(host,_vehicles,lang,wa,customPackages){
  const activeList=(Array.isArray(customPackages)&&customPackages.length?customPackages:defaultTintPackages).filter(p=>p.published!==false);
  let brand=host.dataset.brand||'XPEL',body=host.dataset.vehicleBody||'Standard',activeVlt=Number(host.dataset.vlt||50);
  let scene=host.dataset.scene==='night'?'night':'day';
- let splitPct=Math.min(94,Math.max(6,Number(host.dataset.split||50)));
+ let splitPct=Math.min(94,Math.max(6,Number(host.dataset.split||56)));
  if(!VLT_PRESETS.some(x=>x.vlt===activeVlt))activeVlt=50;
  const names={Standard:tr('Standard','标准车','Standard'),Large:tr('Large','大型车','Besar'),SUV:'SUV',MPV:'MPV'};
  const money=value=>value!=null?'RM '+Number(value).toLocaleString('en-MY'):tr('Enquire','欢迎垂询','Tanya');
@@ -95,9 +95,31 @@ export function renderServiceCare(host,_vehicles,lang,wa,customPackages){
    </div>
    <div class="tint-sim-body">
     <div class="tint-sim-stage" data-scene="${scene}" style="--tint-overlay-alpha:${sim.opacity};--tint-split:${splitPct}%">
-     <img src="${asset('assets/tint/car-vlt-preview.svg')}" alt="${tr('Cabin interior preview through tinted glass','隔热膜车窗透视内饰预览','Pratonton kabin melalui cermin gelap')}" loading="eager" decoding="sync">
+     <img src="${asset('assets/tint/car-vlt-preview.svg')}" alt="${tr('Side window tint preview on pearl-white sedan','白色轿车侧窗隔热膜实车深浅预览','Pratonton filem gelap tingkap sisi sedan putih')}" loading="eager" decoding="sync">
      <div class="tint-sim-night-layer" aria-hidden="true"></div>
-     <div class="tint-sim-glass-layer" aria-hidden="true"></div>
+     <svg class="tint-glass-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+       <clipPath id="tintSplitClip">
+        <rect class="tint-split-clip-rect" x="${(splitPct/100)*1280}" y="0" width="${1280 - (splitPct/100)*1280}" height="720"></rect>
+       </clipPath>
+       <linearGradient id="tintGlassFilmGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0a1628"></stop>
+        <stop offset="55%" stop-color="#050912"></stop>
+        <stop offset="100%" stop-color="#071120"></stop>
+       </linearGradient>
+       <linearGradient id="tintGlassSheen" x1="15%" y1="0%" x2="85%" y2="100%">
+        <stop offset="0%" stop-color="rgba(147,197,253,0.22)"></stop>
+        <stop offset="42%" stop-color="rgba(255,255,255,0.03)"></stop>
+        <stop offset="100%" stop-color="rgba(186,230,253,0.12)"></stop>
+       </linearGradient>
+      </defs>
+      <g clip-path="url(#tintSplitClip)">
+       <path class="tint-window-fill" d="M458 370 L495 344 L545 316 L595 297 L648 287 L700 284 L698 368 L526 369 L522 354 L484 354 L478 370 Z" fill="url(#tintGlassFilmGrad)" fill-opacity="${sim.opacity}"></path>
+       <path class="tint-window-fill" d="M713 284 C775 285 838 292 885 304 C928 315 962 329 981 344 C974 351 952 357 905 362 C848 366 785 368 713 368 Z" fill="url(#tintGlassFilmGrad)" fill-opacity="${sim.opacity}"></path>
+       <path class="tint-window-sheen" d="M458 370 L495 344 L545 316 L595 297 L648 287 L700 284 L698 368 L526 369 L522 354 L484 354 L478 370 Z" fill="url(#tintGlassSheen)"></path>
+       <path class="tint-window-sheen" d="M713 284 C775 285 838 292 885 304 C928 315 962 329 981 344 C974 351 952 357 905 362 C848 366 785 368 713 368 Z" fill="url(#tintGlassSheen)"></path>
+      </g>
+     </svg>
      <div class="tint-split-divider" aria-hidden="true">
       <span class="tint-split-line"></span>
       <span class="tint-split-knob">⇆</span>
@@ -136,7 +158,7 @@ export function renderServiceCare(host,_vehicles,lang,wa,customPackages){
        </div>`).join('')}
       </div>
      </div>
-     <p class="tint-shade-note">${tr('VLT means how much light passes through. Lower % = darker glass. Shade preview only; heat protection depends on the film you choose.','VLT 是透光率。数字越低，颜色越深。这里只预览深浅；隔热效果取决于所选膜款。','VLT ialah jumlah cahaya yang masuk. % lebih rendah = lebih gelap. Pratonton tona sahaja; perlindungan haba bergantung pada filem pilihan.')}</p>
+     <p class="tint-shade-note">${tr('Window glass preview only · Lower VLT % = darker tint. Heat rejection depends on film series.','仅预览车窗玻璃深浅 · VLT 越低越深，隔热表现取决于膜款。','Pratonton cermin sahaja · VLT lebih rendah = lebih gelap.')}</p>
      <div class="tint-sim-actions">
       <a class="button whatsapp-action" href="${esc(simWaMsg)}" target="_blank" rel="noopener">${icon('wa')}<span>${tr(`Ask Danny about ${sim.code} tint`,`向 Danny 咨询 ${sim.code} 隔热方案`,`Tanya Danny tentang filem ${sim.code}`)}</span>${icon('arrow')}</a>
      </div>
@@ -144,11 +166,35 @@ export function renderServiceCare(host,_vehicles,lang,wa,customPackages){
    </div>
   </section>
 
-  <div class="tint-toolbar reveal-on-scroll is-visible"><div class="tint-brands" role="group" aria-label="${tr('Tint brand','隔热膜品牌','Jenama filem')}">${['XPEL','3M'].map(name=>`<button type="button" data-brand="${name}" aria-pressed="${brand===name}"><strong class="${name==='3M'?'three-m':''}">${name}</strong><small>${name==='XPEL'?xpelCount:threeMCount} ${tr('packages','个配套','pakej')}</small></button>`).join('')}</div><div class="tint-body"><span>${tr('Vehicle category','车身类别','Kategori kereta')}</span><div role="group" aria-label="${tr('Vehicle category','车身类别','Kategori kereta')}">${categories.map(name=>`<button type="button" data-body="${name}" aria-pressed="${body===name}">${names[name]}</button>`).join('')}</div></div></div>
-  <div class="tint-collection-heading reveal-on-scroll is-visible"><div><h2>${brand} ${tr('tint packages','隔热膜配套','pakej filem')}</h2><p>${tr('Prices shown for','当前价格类别：','Harga untuk')} <strong>${names[body]}</strong> · ${tr('Includes front windscreen, rear windscreen & all side windows','包含前挡、后挡与全车侧窗施工','Termasuk cermin hadapan, belakang & semua tingkap sisi')}</p></div>${brand==='3M'?`<button class="button quiet" type="button" data-poster="assets/tint/3m-tint-packages.jpg" data-title="3M ${tr('supplied price sheet','原始配套价目表','senarai harga dibekalkan')}">${icon('photo')}${tr('View original price sheet','查看原始配套价目表','Lihat senarai harga asal')} ↗</button>`:''}</div>
-  ${brand==='3M'?`<div class="tint-sheet-banner reveal-on-scroll is-visible"><button type="button" data-poster="assets/tint/3m-tint-packages.jpg" data-title="3M ${tr('supplied price sheet','原始配套价目表','senarai harga dibekalkan')}"><img src="${asset('assets/tint/3m-tint-packages.jpg')}" alt="${tr('3M window tint price sheet from the supplied PDF','提供的 PDF 中的 3M 隔热膜价目表','Senarai harga filem 3M daripada PDF dibekalkan')}" loading="eager" decoding="sync"><span>${tr('Tap to enlarge','点击放大','Tekan untuk besarkan')} ⤢</span></button><div><p class="eyebrow">3M / ${tr('ORIGINAL PRICE SHEET','原始配套资料','SENARAI HARGA ASAL')}</p><h3>Crystalline BLK · Crystalline · Ceramic IR · CS</h3><p>${tr('View the supplied sheet for film options, specifications and warranty details. Choose a package below to ask Danny.','膜款、规格与保修资料可查看原始价目表。下方选择配套后，即可向 Danny 咨询。','Lihat helaian asal untuk pilihan filem, spesifikasi dan waranti. Pilih pakej di bawah untuk bertanya kepada Danny.')}</p></div></div>`:''}
-  <div class="tint-grid ${brand==='3M'?'tint-grid-3m':''}">${packages.map((p,idx)=>{const price=p.prices?.[body]??p.prices?.Standard;const message=['Hi Danny, I am interested in a window tint package.',`Brand: ${p.brand}`,`Package: ${p.name}`,`Vehicle category: ${body}`,`Preferred VLT shade: ${sim.code}`,`Price on supplied package sheet: ${money(price)}`,'Please confirm the package, final quote and installation arrangements.',location.origin+location.pathname].join('\n');const specs3m=brand==='3M'&&p.code?`<div class="tint-specs" aria-label="${esc(p.name)} specifications"><div class="tint-spec-code"><span>${tr('FILM OPTIONS','膜款选择','PILIHAN FILEM')}</span><strong>${esc(p.code)}</strong></div><div class="tint-spec-grid"><div><small>VLT</small><strong>${esc(p.vlt)}</strong></div><div><small>IRR</small><strong>${esc(p.irr)}</strong></div><div><small>TSER</small><strong>${esc(p.tser)}</strong></div><div><small>UVR</small><strong>${esc(p.uvr)}</strong></div></div><div class="tint-spec-badges">${p.thickness?`<span>${esc(p.thickness)}</span>`:''}${p.warranty?`<span>${esc(p.warranty)} WARRANTY</span>`:''}</div></div>`:`<div class="tint-xpel-highlights"><span class="tint-xpel-pill">${idx===0?tr('Nano-Ceramic Flagship','纳米陶瓷旗舰级','Nano-Seramik Utama'):idx===1?tr('High Heat Rejection','高隔热安全膜','Penolakan Haba Tinggi'):tr('Balanced Clarity & UV Shield','清晰视野与防晒保护','Jelas & Perlindungan UV')}</span><span class="tint-xpel-pill">UVR 99%</span></div>`;return `<article class="tint-card reveal-on-scroll is-visible ${idx===0?'is-featured-package':''}">${brand==='XPEL'?`<button type="button" class="tint-poster" data-poster="${esc(p.image||'assets/tint/xpel-titan.jpeg')}" data-title="${esc(p.brand+' '+p.name)}"><img src="${asset(p.image||'assets/tint/xpel-titan.jpeg')}" alt="${esc('XPEL '+p.name+' '+tr('supplied package artwork','原始配套图','gambar pakej dibekalkan'))}" loading="eager" fetchpriority="high" decoding="sync"><span>${icon('photo')}${tr('View package details','查看配套详情','Lihat butiran pakej')} ⤢</span></button>`:`<div class="tint-series"><strong class="three-m">3M</strong><span>${tr('WINDOW FILM','汽车隔热膜','FILEM TINGKAP')}</span></div>`}<div class="tint-card-copy"><div class="tint-card-kicker-row"><p class="tint-card-kicker">${brand} / ${names[body]}</p>${idx===0?`<span class="tint-popular-badge">★ ${tr('Most Popular','热门首选','Paling Popular')}</span>`:''}</div><h3>${esc(p.name)}</h3>${specs3m}<div class="tint-price-block"><small>${tr('Package price for','配套价格 ·','Harga pakej')} ${esc(names[body])}</small><p class="tint-price">${money(price)}</p></div><a class="button" href="${esc(buildWa(message))}" target="_blank" rel="noopener" aria-label="${esc(tr('Ask Danny about','向 Danny 咨询','Tanya Danny tentang')+' '+p.brand+' '+p.name)}">${icon('wa')}${tr('Ask Danny','向 Danny 咨询','Tanya Danny')}${icon('arrow')}</a></div></article>`;}).join('')}</div><p class="tint-footnote">${tr('Prices and specifications follow the supplied package materials. Confirm your vehicle category, final price and installation slot with Danny.','价格与规格按所提供配套资料展示。车身类别、最终报价与贴膜时间请向 Danny 确认。','Harga dan spesifikasi mengikut bahan pakej dibekalkan. Sahkan kategori kereta, harga akhir dan masa pemasangan bersama Danny.')}</p>
-  <dialog class="tint-dialog" aria-labelledby="tintPosterTitle"><div class="tint-dialog-head"><h2 id="tintPosterTitle"></h2><button type="button" data-close aria-label="${tr('Close image','关闭图片','Tutup gambar')}">×</button></div><img alt=""></dialog>`;
+  <div class="tint-toolbar reveal-on-scroll is-visible">
+   <div class="tint-brands" role="group" aria-label="${tr('Tint brand','隔热膜品牌','Jenama filem')}">${['XPEL','3M'].map(name=>`<button type="button" data-brand="${name}" aria-pressed="${brand===name}"><strong class="${name==='3M'?'three-m':''}">${name}</strong><small>${name==='XPEL'?xpelCount:threeMCount} ${tr('packages','个配套','pakej')}</small></button>`).join('')}</div>
+   <div class="tint-body"><span>${tr('Vehicle type','车型类别','Kategori kereta')}</span><div role="group" aria-label="${tr('Vehicle category','车身类别','Kategori kereta')}">${categories.map(name=>`<button type="button" data-body="${name}" aria-pressed="${body===name}">${names[name]}</button>`).join('')}</div></div>
+  </div>
+  <div class="tint-collection-heading reveal-on-scroll is-visible">
+   <div>
+    <h2>${brand} · ${names[body]}</h2>
+    <p>${tr('Full car (front, rear & all side windows)','全车施工（前挡、后挡及所有侧窗）','Penuh kereta (hadapan, belakang & semua sisi)')}</p>
+   </div>
+  </div>
+  <div class="tint-grid tint-grid-clean ${brand==='3M'?'tint-grid-3m':''}">${packages.map((p,idx)=>{
+   const price=p.prices?.[body]??p.prices?.Standard;
+   const message=['Hi Danny, I am interested in a window tint package.',`Brand: ${p.brand}`,`Package: ${p.name}`,`Vehicle category: ${body}`,`Preferred VLT shade: ${sim.code}`,`Listed price: ${money(price)}`,'Please confirm final quote and installation slot.',location.origin+location.pathname].join('\n');
+   const metaLine=brand==='3M'&&p.irr
+    ?`<div class="tint-compact-specs"><span>IRR ${esc(p.irr)}</span><span>TSER ${esc(p.tser)}</span><span>UVR ${esc(p.uvr)}</span>${p.warranty?`<span>${esc(p.warranty)}</span>`:''}</div>`
+    :`<div class="tint-compact-specs"><span>${idx===0?tr('Nano-Ceramic Flagship','纳米陶瓷旗舰','Nano-Seramik'):idx===1?tr('High Heat Rejection','高隔热系列','Tolak Haba Tinggi'):tr('UV 99% Protection','99% 抗紫外线','UVR 99%')}</span><span>${esc(names[body])}</span></div>`;
+   return `<article class="tint-card tint-card-clean ${idx===0?'is-featured-package':''}">
+    <div class="tint-clean-top">
+     <div>
+      <div class="tint-card-kicker-row"><p class="tint-card-kicker">${brand} / ${names[body]}</p>${idx===0?`<span class="tint-popular-badge">★ ${tr('Popular','热门','Popular')}</span>`:''}</div>
+      <h3>${esc(p.name)}</h3>
+     </div>
+     <p class="tint-price">${money(price)}</p>
+    </div>
+    ${metaLine}
+    <a class="button tint-clean-wa" href="${esc(buildWa(message))}" target="_blank" rel="noopener" aria-label="${esc(tr('Ask Danny about','向 Danny 咨询','Tanya Danny tentang')+' '+p.brand+' '+p.name)}">${icon('wa')}<span>${tr('Ask Danny','向 Danny 询价','Tanya Danny')}</span>${icon('arrow')}</a>
+   </article>`;
+  }).join('')}</div>
+  <p class="tint-footnote">${tr('Confirm vehicle category, final quote & installation slot with Danny.','最终车型分类、报价与施工时间请向 Danny 确认。','Sahkan kategori kereta, harga akhir & slot pemasangan dengan Danny.')}</p>`;
 
   host.querySelectorAll('[data-brand]').forEach(button=>button.onclick=()=>{brand=button.dataset.brand;draw();host.querySelector(`[data-brand="${brand}"]`)?.focus();});
   host.querySelectorAll('[data-body]').forEach(button=>button.onclick=()=>{body=button.dataset.body;draw();host.querySelector(`[data-body="${body}"]`)?.focus();});
@@ -157,10 +203,16 @@ export function renderServiceCare(host,_vehicles,lang,wa,customPackages){
   const stage=host.querySelector('.tint-sim-stage');
   const splitInput=host.querySelector('.tint-split-range');
   const splitReadout=host.querySelector('[data-split-readout]');
+  const clipRect=host.querySelector('.tint-split-clip-rect');
   const updateSplit=nextVal=>{
-   splitPct=Math.min(94,Math.max(6,Math.round(Number(nextVal)||50)));
+   splitPct=Math.min(94,Math.max(6,Math.round(Number(nextVal)||56)));
    host.dataset.split=String(splitPct);
    if(stage)stage.style.setProperty('--tint-split',`${splitPct}%`);
+   if(clipRect){
+    const clipX=(splitPct/100)*1280;
+    clipRect.setAttribute('x',clipX.toFixed(1));
+    clipRect.setAttribute('width',Math.max(0,1280-clipX).toFixed(1));
+   }
    if(splitInput&&Number(splitInput.value)!==splitPct)splitInput.value=String(splitPct);
    if(splitReadout)splitReadout.textContent=`${tr('Split','对比','Belah')} ${splitPct}%`;
   };
@@ -209,12 +261,6 @@ export function renderServiceCare(host,_vehicles,lang,wa,customPackages){
    };
   });
 
-  const dialog=host.querySelector('dialog');
-  let opener;
-  host.querySelectorAll('[data-poster]').forEach(button=>button.onclick=()=>{opener=button;dialog.querySelector('h2').textContent=button.dataset.title;const img=dialog.querySelector('img');img.src=asset(button.dataset.poster);img.alt=button.dataset.title;dialog.showModal();});
-  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
-  dialog.onclick=event=>{if(event.target===dialog)dialog.close();};
-  dialog.onclose=()=>opener?.focus();
  }
  draw();
 }

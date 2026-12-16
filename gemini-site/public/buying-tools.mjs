@@ -150,7 +150,7 @@ export function renderBuyingTools(host,doc={},lang='en'){
    <div class="tools-panel-actions">
     <a class="button whatsapp-action chrono-budget-wa" id="buyingLoanWa" href="https://wa.me/${esc(phone)}" target="_blank" rel="noopener"><span>${tr('Send Budget Card to Danny on WhatsApp','一键发送预算卡片给 Danny (WhatsApp)','Hantar Kad Bajet ke WhatsApp Danny')}</span> <span aria-hidden="true">↗</span></a>
    </div>
-   <small>${tr('Malaysian hire-purchase estimate only. Bank interest rates, processing fees, insurance and final approval depend on individual bank assessment. This is not a financing offer.','仅作马来西亚汽车贷款（Hire-Purchase）估算参考。实际银行利率、手续费、车险及最终审批取决于银行评估，并非正式贷款承诺。','Anggaran sewa beli Malaysia sahaja. Kadar faedah bank, fi pemprosesan, insurans dan kelulusan akhir bergantung pada penilaian bank. Ini bukan tawaran pembiayaan rasmi.')}</small>
+   <small class="tools-compact-note">${tr('Estimate only. Final rate & approval depend on bank assessment.','仅供参考，实际利率与审批以银行评估为准。','Anggaran sahaja. Kadar & kelulusan tertakluk pada bank.')}</small>
   </section>
 
   <section class="tool-panel chrono-panel" id="roadTaxTool">
@@ -181,49 +181,19 @@ export function renderBuyingTools(host,doc={},lang='en'){
    <output class="tools-result" id="buyingTaxResult" aria-live="polite"></output>
    <p id="buyingTaxError" class="tool-error" role="alert"></p>
    <div id="buyingTaxBreakdown" class="tools-breakdown" aria-live="polite"></div>
-   <aside class="tools-lkm-notice" aria-label="${tr('East Malaysia and EV LKM notice','东马及电动车路税提示','Notis LKM Malaysia Timur & EV')}">
-    <strong>${tr('East Malaysia & EV LKM Notice','东马（沙巴／砂拉越）与电动车（EV）路税说明','Notis Cukai Jalan Malaysia Timur & EV')}</strong>
-    <p>${tr('Sabah, Sarawak, Labuan, Langkawi, and Battery Electric Vehicles (EVs) follow separate JPJ road tax schedules and are not covered by this Peninsular ICE calculator. Confirm your registration region & fuel type with Danny.',
-     '沙巴、砂拉越、纳闽、浮罗交怡及纯电动车（EV）采用不同的 JPJ 路税计算表，不适用以上西马燃油车累进费率。购车注册前可向 Danny 确认对应费用。',
-     'Sabah, Sarawak, Labuan, Langkawi dan Kenderaan Elektrik Bateri (EV) mengikut jadual kadar LKM JPJ yang berasingan dan tidak menggunakan pengiraan ICE Semenanjung di atas. Sahkan wilayah pendaftaran & jenis kuasa dengan Danny.')}</p>
-   </aside>
-   <small>${tr('Excludes insurance and processing fees. EVs, East Malaysia, duty-free islands and other classes follow separate JPJ schedules.','不含保险及手续费。电动车、东马、免税岛和其他车辆类别适用不同的 JPJ 费率表。','Tidak termasuk insurans dan fi. EV, Malaysia Timur, pulau bebas cukai dan kelas lain memerlukan jadual JPJ yang berkenaan.')}</small>
-   <p><a href="${JPJ_SOURCE}" target="_blank" rel="noopener">${tr('Official JPJ schedule — sections 1.1.2–1.1.4 ↗','JPJ 官方费率表 — 第 1.1.2–1.1.4 节 ↗','Jadual rasmi JPJ — seksyen 1.1.2–1.1.4 ↗')}</a></p>
-   <p>${tr('Source checked 21 October 2026. Confirm the final amount with JPJ before registration.','资料核对日期：2026 年 10 月 21 日。注册前请向 JPJ 确认最终金额。','Sumber disemak 21 Oktober 2026. Sahkan amaun akhir dengan JPJ sebelum pendaftaran.')}</p>
+   <small class="tools-compact-note">${tr('Peninsular ICE only (excludes insurance). East Malaysia & EVs use separate JPJ rates.','仅限西马燃油车（不含保险）；东马与 EV 适用不同费率。','ICE Semenanjung sahaja (tidak termasuk insurans).')} <a href="${JPJ_SOURCE}" target="_blank" rel="noopener">${tr('Official JPJ PDF ↗','JPJ 官方费率 ↗','PDF Rasmi JPJ ↗')}</a></small>
   </section>
  </div>
 
- <section class="tools-utilities-section" aria-labelledby="jpjUtilitiesHeading">
-  <div class="tools-utilities-head">
-   <p class="eyebrow">${tr('OFFICIAL MALAYSIAN MOTORING RESOURCES','马来西亚官方拥车与注册指南','SUMBER RASMI PEMILIKAN KERETA MALAYSIA')}</p>
-   <h2 id="jpjUtilitiesHeading">${tr('JPJ & Recond Ownership Utilities','JPJ 与进口车上牌实用工具','Utiliti JPJ & Pemilikan Kereta Recond')}</h2>
-   <p>${tr('Direct links to official Malaysian government and inspection portals. Selecting an external link below opens the official service in a new tab.', '以下为马来西亚陆路交通局（JPJ）及验车机构的官方链接。点击外部链接将在新标签页打开官方网站。', 'Pautan terus ke portal rasmi kerajaan Malaysia dan pemeriksaan kenderaan. Memilih pautan luar di bawah akan membuka laman rasmi dalam tab baharu.')}</p>
+ <section class="tools-utilities-section tools-ref-strip" aria-labelledby="jpjUtilitiesHeading">
+  <div class="tools-ref-head">
+   <h2 id="jpjUtilitiesHeading">${tr('Reference','参考链接','Rujukan')}</h2>
   </div>
-  <div class="tools-utilities-grid">
-   <article class="utility-card">
-    <span class="utility-badge">${tr('Official Portal','官方网站','Portal Rasmi')}</span>
-    <h3>${tr('JPJ mySIKAP Public Portal','JPJ mySIKAP 公众门户','Portal Awam mySIKAP JPJ')}</h3>
-    <p>${tr('Check vehicle registration status, road tax (LKM) validity, and number plate running numbers directly on the Road Transport Department Malaysia portal.','直接在马来西亚陆路交通局（JPJ）官方门户查询车辆注册状态、路税（LKM）有效期及最新车牌号段。','Semak status pendaftaran kenderaan, tempoh sah cukai jalan (LKM), dan nombor pendaftaran terkini terus di portal rasmi JPJ Malaysia.')}</p>
-    <a class="utility-link" href="https://public.jpj.gov.my/" target="_blank" rel="noopener noreferrer">${tr('Open public.jpj.gov.my','访问 public.jpj.gov.my','Buka public.jpj.gov.my')} <span aria-hidden="true">↗</span></a>
-   </article>
-   <article class="utility-card">
-    <span class="utility-badge">${tr('Official Tariff PDF','官方费率文件','Jadual Rasmi PDF')}</span>
-    <h3>${tr('JPJ LKM Road Tax Schedule','JPJ LKM 路税计算指南','Garis Panduan Kadar Fi LKM JPJ')}</h3>
-    <p>${tr('Download the official JPJ Motor Vehicle Licence (LKM) calculation guideline PDF covering progressive displacement rates above 1,600 cc.','下载马来西亚 JPJ 官方路税（LKM）计算指南 PDF 原件，涵盖 1,600 cc 以上累进排量费率表。','Muat turun PDF garis panduan rasmi pengiraan Lesen Kenderaan Motor (LKM) JPJ termasuk kadar progresif melebihi 1,600 cc.')}</p>
-    <a class="utility-link" href="${JPJ_SOURCE}" target="_blank" rel="noopener noreferrer">${tr('View official JPJ PDF','查看 JPJ 官方 PDF','Lihat PDF rasmi JPJ')} <span aria-hidden="true">↗</span></a>
-   </article>
-   <article class="utility-card">
-    <span class="utility-badge">${tr('Inspection Authority','法定验车机构','Badan Pemeriksaan')}</span>
-    <h3>${tr('PUSPAKOM Vehicle Inspection','PUSPAKOM 验车中心','Pemeriksaan Kenderaan PUSPAKOM')}</h3>
-    <p>${tr('Every imported reconditioned vehicle undergoes mandatory PUSPAKOM B2 inspection and customs verification before JPJ registration.', '每辆进口 RECOND 车在 JPJ 正式注册上牌前，均须通过 PUSPAKOM B2 法定验车与关税文件核验。', 'Setiap kereta recond import menjalani pemeriksaan wajib PUSPAKOM B2 dan pengesahan kastam sebelum pendaftaran JPJ.')}</p>
-    <a class="utility-link" href="https://www.puspakom.com.my/" target="_blank" rel="noopener noreferrer">${tr('Open puspakom.com.my','访问 puspakom.com.my','Buka puspakom.com.my')} <span aria-hidden="true">↗</span></a>
-   </article>
-   <article class="utility-card utility-card--highlight">
-    <span class="utility-badge">${tr('Direct Assistance','Danny 专人协助','Bantuan Terus')}</span>
-    <h3>${tr('AP, Number Plate & NCD Transfer','AP 文件、选牌与 NCD 转移协助','Bantuan AP, Nombor Plat & Pindah NCD')}</h3>
-    <p>${tr('Have questions about auction report verification, JPJ number plate tender/interchange, or transferring your insurance NCD to a recond car? Ask Danny directly.','对原始拍卖报告核对、JPJ 投标车牌／保留旧车牌或车险 NCD 转移有疑问？直接通过 WhatsApp 咨询 Danny。','Ada soalan mengenai semakan laporan lelong, bidaan/tukar nombor plat JPJ, atau pemindahan NCD insurans ke kereta recond? Tanya Danny terus.')}</p>
-    <a class="utility-link" href="${esc(waWithAttr('Hi Danny, I have a question about JPJ registration, road tax, or financing for a recond car.'))}" target="_blank" rel="noopener">${tr('Ask Danny on WhatsApp','WhatsApp 咨询 Danny','Tanya Danny di WhatsApp')} <span aria-hidden="true">↗</span></a>
-   </article>
+  <div class="tools-ref-links">
+   <a class="tools-ref-pill" href="https://public.jpj.gov.my/" target="_blank" rel="noopener noreferrer"><span>JPJ mySIKAP</span><span aria-hidden="true">↗</span></a>
+   <a class="tools-ref-pill" href="${JPJ_SOURCE}" target="_blank" rel="noopener noreferrer"><span>${tr('JPJ LKM PDF','JPJ 路税 PDF','PDF LKM JPJ')}</span><span aria-hidden="true">↗</span></a>
+   <a class="tools-ref-pill" href="https://www.puspakom.com.my/" target="_blank" rel="noopener noreferrer"><span>PUSPAKOM</span><span aria-hidden="true">↗</span></a>
+   <a class="tools-ref-pill tools-ref-pill--accent" href="${esc(waWithAttr('Hi Danny, I have a question about JPJ registration, road tax, or financing for a recond car.'))}" target="_blank" rel="noopener"><span>WhatsApp Danny</span><span aria-hidden="true">↗</span></a>
   </div>
  </section>`;
 
