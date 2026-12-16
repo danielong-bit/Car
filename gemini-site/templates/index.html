@@ -121,35 +121,42 @@
         </div>
       </div>
 
-            <div id="bentoBudgetTile" class="bento-tile no-tilt budget-bar-compact">
-        <div class="budget-bar-head">
-          <label for="bentoBudgetSlider" data-i18n="monthlyBudget">Monthly budget</label>
-          <div id="bentoBudgetValue">RM 4,500</div>
-        </div>
-        <div class="budget-bar-track">
-          <input id="bentoBudgetSlider" type="range" min="2500" max="8000" step="250" value="4500" aria-describedby="budgetBasis" />
-          <p id="budgetBasis"></p>
-        </div>
-        <div class="budget-bar-action">
-          <div class="budget-bar-matches">
-            <span data-i18n="unitsFit">Matches</span>
-            <div id="bentoMatchCount" aria-live="polite"></div>
-          </div>
-          <button id="bentoFilterJumpBtn" type="button" class="tap-target" data-i18n="budgetView">View matching cars</button>
-        </div>
-      </div>
-
       <div class="showroom-filter-bar">
         <div class="showroom-search-row">
           <div class="showroom-search relative">
             <i data-lucide="search" class="w-4 h-4 text-[var(--text-secondary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             <input id="searchInput" type="search" enterkeyhint="search" aria-controls="vehicleGrid" aria-label="Search stock" placeholder="Model or stock number" class="w-full h-11 pl-10 pr-3 rounded-xl bg-[var(--bg-subtle)] border border-transparent focus:border-[var(--accent)] focus:outline-none text-sm" />
           </div>
+          <button id="budgetDrawerToggle" class="showroom-card-button budget-toggle-btn" type="button" aria-expanded="false" aria-controls="bentoBudgetTile">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2A2.6 2.6 0 0 0 12 7.5c-1.5 0-2.6.8-2.6 2 0 1.2 1 1.7 2.6 2.1 1.6.4 2.7.9 2.7 2.2 0 1.3-1.1 2.2-2.7 2.2a2.9 2.9 0 0 1-2.9-1.8M12 6v1.5m0 8.5V18"/></svg>
+            <span id="budgetToggleLabel">Budget</span>
+          </button>
           <button id="stockFilterToggle" class="showroom-card-button" type="button" aria-expanded="false" aria-controls="stockFilterPanel">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
             <span data-i18n="filters">Filters</span>
           </button>
           <button id="layoutMorphBtn" type="button" class="tap-target w-11 h-11 rounded-xl bg-[var(--bg-subtle)] flex items-center justify-center" aria-pressed="false" aria-controls="vehicleGrid" title="Switch layout" aria-label="Switch layout"><i data-lucide="layout-list" class="w-4 h-4"></i></button>
+        </div>
+        <div id="bentoBudgetTile" class="bento-tile no-tilt budget-bar-compact" hidden>
+          <div class="budget-bar-head">
+            <label for="bentoBudgetSlider" data-i18n="monthlyBudget">Monthly budget</label>
+            <div id="bentoBudgetValue">RM 4,500</div>
+          </div>
+          <div class="budget-bar-track">
+            <input id="bentoBudgetSlider" type="range" min="2500" max="8000" step="250" value="4500" aria-describedby="budgetBasis" />
+            <p id="budgetBasis"></p>
+          </div>
+          <div class="budget-bar-action">
+            <div class="budget-bar-matches">
+              <span data-i18n="unitsFit">Matches</span>
+              <div id="bentoMatchCount" aria-live="polite"></div>
+            </div>
+            <button id="bentoFilterJumpBtn" type="button" class="tap-target" data-i18n="budgetView">View matching cars</button>
+            <a id="budgetZeroCta" href="https://wa.me/60125686528" target="_blank" rel="noopener" class="tap-target budget-zero-cta" hidden>
+              <span id="budgetZeroCtaLabel">Ask Danny to source</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
         </div>
         <div id="stockFilterPanel" hidden>
           <div id="categoryPills" class="flex items-center gap-1.5"></div>
@@ -181,31 +188,16 @@
       </div>
     </section>
 
-
-
-    <section id="homeFaq" class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14" aria-labelledby="homeFaqTitle">
-      <div class="dr-faq-grid">
-        <div class="dr-faq-head">
-          <h2 id="homeFaqTitle">Frequently asked<br />questions</h2>
+    <section id="handovers" class="max-w-7xl mx-auto px-4 sm:px-6 pt-2 pb-10" aria-label="Handovers">
+      <div id="bentoHandoversTile" class="bento-tile no-tilt">
+        <div class="handover-heading">
+          <h3 data-i18n="deliveriesTitle">Handovers</h3>
+          <div id="deliveryControls" hidden>
+            <button id="deliveryPrev" type="button" aria-controls="deliveryRail" aria-label="Previous handover"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+            <button id="deliveryNext" type="button" aria-controls="deliveryRail" aria-label="Next handover"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+          </div>
         </div>
-        <div class="dr-faq-list" id="homeFaqList">
-          <details class="dr-faq-item">
-            <summary><span class="dr-faq-plus" aria-hidden="true">+</span><span class="dr-faq-q" data-faq-q="0">Can I verify the auction report?</span></summary>
-            <div class="dr-faq-a" data-faq-a="0">Yes. Every recond car can be reviewed with its original Japanese auction sheet, exterior and interior grade, mileage record, and condition notes. Independent pre-purchase inspection is always welcome.</div>
-          </details>
-          <details class="dr-faq-item">
-            <summary><span class="dr-faq-plus" aria-hidden="true">+</span><span class="dr-faq-q" data-faq-q="1">How do I get a financing quote?</span></summary>
-            <div class="dr-faq-a" data-faq-a="1">Use the monthly budget bar above or our <a href="/tools/" class="dr-faq-link">Loan &amp; Road Tax calculator</a> for an instant estimate, then send your preferred deposit and tenure to Danny on WhatsApp for a bank quote.</div>
-          </details>
-          <details class="dr-faq-item">
-            <summary><span class="dr-faq-plus" aria-hidden="true">+</span><span class="dr-faq-q" data-faq-q="2">What warranty and tint options are available?</span></summary>
-            <div class="dr-faq-a" data-faq-a="2">Warranty coverage and XPEL or 3M tint packages can be arranged before delivery based on vehicle body type. <a href="/services/" class="dr-faq-link">Explore Tinting &amp; Services ↗</a></div>
-          </details>
-          <details class="dr-faq-item">
-            <summary><span class="dr-faq-plus" aria-hidden="true">+</span><span class="dr-faq-q" data-faq-q="3">How do I book a showroom viewing in Shah Alam?</span></summary>
-            <div class="dr-faq-a" data-faq-a="3">Message Danny on WhatsApp with the car model or stock reference so the vehicle can be prepared for your visit at our Bukit Jelutong / Glenmarie showrooms in Shah Alam.</div>
-          </details>
-        </div>
+        <div id="deliveryRail" class="handover-accordion"></div>
       </div>
     </section>
 
@@ -314,22 +306,38 @@
         </div>
       </div>
 
-      <div id="bentoHandoversTile" class="bento-tile no-tilt mt-5">
-        <div class="handover-heading">
-          <h3 data-i18n="deliveriesTitle">Handovers</h3>
-          <div id="deliveryControls" hidden>
-            <button id="deliveryPrev" type="button" aria-controls="deliveryRail" aria-label="Previous handover"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
-            <button id="deliveryNext" type="button" aria-controls="deliveryRail" aria-label="Next handover"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
-          </div>
-        </div>
-        <div id="deliveryRail" class="handover-accordion"></div>
-      </div>
       <div id="bentoTintTile" hidden aria-hidden="true" style="display:none!important">
         <div id="tintSizeToggle"></div>
         <div id="tintPackageGrid"></div>
         <span id="tintSelectedName"></span>
         <span id="tintSelectedPrice"></span>
         <a id="tintWhatsappBtn" href="https://wa.me/60125686528"></a>
+      </div>
+    </section>
+
+    <section id="homeFaq" class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14" aria-labelledby="homeFaqTitle">
+      <div class="dr-faq-grid">
+        <div class="dr-faq-head">
+          <h2 id="homeFaqTitle">Frequently asked<br />questions</h2>
+        </div>
+        <div class="dr-faq-list" id="homeFaqList">
+          <details class="dr-faq-item">
+            <summary><span class="dr-faq-plus" aria-hidden="true">+</span><span class="dr-faq-q" data-faq-q="0">Can I verify the auction report?</span></summary>
+            <div class="dr-faq-a" data-faq-a="0">Yes. Every recond car can be reviewed with its original Japanese auction sheet, exterior and interior grade, mileage record, and condition notes. Independent pre-purchase inspection is always welcome.</div>
+          </details>
+          <details class="dr-faq-item">
+            <summary><span class="dr-faq-plus" aria-hidden="true">+</span><span class="dr-faq-q" data-faq-q="1">How do I get a financing quote?</span></summary>
+            <div class="dr-faq-a" data-faq-a="1">Use the monthly budget bar above or our <a href="/tools/" class="dr-faq-link">Loan &amp; Road Tax calculator</a> for an instant estimate, then send your preferred deposit and tenure to Danny on WhatsApp for a bank quote.</div>
+          </details>
+          <details class="dr-faq-item">
+            <summary><span class="dr-faq-plus" aria-hidden="true">+</span><span class="dr-faq-q" data-faq-q="2">What warranty and tint options are available?</span></summary>
+            <div class="dr-faq-a" data-faq-a="2">Warranty coverage and XPEL or 3M tint packages can be arranged before delivery based on vehicle body type. <a href="/services/" class="dr-faq-link">Explore Tinting &amp; Services ↗</a></div>
+          </details>
+          <details class="dr-faq-item">
+            <summary><span class="dr-faq-plus" aria-hidden="true">+</span><span class="dr-faq-q" data-faq-q="3">How do I book a showroom viewing in Shah Alam?</span></summary>
+            <div class="dr-faq-a" data-faq-a="3">Message Danny on WhatsApp with the car model or stock reference so the vehicle can be prepared for your visit at our Bukit Jelutong / Glenmarie showrooms in Shah Alam.</div>
+          </details>
+        </div>
       </div>
     </section>
   </main>
@@ -413,7 +421,7 @@
           <details id="detailLoanCalcBox" class="quick-car-finance rounded-2xl bg-[var(--bg-subtle)]"><summary><span id="detailFinanceLabel">Finance estimate</span></summary><div class="quick-car-finance-content space-y-3.5">
             <div class="flex items-end justify-between border-b border-[var(--border-subtle)] pb-2.5 gap-3">
               <div><span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]"><span id="detailMonthlyLabel">Monthly payment</span> <span class="px-1.5 py-0.5 rounded border border-[var(--border-subtle)] text-[10px]" id="detailEstimateLabel">Estimate</span></span><span id="calcMonthlyOut" class="block text-2xl font-bold"></span></div>
-              <div class="text-right"><span class="block text-10px font-bold uppercase tracking-wider text-[var(--text-secondary)]" id="detailTaxLabel">Road Tax / yr</span><span id="calcRoadTaxOut" class="text-sm font-bold text-[var(--text-primary)]"></span></div>
+              <div class="text-right"><span class="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]" id="detailTaxLabel">Road Tax / yr</span><span id="calcRoadTaxOut" class="text-sm font-bold text-[var(--text-primary)]"></span></div>
             </div>
             <div><div class="flex justify-between text-xs mb-1"><span class="text-[var(--text-secondary)]" id="detailDownLabel">Downpayment</span><span id="calcDownLabel" class="font-semibold"></span></div><input id="calcDownSlider" aria-labelledby="detailDownLabel" aria-describedby="calcDownLabel" type="range" min="10" max="50" step="5" value="10" class="w-full" /></div>
             <div class="grid grid-cols-2 gap-3">
