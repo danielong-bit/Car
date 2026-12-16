@@ -95,7 +95,7 @@ export function renderServiceCare(host,_vehicles,lang,wa,customPackages){
    </div>
    <div class="tint-sim-body">
     <div class="tint-sim-stage" data-scene="${scene}" style="--tint-overlay-alpha:${sim.opacity};--tint-split:${splitPct}%">
-     <img src="${asset('assets/audi-s5/seats_16x9.jpg')}" alt="${tr('Cabin interior preview through tinted glass','隔热膜车窗透视内饰预览','Pratonton kabin melalui cermin gelap')}" loading="eager" decoding="sync">
+     <img src="${asset('assets/tint/car-vlt-preview.svg')}" alt="${tr('Cabin interior preview through tinted glass','隔热膜车窗透视内饰预览','Pratonton kabin melalui cermin gelap')}" loading="eager" decoding="sync">
      <div class="tint-sim-night-layer" aria-hidden="true"></div>
      <div class="tint-sim-glass-layer" aria-hidden="true"></div>
      <div class="tint-split-divider" aria-hidden="true">
