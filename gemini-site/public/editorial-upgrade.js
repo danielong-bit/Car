@@ -38,8 +38,8 @@
 
     // Mount matching subtle fairy lights on /services/ & /tools/ unified header bar
     const isSubpage = document.body.classList.contains('exhibition-services') || document.body.classList.contains('exhibition-tools');
-    const hdrBar = $('drsHeaderBar');
-    if (isSubpage && hdrBar && !hdrBar.querySelector('.xmas-fairy-bulb')) {
+    const hdrBar = document.querySelector('#top .drs-header-inner');
+    if (isSubpage && hdrBar && !hdrBar.querySelector('.xmas-fairy-bulb, .xmas-nav-lights')) {
       const host = document.createElement('div');
       host.className = 'drs-subpage-header-lights';
       host.setAttribute('aria-hidden', 'true');
@@ -53,6 +53,7 @@
     return (document.documentElement.getAttribute('lang') || localStorage.getItem('danny_lang') || 'en').toLowerCase().slice(0, 2);
   }
 
+  let refreshBudgetCta = null;
   function setupBudgetDrawer() {
     const toggle = $('budgetDrawerToggle');
     const tile = $('bentoBudgetTile');
@@ -123,6 +124,7 @@
         toggle.classList.toggle('is-active', hasChip || !tile.hidden);
       }).observe(activeFilters, { childList: true, subtree: true });
     }
+    refreshBudgetCta = () => syncBudgetState(false);
     setTimeout(() => syncBudgetState(false), 320);
   }
 
@@ -192,6 +194,7 @@
     const alEl = $('contactAssuranceLabel'); if (alEl) alEl.textContent = copy.assuranceLabel;
     const atEl = $('contactAssuranceText'); if (atEl) atEl.textContent = copy.assuranceText;
     const wcEl = $('contactWaCtaLabel'); if (wcEl) wcEl.textContent = copy.waCta;
+    if (typeof refreshBudgetCta === "function") refreshBudgetCta();
     copy.qa.forEach(([q, a], i) => {
       const qNode = document.querySelector(`[data-faq-q="${i}"]`);
       const aNode = document.querySelector(`[data-faq-a="${i}"]`);

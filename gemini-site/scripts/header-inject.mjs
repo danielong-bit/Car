@@ -1,4 +1,4 @@
-const HEADER_VER = 'unified-20261216d';
+const HEADER_VER = 'unified-20261221a';
 
 export function buildUnifiedHeaderMarkup(isHome = false) {
   const prefix = isHome ? '' : '/';
@@ -24,6 +24,7 @@ export function buildUnifiedHeaderMarkup(isHome = false) {
         <a href="${prefix}#showroom" data-desktop-nav="stock" data-hdr-i18n="stock">Stock</a>
         <a href="${searchHref}" data-hdr-search-trigger="1" data-hdr-i18n="searchStock">Search stock</a>
         <a href="/services/" data-desktop-nav="tint" data-hdr-i18n="desktopTintServices">Services &amp; Tint</a>
+        <a href="/tools/" data-desktop-nav="tools" data-hdr-i18n="loanTool">Loan calculator</a>
         <a href="${prefix}#location" data-desktop-nav="showrooms" data-hdr-i18n="showrooms">Showrooms</a>
         <a href="${prefix}#bento" data-desktop-nav="about" data-hdr-i18n="aboutDanny">About Danny</a>
       </nav>
@@ -54,6 +55,7 @@ export function buildUnifiedHeaderMarkup(isHome = false) {
       <nav class="drs-drawer-nav" aria-label="Menu navigation">
         <a href="${searchHref}" class="drs-drawer-link" data-hdr-nav="search"><span data-hdr-i18n="searchStock">Search stock</span><svg class="drs-drawer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
         <a href="/services/" class="drs-drawer-link" data-hdr-nav="tint"><span data-hdr-i18n="tintServices">Tint &amp; Services</span><svg class="drs-drawer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+        <a href="/tools/" class="drs-drawer-link" data-hdr-nav="tools"><span data-hdr-i18n="loanTool">Loan calculator</span><svg class="drs-drawer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
         <a href="${prefix}#location" class="drs-drawer-link" data-hdr-nav="showrooms"><span data-hdr-i18n="showrooms">Showrooms</span><svg class="drs-drawer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
         <a href="${prefix}#bento" class="drs-drawer-link" data-hdr-nav="about"><span data-hdr-i18n="aboutDanny">About Danny</span><svg class="drs-drawer-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
       </nav>
