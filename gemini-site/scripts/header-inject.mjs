@@ -1,4 +1,4 @@
-const HEADER_VER = 'unified-20261221a';
+const HEADER_VER = 'unified-20261226a';
 
 export function buildUnifiedHeaderMarkup(isHome = false) {
   const prefix = isHome ? '' : '/';
@@ -140,7 +140,7 @@ export function injectUnifiedHeader(html, templateName) {
   let out = html.replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/, () => buildBuyerFooter(templateName));
   if (isHome) {
     out = out.replace(
-      /<script>\s*\(function\(\)\{\s*var r=document\.documentElement;[\s\S]*?setTimeout\(function\(\)\{r\.classList\.remove\('app-booting'\);\},450\);\s*\}\)\(\);\s*<\/script>/,
+      /<script>\s*\(function\(\)\{\s*var r=document\.documentElement;[\s\S]*?setTimeout\(function\(\)\{r\.classList\.remove\('app-booting'\);\},450\);\s*\}\)\(\);\s*\<\/script>/,
       `<script>document.documentElement.classList.add('app-booting');setTimeout(function(){document.documentElement.classList.remove('app-booting');},450);</script>\n  <script src="/site-theme-init.js?v=${HEADER_VER}"></script>`
     );
     out = out.replace(

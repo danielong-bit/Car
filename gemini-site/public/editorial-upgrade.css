@@ -1930,3 +1930,37 @@ body #bento #dannyCallLink.contact-inline-link:hover {
     gap: 0.55rem !important;
   }
 }
+
+/* === V5_FOOTER_PRESENTS_20261226A === */
+#siteFooter[data-dr-footer].drf-editorial .drf-presents-bg {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: cover !important;
+  opacity: 0 !important;
+  transition: opacity 0.45s ease !important;
+}
+#siteFooter[data-dr-footer].drf-editorial .drf-presents-bg.is-ready {
+  opacity: 0.56 !important;
+}
+#siteFooter[data-dr-footer].drf-editorial .drf-presents-bg::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  background:
+    linear-gradient(180deg, rgba(4, 5, 8, 0.62) 0%, rgba(4, 5, 8, 0.14) 24%, rgba(4, 5, 8, 0.12) 78%, rgba(4, 5, 8, 0.58) 100%),
+    radial-gradient(54% 96% at 50% 50%, rgba(4, 5, 8, 0.92) 0%, rgba(4, 5, 8, 0.52) 55%, rgba(4, 5, 8, 0.06) 100%) !important;
+}
+@media (max-width: 720px) {
+  #siteFooter[data-dr-footer].drf-editorial .drf-presents-bg.is-ready {
+    opacity: 0.36 !important;
+  }
+  #siteFooter[data-dr-footer].drf-editorial .drf-presents-bg {
+    background-size: 165% auto !important;
+    background-position: center bottom !important;
+  }
+}

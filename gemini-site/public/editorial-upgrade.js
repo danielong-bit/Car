@@ -27,6 +27,24 @@
   function mountHolidayDecor() {
     mountLights(document.querySelector('#siteFooter .drf-xmas-lights'));
 
+    // 1b. Lazy-load Christmas presents footer backdrop
+    const footerEl = document.querySelector('#siteFooter.drf-editorial');
+    if (footerEl && !footerEl.querySelector('.drf-presents-bg')) {
+      const bg = document.createElement('div');
+      bg.className = 'drf-presents-bg';
+      bg.setAttribute('aria-hidden', 'true');
+      footerEl.insertBefore(bg, footerEl.firstChild);
+      fetch('/xmas-footer-presents.json', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((art) => {
+          if (art && art.footerPresents) {
+            bg.style.backgroundImage = `url("${art.footerPresents}")`;
+            bg.classList.add('is-ready');
+          }
+        })
+        .catch(() => {});
+    }
+
     // Re-position existing xmas-footer-center neatly inside .drf-center-stack if present
     const center = document.querySelector('#siteFooter .drf-center-stack');
     const xmasCenter = document.querySelector('#siteFooter .xmas-footer-center');
